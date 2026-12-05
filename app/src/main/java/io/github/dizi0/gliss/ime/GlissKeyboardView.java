@@ -196,6 +196,9 @@ public final class GlissKeyboardView extends View {
     private String spaceLabel = "";
     private boolean spaceLongPressFired;   // space held: the cursor follows the finger
     private boolean spaceCursorMoved;      // ...and it did move (else: language switch)
+    private boolean spaceTapOnly;          // space slid too early: it stays a plain space
+    /** Held at least this long, a sideways slide on space moves the cursor without waiting for the menu. */
+    private static final long SPACE_CURSOR_MIN_HOLD_MS = 150L;
     private boolean hoverPopupFired;  // Enter / 123 held: a bubble whose choices are picked by sliding onto them
     private boolean modePopup;        // ...the 123 one: ABC, 123, symbols, emoji
     private boolean glissLongPressFired;
@@ -1110,6 +1113,7 @@ public final class GlissKeyboardView extends View {
                 spaceScrubbing = false;
                 spaceLongPressFired = false;
                 spaceCursorMoved = false;
+                spaceTapOnly = false;
                 hoverPopupFired = false;
                 glissLongPressFired = false;
                 lastScrubX = downX;
@@ -1154,23 +1158,24 @@ public final class GlissKeyboardView extends View {
                 float x = event.getX();
                 float y = event.getY();
                 if (languagePopup && downKey != null) {
-                    int idx = activeVariantIndex;
-                    if (y < downKey.top) {
-                        idx = languageRowAt(y);
-                    } else if (Math.abs(x - downX) > spaceScrubStepPx * 1.5f) {
-                        // Sideways along the space bar: cursor mode, no language change.
+                    float dx = x - downX;
+                    if (Math.abs(dx) > spaceScrubStepPx && Math.abs(dx) > Math.abs(y - downY)) {
+                        // Sideways rather than up: cursor mode, no language change. The distance
+                        // already covered counts, so the cursor follows at once.
                         languagePopup = false;
                         dismissAccentPopup();
-                        lastScrubX = x;
+                        lastScrubX = downX;
                         spaceCursorMoved = true;
+                        // falls through to the space bar scrub below
+                    } else {
+                        int idx = y < downKey.top ? languageRowAt(y) : activeVariantIndex;
+                        if (idx != activeVariantIndex) {
+                            activeVariantIndex = idx;
+                            triggerHaptic(false);
+                            if (accentPopupView != null) accentPopupView.invalidate();
+                        }
                         return true;
                     }
-                    if (idx != activeVariantIndex) {
-                        activeVariantIndex = idx;
-                        triggerHaptic(false);
-                        if (accentPopupView != null) accentPopupView.invalidate();
-                    }
-                    return true;
                 }
                 if (activeVariants != null && activeVariants.length > 0) {
                     int idx = hoverPopupFired
@@ -1221,14 +1226,26 @@ public final class GlissKeyboardView extends View {
                     }
                     return true;
                 }
-                // Spacebar: hold it first, then slide to move the cursor. Sliding right away does
-                // nothing (a sloppy tap on space must not move the cursor).
+                // Spacebar: hold it briefly, then slide to move the cursor. Sliding right away does
+                // nothing (a sloppy tap on space must not move the cursor). The slide does not have
+                // to wait for the language menu: a short hold then a sideways move is enough.
                 if (downKey != null && downKey.code == QwertyLayoutModel.KEYCODE_SPACE) {
                     if (!spaceLongPressFired) {
-                        if (Math.hypot(x - downX, y - downY) > traceThresholdPx) {
-                            removeCallbacks(spaceLongPressRunnable);  // a sliding tap stays a space
+                        if (spaceTapOnly) return true;
+                        float dx = x - downX;
+                        float dy = y - downY;
+                        if (Math.hypot(dx, dy) <= traceThresholdPx) return true;
+                        removeCallbacks(spaceLongPressRunnable);
+                        long held = event.getEventTime() - event.getDownTime();
+                        if (held < SPACE_CURSOR_MIN_HOLD_MS || Math.abs(dx) <= Math.abs(dy)) {
+                            spaceTapOnly = true;  // a sliding tap stays a space
+                            return true;
                         }
-                        return true;
+                        spaceLongPressFired = true;
+                        spaceCursorMoved = true;  // releasing now must not switch language
+                        lastScrubX = downX;
+                        pressedKey = null;
+                        triggerHaptic(true);
                     }
                     int steps = AccentMap.computeScrubSteps(x - lastScrubX, spaceScrubStepPx);
                     if (steps != 0 && keyActionListener != null) {
