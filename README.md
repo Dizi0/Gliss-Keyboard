@@ -72,7 +72,7 @@ then run `./gradlew assembleRelease`. Without that file, the release APK is left
 | `app/src/main/java/io/github/dizi0/gliss/` | Keyboard service, view, typing logic, settings |
 | `app/src/main/assets/` | Dictionaries (`lexicon_*.tsv`) and context pairs (`bigrams_*.tsv`) |
 | `tools/` | Dictionary build scripts and decoder benchmarks |
-| `docs/MOTEUR.md` | Detailed technical notes, in French: decoding, accuracy measurements, gesture log |
+| `docs/ENGINE.md` | Detailed technical notes: decoding, accuracy measurements, gesture log |
 
 ## Data and credits
 
