@@ -1,0 +1,176 @@
+package io.github.dizi0.gliss.prefs;
+
+import android.content.ClipData;
+import android.content.ClipDescription;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.Build;
+import android.os.PersistableBundle;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/**
+ * Local-only clipboard history with pinned snippets. Never records clips while a password field is
+ * active or when Android marks the clip as sensitive (EXTRA_IS_SENSITIVE on Android 13+).
+ */
+public final class ClipboardStore {
+
+    public static final class Entry {
+        public final String id;
+        public final String text;
+        public boolean pinned;
+        public long ts;
+
+        public Entry(String id, String text, boolean pinned, long ts) {
+            this.id = id;
+            this.text = text;
+            this.pinned = pinned;
+            this.ts = ts;
+        }
+    }
+
+    private static final String PREFS = "gliss_clipboard";
+    private static final String KEY_ITEMS = "items";
+    private static final int MAX_UNPINNED = 25;
+    private static final int MAX_ITEM_CHARS = 4000;
+
+    private static ClipboardStore instance;
+
+    private final SharedPreferences prefs;
+    private final List<Entry> entries = new ArrayList<>();
+
+    public static synchronized ClipboardStore get(Context context) {
+        if (instance == null) {
+            instance = new ClipboardStore(context.getApplicationContext());
+        }
+        return instance;
+    }
+
+    private ClipboardStore(Context app) {
+        this.prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        load();
+    }
+
+    public synchronized List<Entry> getEntries() {
+        List<Entry> out = new ArrayList<>(entries.size());
+        for (Entry e : entries) {
+            if (e.pinned) out.add(e);
+        }
+        for (Entry e : entries) {
+            if (!e.pinned) out.add(e);
+        }
+        return out;
+    }
+
+    public synchronized void recordClip(String rawText) {
+        if (rawText == null || rawText.trim().isEmpty()) return;
+        String text = rawText.length() > MAX_ITEM_CHARS ? rawText.substring(0, MAX_ITEM_CHARS) : rawText;
+        boolean wasPinned = false;
+        for (int i = entries.size() - 1; i >= 0; i--) {
+            if (entries.get(i).text.equals(text)) {
+                wasPinned = entries.get(i).pinned;
+                entries.remove(i);
+            }
+        }
+        entries.add(0, new Entry(UUID.randomUUID().toString(), text, wasPinned, System.currentTimeMillis()));
+        trimUnpinned();
+        save();
+    }
+
+    public synchronized void togglePin(String id) {
+        for (Entry e : entries) {
+            if (e.id.equals(id)) {
+                e.pinned = !e.pinned;
+                save();
+                return;
+            }
+        }
+    }
+
+    public synchronized void remove(String id) {
+        for (int i = 0; i < entries.size(); i++) {
+            if (entries.get(i).id.equals(id)) {
+                entries.remove(i);
+                save();
+                return;
+            }
+        }
+    }
+
+    public synchronized void clearUnpinned() {
+        for (int i = entries.size() - 1; i >= 0; i--) {
+            if (!entries.get(i).pinned) entries.remove(i);
+        }
+        save();
+    }
+
+    /** Captures the current primary clip if it is non-sensitive text. */
+    public void captureFromSystem(Context context, boolean passwordMode) {
+        if (passwordMode) return;
+        ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm == null || !cm.hasPrimaryClip()) return;
+        ClipDescription desc = cm.getPrimaryClipDescription();
+        if (Build.VERSION.SDK_INT >= 33 && desc != null) {
+            PersistableBundle extras = desc.getExtras();
+            if (extras != null && extras.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE, false)) {
+                return;
+            }
+        }
+        ClipData clip = cm.getPrimaryClip();
+        if (clip == null || clip.getItemCount() == 0) return;
+        CharSequence cs = clip.getItemAt(0).coerceToText(context);
+        if (cs != null && cs.length() > 0) {
+            recordClip(cs.toString());
+        }
+    }
+
+    private void trimUnpinned() {
+        int unpinned = 0;
+        for (int i = 0; i < entries.size(); i++) {
+            if (!entries.get(i).pinned) {
+                unpinned++;
+                if (unpinned > MAX_UNPINNED) {
+                    entries.remove(i--);
+                }
+            }
+        }
+    }
+
+    private void load() {
+        entries.clear();
+        String raw = prefs.getString(KEY_ITEMS, null);
+        if (raw == null || raw.isEmpty()) return;
+        try {
+            JSONArray arr = new JSONArray(raw);
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.getJSONObject(i);
+                entries.add(new Entry(
+                        o.optString("id", UUID.randomUUID().toString()),
+                        o.getString("t"),
+                        o.optBoolean("p", false),
+                        o.optLong("ts", 0L)));
+            }
+        } catch (JSONException ignored) {
+        }
+    }
+
+    private void save() {
+        JSONArray arr = new JSONArray();
+        for (Entry e : entries) {
+            try {
+                arr.put(new JSONObject()
+                        .put("id", e.id)
+                        .put("t", e.text)
+                        .put("p", e.pinned)
+                        .put("ts", e.ts));
+            } catch (JSONException ignored) {
+            }
+        }
+        prefs.edit().putString(KEY_ITEMS, arr.toString()).apply();
+    }
+}

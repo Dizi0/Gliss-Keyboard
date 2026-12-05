@@ -76,5 +76,15 @@ public class QwertyLayoutTest {
             }
         }
         assertEquals(true, hasDomain);
+
+        // NUMPAD 3x4 mode: 4x4 = 16 keys with '1' top-left and '0' bottom-center
+        model.setMode(QwertyLayoutModel.Mode.NUMPAD);
+        assertEquals(16, model.getKeys().size());
+        QwertyLayoutModel.KeySpec num1 = model.findKeyAt(100f, 90f);
+        assertNotNull(num1);
+        assertEquals('1', num1.code);
+        QwertyLayoutModel.KeySpec num0 = model.findKeyAt(400f, 630f);
+        assertNotNull(num0);
+        assertEquals('0', num0.code);
     }
 }

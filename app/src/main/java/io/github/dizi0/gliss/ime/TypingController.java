@@ -12,6 +12,7 @@ import io.github.dizi0.gliss.engine.SwipeEngine;
 import io.github.dizi0.gliss.input.AsyncCandidatesDispatcher;
 import io.github.dizi0.gliss.prefs.GestureLog;
 import io.github.dizi0.gliss.prefs.KeyboardPreferences;
+import io.github.dizi0.gliss.prefs.TextShortcutsStore;
 import io.github.dizi0.gliss.prefs.UserHistory;
 import java.text.Normalizer;
 import java.util.ArrayList;
@@ -49,6 +50,10 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         SwipeEngine engine();
 
         default void onEmojiRequested() {}
+
+        default void onEditRequested() {}
+
+        default void onClipboardRequested() {}
 
         default void onLanguageSwitchRequested() {}
 
@@ -98,6 +103,10 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
     // Enter: the field's action (send, go, search...), 0 for a new line.
     private int enterAction;
     private boolean passwordMode;
+    private boolean numpadMode;
+    private boolean emojiSearchMode;
+    private final StringBuilder emojiSearchQuery = new StringBuilder();
+    private boolean expandedShortcutActive;
 
     // Re-correction: the other candidates of recent swipes, by word, and the word under the cursor
     // when the user put the cursor on it.
@@ -159,10 +168,24 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
 
         passwordMode = isPasswordInput(info);
         keyboard.setPasswordMode(passwordMode);
+        numpadMode = isNumpadInput(info);
+        if (numpadMode) {
+            keyboard.setLayoutMode(QwertyLayoutModel.Mode.NUMPAD);
+        } else if (keyboard.getLayoutMode() == QwertyLayoutModel.Mode.NUMPAD) {
+            keyboard.setLayoutMode(prefs.getDefaultLayout());
+        }
         if (passwordMode && bar != null) {
             bar.setLivePreviewText(null);
             bar.setCandidateItems(null);
         }
+    }
+
+    static boolean isNumpadInput(EditorInfo info) {
+        if (info == null) return false;
+        int cls = info.inputType & EditorInfo.TYPE_MASK_CLASS;
+        return cls == EditorInfo.TYPE_CLASS_NUMBER
+                || cls == EditorInfo.TYPE_CLASS_PHONE
+                || cls == EditorInfo.TYPE_CLASS_DATETIME;
     }
 
     static boolean isPasswordInput(EditorInfo info) {
@@ -287,9 +310,50 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         return t.subSequence(0, i).toString();
     }
 
+    public void startEmojiSearch() {
+        reset();
+        emojiSearchMode = true;
+        emojiSearchQuery.setLength(0);
+        if (bar != null && keyboard.getContext() != null) {
+            bar.setLivePreviewText(keyboard.getContext().getString(io.github.dizi0.gliss.R.string.emoji_search_hint));
+        }
+    }
+
+    public void stopEmojiSearch() {
+        if (!emojiSearchMode) return;
+        emojiSearchMode = false;
+        emojiSearchQuery.setLength(0);
+        if (bar != null) {
+            bar.setLivePreviewText(null);
+            bar.setCandidateItems(null);
+        }
+    }
+
+    private void updateEmojiSearchBar() {
+        if (bar == null) return;
+        String q = emojiSearchQuery.toString();
+        if (q.isEmpty()) {
+            if (keyboard.getContext() != null) {
+                bar.setLivePreviewText(keyboard.getContext().getString(io.github.dizi0.gliss.R.string.emoji_search_hint));
+            }
+            return;
+        }
+        List<String> hits = EmojiSearch.search(q, 10);
+        if (hits.isEmpty()) {
+            bar.setLivePreviewText("🔍 " + q);
+            return;
+        }
+        List<SwipeEngine.CandidateItem> items = new ArrayList<>(hits.size());
+        for (String e : hits) items.add(new SwipeEngine.CandidateItem(e, 1f));
+        bar.setCandidateItems(items);
+    }
+
     /** Clears the word in progress (field changed, panel switched...). */
     public void reset() {
         stopDictation();
+        emojiSearchMode = false;
+        emojiSearchQuery.setLength(0);
+        expandedShortcutActive = false;
         autoSpace = false;
         tapPrefix.setLength(0);
         cursorWord = "";
@@ -329,13 +393,39 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         if (ic == null) {
             return;
         }
+        if (emojiSearchMode) {
+            switch (keyCode) {
+                case QwertyLayoutModel.KEYCODE_BACKSPACE -> {
+                    if (emojiSearchQuery.length() > 0) {
+                        emojiSearchQuery.setLength(emojiSearchQuery.length() - 1);
+                        updateEmojiSearchBar();
+                    } else {
+                        stopEmojiSearch();
+                    }
+                    return;
+                }
+                case QwertyLayoutModel.KEYCODE_ENTER, QwertyLayoutModel.KEYCODE_SPACE -> {
+                    stopEmojiSearch();
+                    return;
+                }
+                default -> {
+                    if (keyCode > 0 && Character.isLetterOrDigit((char) keyCode)) {
+                        emojiSearchQuery.append((char) keyCode);
+                        updateEmojiSearchBar();
+                        return;
+                    }
+                    stopEmojiSearch();
+                }
+            }
+        }
         switch (keyCode) {
             case QwertyLayoutModel.KEYCODE_SHIFT -> keyboard.toggleShiftOrCapsLock();
             case QwertyLayoutModel.KEYCODE_SYMBOLS -> {
                 reset();
                 QwertyLayoutModel.Mode cur = keyboard.getLayoutMode();
+                QwertyLayoutModel.Mode back = numpadMode ? QwertyLayoutModel.Mode.NUMPAD : prefs.getDefaultLayout();
                 keyboard.setLayoutMode(cur == QwertyLayoutModel.Mode.SYMBOLS || cur == QwertyLayoutModel.Mode.SYMBOLS_ALT
-                        ? prefs.getDefaultLayout() : QwertyLayoutModel.Mode.SYMBOLS);
+                        ? back : QwertyLayoutModel.Mode.SYMBOLS);
             }
             case QwertyLayoutModel.KEYCODE_SYMBOLS_PAGE -> keyboard.setLayoutMode(
                     keyboard.getLayoutMode() == QwertyLayoutModel.Mode.SYMBOLS
@@ -1013,6 +1103,14 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                 ic.performContextMenuAction(android.R.id.paste);
                 reset();
             }
+            case EDIT -> {
+                reset();
+                host.onEditRequested();
+            }
+            case CLIPBOARD -> {
+                reset();
+                host.onClipboardRequested();
+            }
             case UNDO -> {
                 if (!ic.performContextMenuAction(android.R.id.undo)) {
                     long now = SystemClock.uptimeMillis();
@@ -1062,9 +1160,19 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         }
         contextFreshForGesture = false;
         dispatcher.buildItems(engine, true, (items, p) -> {
+            if (emojiSearchMode) {
+                if (items != null && !items.isEmpty()) {
+                    emojiSearchQuery.setLength(0);
+                    emojiSearchQuery.append(items.get(0).word);
+                    updateEmojiSearchBar();
+                }
+                return;
+            }
+            List<SwipeEngine.CandidateItem> displayItems = decorateWithShortcutsAndEmoji(
+                    items, items != null && !items.isEmpty() ? items.get(0).word : null);
             if (bar != null) {
                 bar.setLivePreviewText(null);
-                bar.setCandidateItems(items);
+                bar.setCandidateItems(displayItems);
             }
             if (items == null || items.isEmpty()) {
                 return;
@@ -1115,6 +1223,24 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
     public void onCandidateSelected(int index, String word) {
         InputConnection ic = host.inputConnection();
         if (ic == null || word == null) {
+            return;
+        }
+        if (emojiSearchMode) {
+            ic.commitText(word, 1);
+            stopEmojiSearch();
+            return;
+        }
+        if (isSingleEmojiCandidate(word)) {
+            editing++;
+            try {
+                CharSequence before = ic.getTextBeforeCursor(1, 0);
+                boolean lead = before != null && before.length() > 0 && !Character.isWhitespace(before.charAt(0));
+                ic.commitText((lead ? " " : "") + word + " ", 1);
+            } finally {
+                editing--;
+            }
+            reset();
+            autoSpace = true;
             return;
         }
         if (addLabel != null && word.equals(addLabel)) {
@@ -1293,11 +1419,37 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                     if (!it.word.equalsIgnoreCase(typed)) shown.add(it);
                 }
                 offerWord = typed;
-                bar.setCandidateItems(shown);
+                bar.setCandidateItems(decorateWithShortcutsAndEmoji(shown, typed));
             } else {
-                bar.setCandidateItems(items);
+                String top = (items != null && !items.isEmpty()) ? items.get(0).word : typed;
+                bar.setCandidateItems(decorateWithShortcutsAndEmoji(items, top));
             }
         });
+    }
+
+    private List<SwipeEngine.CandidateItem> decorateWithShortcutsAndEmoji(
+            List<SwipeEngine.CandidateItem> items, String triggerWord) {
+        expandedShortcutActive = false;
+        if (passwordMode) return items;
+        List<SwipeEngine.CandidateItem> out = items != null ? new ArrayList<>(items) : new ArrayList<>();
+        if (triggerWord != null && !triggerWord.isEmpty() && keyboard.getContext() != null) {
+            String exp = TextShortcutsStore.get(keyboard.getContext()).findExpansion(triggerWord);
+            if (exp != null) {
+                out.add(0, new SwipeEngine.CandidateItem(exp, 2.0f));
+                expandedShortcutActive = true;
+            }
+            List<String> emojis = EmojiSearch.suggestForWord(triggerWord, 1);
+            for (String em : emojis) {
+                out.add(new SwipeEngine.CandidateItem(em, 0.1f));
+            }
+        }
+        return out;
+    }
+
+    private static boolean isSingleEmojiCandidate(String s) {
+        if (s == null || s.isEmpty() || s.length() > 8) return false;
+        int cp = s.codePointAt(0);
+        return cp >= 0x2600;
     }
 
     private String offerWord;      // unknown word shown as typed in the bar

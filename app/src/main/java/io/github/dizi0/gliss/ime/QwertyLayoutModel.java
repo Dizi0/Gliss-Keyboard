@@ -23,7 +23,9 @@ public final class QwertyLayoutModel {
         /** Arabic (the usual phone layout, ض top left); a harakat key where shift is. */
         ARABIC,
         SYMBOLS,
-        SYMBOLS_ALT
+        SYMBOLS_ALT,
+        /** 3x4 numeric keypad for number / phone / datetime fields. */
+        NUMPAD
     }
 
     public static final int KEYCODE_SHIFT = -1;
@@ -102,7 +104,9 @@ public final class QwertyLayoutModel {
     public void setMode(Mode newMode) {
         if (newMode != null && newMode != this.mode) {
             this.mode = newMode;
-            if (newMode != Mode.SYMBOLS && newMode != Mode.SYMBOLS_ALT) letterMode = newMode;
+            if (newMode != Mode.SYMBOLS && newMode != Mode.SYMBOLS_ALT && newMode != Mode.NUMPAD) {
+                letterMode = newMode;
+            }
             if (width > 0 && height > 0) {
                 buildKeys(width, height);
             }
@@ -191,6 +195,35 @@ public final class QwertyLayoutModel {
             addRow(2, "%©®[]<>", null, colW10 * 1.5f, widthPx - colW10 * 1.5f, rowH, padX, padY);
             keys.add(new KeySpec(KEYCODE_BACKSPACE, "", widthPx - colW10 * 1.45f + padX, y2 + padY, widthPx - padX, y2 + rowH - padY));
             addBottomRow(3, widthPx, rowH, padX, padY, colW10, "ABC");
+            return;
+        }
+
+        if (mode == Mode.NUMPAD) {
+            float rowH = heightPx / 4f;
+            float padY = rowH * 0.085f;
+            float colW4 = widthPx / 4f;
+            addRow(0, "123", null, 0f, colW4 * 3f, rowH, padX, padY);
+            KeySpec minus = new KeySpec('-', "-", "+", colW4 * 3f + padX, padY, widthPx - padX, rowH - padY);
+            minus.popup = "-+*#/";
+            keys.add(minus);
+
+            float y1 = rowH;
+            addRow(1, "456", null, 0f, colW4 * 3f, rowH, padX, padY);
+            KeySpec dot = new KeySpec('.', ".", ",", colW4 * 3f + padX, y1 + padY, widthPx - padX, y1 + rowH - padY);
+            dot.popup = ".,:/";
+            keys.add(dot);
+
+            float y2 = 2f * rowH;
+            addRow(2, "789", null, 0f, colW4 * 3f, rowH, padX, padY);
+            keys.add(new KeySpec(KEYCODE_BACKSPACE, "", colW4 * 3f + padX, y2 + padY, widthPx - padX, y2 + rowH - padY));
+
+            float y3 = 3f * rowH;
+            keys.add(new KeySpec(KEYCODE_SYMBOLS, "=+*", padX, y3 + padY, colW4 - padX, y3 + rowH - padY));
+            KeySpec zero = new KeySpec('0', "0", "+", colW4 + padX, y3 + padY, colW4 * 2f - padX, y3 + rowH - padY);
+            zero.popup = "0+";
+            keys.add(zero);
+            keys.add(new KeySpec(KEYCODE_SPACE, "", colW4 * 2f + padX, y3 + padY, colW4 * 3f - padX, y3 + rowH - padY));
+            keys.add(new KeySpec(KEYCODE_ENTER, "", colW4 * 3f + padX, y3 + padY, widthPx - padX, y3 + rowH - padY));
             return;
         }
 

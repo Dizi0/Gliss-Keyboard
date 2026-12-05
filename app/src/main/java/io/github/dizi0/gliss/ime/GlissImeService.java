@@ -1,10 +1,12 @@
 package io.github.dizi0.gliss.ime;
 
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.inputmethodservice.InputMethodService;
 import android.os.SystemClock;
 import android.util.Log;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
@@ -20,6 +22,7 @@ import io.github.dizi0.gliss.engine.SwipeEngine;
 import io.github.dizi0.gliss.input.AsyncCandidatesDispatcher;
 import io.github.dizi0.gliss.input.FastTouchDispatcher;
 import io.github.dizi0.gliss.prefs.AppLocale;
+import io.github.dizi0.gliss.prefs.ClipboardStore;
 import io.github.dizi0.gliss.prefs.KeyboardPreferences;
 import io.github.dizi0.gliss.prefs.KeyboardTheme;
 import io.github.dizi0.gliss.prefs.GestureLog;
@@ -34,7 +37,10 @@ import java.util.concurrent.Executors;
  * {@link TypingController}, shared with the test field of the settings app.
  */
 public final class GlissImeService extends InputMethodService
-        implements TypingController.Host, EmojiPanelView.Listener {
+        implements TypingController.Host,
+        EmojiPanelView.Listener,
+        EditPanelView.Listener,
+        ClipboardPanelView.Listener {
 
     private static final String TAG = "GlissIME";
 
@@ -52,6 +58,11 @@ public final class GlissImeService extends InputMethodService
     private GlissKeyboardView keyboardView;
     private CandidatesBarView candidatesBar;
     private EmojiPanelView emojiPanel;
+    private EditPanelView editPanel;
+    private ClipboardPanelView clipboardPanel;
+    private ClipboardManager clipboardManager;
+    private ClipboardManager.OnPrimaryClipChangedListener clipListener;
+    private boolean currentPasswordField;
     private TypingController typing;
     private volatile SwipeEngine swipeEngine;
     private volatile NativeSwipeEngine nativeSwipeEngine;
@@ -62,6 +73,11 @@ public final class GlissImeService extends InputMethodService
         super.onCreate();
         prefs = new KeyboardPreferences(this);
         candidatesDispatcher = AsyncCandidatesDispatcher.forSwipeEngine();
+        clipboardManager = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        if (clipboardManager != null) {
+            clipListener = () -> ClipboardStore.get(this).captureFromSystem(this, currentPasswordField);
+            clipboardManager.addPrimaryClipChangedListener(clipListener);
+        }
         loadEngineAsync();
     }
 
@@ -121,6 +137,16 @@ public final class GlissImeService extends InputMethodService
         emojiPanel.setVisibility(View.GONE);
         keysArea.addView(emojiPanel, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        editPanel = new EditPanelView(ui);
+        editPanel.setListener(this);
+        editPanel.setVisibility(View.GONE);
+        keysArea.addView(editPanel, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        clipboardPanel = new ClipboardPanelView(ui);
+        clipboardPanel.setListener(this);
+        clipboardPanel.setVisibility(View.GONE);
+        keysArea.addView(clipboardPanel, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         root.addView(keysArea, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, heightPx));
 
@@ -136,7 +162,8 @@ public final class GlissImeService extends InputMethodService
 
         if (keyboardView != null) {
             QwertyLayoutModel.Mode m = keyboardView.getLayoutMode();
-            if (m != QwertyLayoutModel.Mode.SYMBOLS && m != QwertyLayoutModel.Mode.SYMBOLS_ALT) {
+            if (m != QwertyLayoutModel.Mode.SYMBOLS && m != QwertyLayoutModel.Mode.SYMBOLS_ALT
+                    && m != QwertyLayoutModel.Mode.NUMPAD) {
                 keyboardView.setLayoutMode(prefs.getDefaultLayout());
             }
             keyboardView.applyPreferences(prefs);
@@ -154,6 +181,12 @@ public final class GlissImeService extends InputMethodService
         }
         if (emojiPanel != null) {
             emojiPanel.applyTheme(theme, trailColor);
+        }
+        if (editPanel != null) {
+            editPanel.applyTheme(theme, trailColor);
+        }
+        if (clipboardPanel != null) {
+            clipboardPanel.applyTheme(theme, trailColor);
         }
         if (nativeSwipeEngine != null) {
             NativeSwipeEngine engine = nativeSwipeEngine;
@@ -217,8 +250,9 @@ public final class GlissImeService extends InputMethodService
     @Override
     public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
+        currentPasswordField = TypingController.isPasswordInput(info);
         if (!restarting) {
-            showEmojiPanel(false);
+            showPanel(Panel.NONE);
         }
         if (viewsAppLanguage != null && !viewsAppLanguage.equals(AppLocale.get(this))) {
             setInputView(onCreateInputView());
@@ -269,6 +303,9 @@ public final class GlissImeService extends InputMethodService
 
     @Override
     public void onDestroy() {
+        if (clipboardManager != null && clipListener != null) {
+            clipboardManager.removePrimaryClipChangedListener(clipListener);
+        }
         if (typing != null) {
             typing.releaseDictation();
         }
@@ -298,7 +335,17 @@ public final class GlissImeService extends InputMethodService
 
     @Override
     public void onEmojiRequested() {
-        showEmojiPanel(true);
+        showPanel(Panel.EMOJI);
+    }
+
+    @Override
+    public void onEditRequested() {
+        showPanel(Panel.EDIT);
+    }
+
+    @Override
+    public void onClipboardRequested() {
+        showPanel(Panel.CLIPBOARD);
     }
 
     @Override
@@ -349,30 +396,37 @@ public final class GlissImeService extends InputMethodService
     }
 
     // ------------------------------------------------------------------------------------------
-    // Emoji panel
+    // Overlay panels (Emoji, Edit pad, Clipboard)
     // ------------------------------------------------------------------------------------------
 
+    private enum Panel { NONE, EMOJI, EDIT, CLIPBOARD }
+
     private void toggleEmojiPanel() {
-        showEmojiPanel(emojiPanel != null && emojiPanel.getVisibility() != View.VISIBLE);
+        boolean isEmoji = emojiPanel != null && emojiPanel.getVisibility() == View.VISIBLE;
+        showPanel(isEmoji ? Panel.NONE : Panel.EMOJI);
     }
 
-    private void showEmojiPanel(boolean show) {
-        if (emojiPanel == null || keyboardView == null) return;
-        if (show) {
-            if (typing != null) typing.reset();
-            emojiPanel.onShown();
-        }
-        emojiPanel.setVisibility(show ? View.VISIBLE : View.GONE);
-        keyboardView.setVisibility(show ? View.INVISIBLE : View.VISIBLE);
-        // Emoji: the suggestion bar steps aside and the panel takes its height (same total height).
+    private void showPanel(Panel panel) {
+        if (keyboardView == null) return;
+        boolean overlay = panel != Panel.NONE;
+        if (overlay && typing != null) typing.reset();
+        if (panel == Panel.EMOJI && emojiPanel != null) emojiPanel.onShown();
+        if (panel == Panel.EDIT && editPanel != null) editPanel.onShown();
+        if (panel == Panel.CLIPBOARD && clipboardPanel != null) clipboardPanel.onShown(currentPasswordField);
+
+        if (emojiPanel != null) emojiPanel.setVisibility(panel == Panel.EMOJI ? View.VISIBLE : View.GONE);
+        if (editPanel != null) editPanel.setVisibility(panel == Panel.EDIT ? View.VISIBLE : View.GONE);
+        if (clipboardPanel != null) clipboardPanel.setVisibility(panel == Panel.CLIPBOARD ? View.VISIBLE : View.GONE);
+        keyboardView.setVisibility(overlay ? View.INVISIBLE : View.VISIBLE);
+
         View keysArea = (View) keyboardView.getParent();
         if (candidatesBar != null && keysArea != null && prefs != null) {
             float density = getResources().getDisplayMetrics().density;
             int keysPx = Math.round(prefs.getKeyboardHeightDp() * density);
             int barPx = Math.round(42f * density);
-            candidatesBar.setVisibility(show ? View.GONE : View.VISIBLE);
+            candidatesBar.setVisibility(overlay ? View.GONE : View.VISIBLE);
             ViewGroup.LayoutParams lp = keysArea.getLayoutParams();
-            int target = show ? keysPx + barPx : keysPx;
+            int target = overlay ? keysPx + barPx : keysPx;
             if (lp != null && lp.height != target) {
                 lp.height = target;
                 keysArea.setLayoutParams(lp);
@@ -397,7 +451,51 @@ public final class GlissImeService extends InputMethodService
 
     @Override
     public void onEmojiClose() {
-        showEmojiPanel(false);
+        showPanel(Panel.NONE);
+        if (typing != null) typing.updateAutoShift();
+    }
+
+    @Override
+    public void onEmojiSearchRequested() {
+        showPanel(Panel.NONE);
+        if (typing != null) typing.startEmojiSearch();
+    }
+
+    @Override
+    public void onEditKey(int keyCode, boolean selectHeld) {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        long now = SystemClock.uptimeMillis();
+        int meta = selectHeld ? KeyEvent.META_SHIFT_ON : 0;
+        ic.sendKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0, meta));
+        ic.sendKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0, meta));
+    }
+
+    @Override
+    public void onEditAction(CandidatesBarView.ShortcutAction action) {
+        if (typing != null) typing.onShortcutAction(action);
+    }
+
+    @Override
+    public void onEditBackspace() {
+        if (typing != null) typing.deleteOneCharacter();
+    }
+
+    @Override
+    public void onEditClose() {
+        showPanel(Panel.NONE);
+        if (typing != null) typing.updateAutoShift();
+    }
+
+    @Override
+    public void onClipboardInsert(String text) {
+        if (typing != null && text != null) typing.commitRaw(text);
+        showPanel(Panel.NONE);
+    }
+
+    @Override
+    public void onClipboardClose() {
+        showPanel(Panel.NONE);
         if (typing != null) typing.updateAutoShift();
     }
 }

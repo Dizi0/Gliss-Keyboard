@@ -36,7 +36,9 @@ public final class CandidatesBarView extends LinearLayout {
         COPY,
         CUT,
         PASTE,
-        UNDO
+        UNDO,
+        EDIT,
+        CLIPBOARD
     }
 
     public interface OnCandidateSelectedListener {
@@ -280,6 +282,8 @@ public final class CandidatesBarView extends LinearLayout {
         shortcutsToggleBtn.setTextColor(primaryColor);
         container.removeAllViews();
 
+        addShortcutChip(getContext().getString(R.string.chip_clipboard), ShortcutAction.CLIPBOARD);
+        addShortcutChip(getContext().getString(R.string.chip_edit), ShortcutAction.EDIT);
         addShortcutChip(getContext().getString(R.string.chip_select_all), ShortcutAction.SELECT_ALL);
         addShortcutChip(getContext().getString(R.string.chip_copy), ShortcutAction.COPY);
         addShortcutChip(getContext().getString(R.string.chip_cut), ShortcutAction.CUT);

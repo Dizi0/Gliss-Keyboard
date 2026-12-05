@@ -48,6 +48,7 @@ import io.github.dizi0.gliss.prefs.KeyboardPreferences;
 import io.github.dizi0.gliss.prefs.KeyboardTheme;
 import io.github.dizi0.gliss.prefs.Language;
 import io.github.dizi0.gliss.prefs.ProfileBackup;
+import io.github.dizi0.gliss.prefs.TextShortcutsStore;
 import io.github.dizi0.gliss.prefs.UserDictionaryStore;
 import java.util.ArrayList;
 import java.util.List;
@@ -1059,6 +1060,7 @@ public final class SettingsActivity extends Activity {
     private void buildDictionaryPage(LinearLayout content) {
         content.addView(intro(getString(R.string.words_intro)));
         content.addView(buildUserDictionaryCard(), cardParams());
+        addSection(content, getString(R.string.shortcuts_title), buildTextShortcutsCard());
     }
 
     // ------------------------------------------------------------------------------------------
@@ -1454,6 +1456,89 @@ public final class SettingsActivity extends Activity {
             final String m = msg;
             runOnUiThread(() -> Toast.makeText(this, m, Toast.LENGTH_SHORT).show());
         }, "GlissLogExport").start();
+    }
+
+    private View buildTextShortcutsCard() {
+        LinearLayout card = card();
+        TextView sub = text(getString(R.string.shortcuts_sub), 12.5f, TEXT_2, false);
+        sub.setPadding(0, 0, 0, dp(10));
+        card.addView(sub);
+
+        TextShortcutsStore store = TextShortcutsStore.get(this);
+        EditText trigInput = new EditText(this);
+        trigInput.setHint(getString(R.string.shortcuts_trigger_hint));
+        trigInput.setHintTextColor(TEXT_2);
+        trigInput.setTextColor(TEXT);
+        trigInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        trigInput.setSingleLine(true);
+        trigInput.setBackground(rounded(BG, STROKE, dp(10)));
+        trigInput.setPadding(dp(12), dp(8), dp(12), dp(8));
+
+        EditText expInput = new EditText(this);
+        expInput.setHint(getString(R.string.shortcuts_expansion_hint));
+        expInput.setHintTextColor(TEXT_2);
+        expInput.setTextColor(TEXT);
+        expInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        expInput.setSingleLine(true);
+        expInput.setBackground(rounded(BG, STROKE, dp(10)));
+        expInput.setPadding(dp(12), dp(8), dp(12), dp(8));
+
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ilp.bottomMargin = dp(8);
+        card.addView(trigInput, ilp);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        elp.rightMargin = dp(8);
+        row.addView(expInput, elp);
+
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(0, dp(8), 0, 0);
+
+        Runnable[] refresh = new Runnable[1];
+        refresh[0] = () -> {
+            list.removeAllViews();
+            List<TextShortcutsStore.Shortcut> all = store.getAll();
+            if (all.isEmpty()) {
+                list.addView(text(getString(R.string.shortcuts_empty), 12.5f, TEXT_2, false));
+                return;
+            }
+            for (TextShortcutsStore.Shortcut s : all) {
+                LinearLayout item = new LinearLayout(this);
+                item.setGravity(Gravity.CENTER_VERTICAL);
+                item.setPadding(0, dp(4), 0, dp(4));
+                TextView tv = text(s.trigger + "  →  " + s.expansion, 13.5f, TEXT, false);
+                item.addView(tv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                TextView del = text("✕", 14, TEXT_2, true);
+                del.setPadding(dp(10), dp(4), dp(4), dp(4));
+                del.setOnClickListener(v -> {
+                    store.remove(s.trigger);
+                    refresh[0].run();
+                });
+                item.addView(del);
+                list.addView(item);
+            }
+        };
+
+        TextView addBtn = pill(getString(R.string.add), ACCENT, ON_ACCENT);
+        addBtn.setOnClickListener(v -> {
+            String t = trigInput.getText().toString().trim();
+            String e = expInput.getText().toString().trim();
+            if (store.add(t, e)) {
+                trigInput.setText("");
+                expInput.setText("");
+                refresh[0].run();
+                Toast.makeText(this, getString(R.string.shortcuts_added, t), Toast.LENGTH_SHORT).show();
+            }
+        });
+        row.addView(addBtn);
+        card.addView(row);
+        card.addView(list);
+        refresh[0].run();
+        return card;
     }
 
     private View buildUserDictionaryCard() {

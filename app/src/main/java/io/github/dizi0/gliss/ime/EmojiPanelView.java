@@ -38,6 +38,7 @@ public final class EmojiPanelView extends LinearLayout {
         void onEmojiBackspace();
         void onEmojiSpace();
         void onEmojiClose();
+        default void onEmojiSearchRequested() {}
     }
 
     private static final String PREFS = "gliss_emoji";
@@ -67,6 +68,7 @@ public final class EmojiPanelView extends LinearLayout {
     private final EmojiAdapter adapter = new EmojiAdapter();
     private final TextView categoryLabel;
     private final TextView abcButton;
+    private final TextView searchButton;
     private final TextView spaceButton;
     private final TextView backspaceButton;
 
@@ -135,6 +137,10 @@ public final class EmojiPanelView extends LinearLayout {
         abcButton.setOnClickListener(v -> {
             if (listener != null) listener.onEmojiClose();
         });
+        searchButton = bottomKey(context, "🔍", 16);
+        searchButton.setOnClickListener(v -> {
+            if (listener != null) listener.onEmojiSearchRequested();
+        });
         spaceButton = bottomKey(context, "", 14);
         spaceButton.setOnClickListener(v -> {
             if (listener != null) listener.onEmojiSpace();
@@ -156,8 +162,9 @@ public final class EmojiPanelView extends LinearLayout {
             }
             return true;
         });
-        bottom.addView(abcButton, weighted(1.4f));
-        bottom.addView(spaceButton, weighted(5f));
+        bottom.addView(abcButton, weighted(1.3f));
+        bottom.addView(searchButton, weighted(1.0f));
+        bottom.addView(spaceButton, weighted(4.1f));
         bottom.addView(backspaceButton, weighted(1.4f));
         addView(bottom, new LayoutParams(LayoutParams.MATCH_PARENT, dp(50)));
 
@@ -183,7 +190,7 @@ public final class EmojiPanelView extends LinearLayout {
         setBackgroundColor(t.boardBgColor);
         tabs.setBackgroundColor(t.barBgColor);
         categoryLabel.setTextColor(t.hintTextColor);
-        for (TextView b : new TextView[]{abcButton, spaceButton, backspaceButton}) {
+        for (TextView b : new TextView[]{abcButton, searchButton, spaceButton, backspaceButton}) {
             b.setTextColor(t.keyTextColor);
             GradientDrawable bg = new GradientDrawable();
             bg.setColor(b == spaceButton ? t.keyBgColor : t.fnKeyBgColor);

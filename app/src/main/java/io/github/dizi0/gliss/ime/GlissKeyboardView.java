@@ -1078,6 +1078,8 @@ public final class GlissKeyboardView extends View {
             case 'x' -> CandidatesBarView.ShortcutAction.CUT;
             case 'v' -> CandidatesBarView.ShortcutAction.PASTE;
             case 'z' -> CandidatesBarView.ShortcutAction.UNDO;
+            case 'e' -> CandidatesBarView.ShortcutAction.EDIT;
+            case 'b' -> CandidatesBarView.ShortcutAction.CLIPBOARD;
             default -> null;
         };
     }
@@ -1090,6 +1092,8 @@ public final class GlissKeyboardView extends View {
             case CUT -> getContext().getString(R.string.sc_cut);
             case PASTE -> getContext().getString(R.string.sc_paste);
             case UNDO -> getContext().getString(R.string.sc_undo);
+            case EDIT -> getContext().getString(R.string.sc_edit);
+            case CLIPBOARD -> getContext().getString(R.string.sc_clipboard);
         };
     }
 
@@ -1098,7 +1102,8 @@ public final class GlissKeyboardView extends View {
         int action = event.getActionMasked();
         QwertyLayoutModel.Mode currentMode = layoutModel.getMode();
         boolean swipeAllowed = !passwordMode && (currentMode != QwertyLayoutModel.Mode.SYMBOLS
-                && currentMode != QwertyLayoutModel.Mode.SYMBOLS_ALT);
+                && currentMode != QwertyLayoutModel.Mode.SYMBOLS_ALT
+                && currentMode != QwertyLayoutModel.Mode.NUMPAD);
 
         switch (action) {
             case MotionEvent.ACTION_DOWN -> {
