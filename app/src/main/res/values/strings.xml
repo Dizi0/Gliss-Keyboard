@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Gliss</string>
+    <string name="subtype_fr_fr">Français (France)</string>
+    <string name="subtype_en_us">English (US)</string>
+</resources>

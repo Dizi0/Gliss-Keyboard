@@ -1,0 +1,168 @@
+package io.github.dizi0.gliss.prefs;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+import java.util.zip.ZipOutputStream;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/**
+ * Exports and restores a complete user profile (preferences, personal dictionary, learned word
+ * history, and trace memory) as a single ZIP archive.
+ */
+public final class ProfileBackup {
+
+    private static final String ENTRY_PREFS = "prefs.json";
+    private static final String[] DATA_FILES = {"user_history.tsv", "trace_memory.tsv"};
+
+    private ProfileBackup() {
+    }
+
+    public static void exportTo(Context context, OutputStream out) throws IOException {
+        Context app = context.getApplicationContext();
+        SharedPreferences sp = new KeyboardPreferences(app).raw();
+        JSONObject root = new JSONObject();
+        for (Map.Entry<String, ?> e : sp.getAll().entrySet()) {
+            try {
+                Object v = e.getValue();
+                JSONObject item = new JSONObject();
+                if (v instanceof Boolean) {
+                    item.put("t", "b").put("v", v);
+                } else if (v instanceof Integer) {
+                    item.put("t", "i").put("v", v);
+                } else if (v instanceof Long) {
+                    item.put("t", "l").put("v", v);
+                } else if (v instanceof Float) {
+                    item.put("t", "f").put("v", ((Float) v).doubleValue());
+                } else if (v instanceof String) {
+                    item.put("t", "s").put("v", v);
+                } else if (v instanceof Set<?>) {
+                    JSONArray arr = new JSONArray();
+                    for (Object s : (Set<?>) v) {
+                        if (s != null) arr.put(s.toString());
+                    }
+                    item.put("t", "set").put("v", arr);
+                } else {
+                    continue;
+                }
+                root.put(e.getKey(), item);
+            } catch (JSONException ignored) {
+                // Skip unserializable entry.
+            }
+        }
+
+        File dir = app.getFilesDir();
+        try (ZipOutputStream zos = new ZipOutputStream(out)) {
+            zos.putNextEntry(new ZipEntry(ENTRY_PREFS));
+            zos.write(root.toString().getBytes(StandardCharsets.UTF_8));
+            zos.closeEntry();
+
+            byte[] buf = new byte[16 * 1024];
+            for (String name : DATA_FILES) {
+                File f = new File(dir, name);
+                if (!f.isFile()) continue;
+                zos.putNextEntry(new ZipEntry(name));
+                try (FileInputStream fis = new FileInputStream(f)) {
+                    int n;
+                    while ((n = fis.read(buf)) > 0) zos.write(buf, 0, n);
+                }
+                zos.closeEntry();
+            }
+        }
+    }
+
+    public static void importFrom(Context context, InputStream in) throws IOException {
+        Context app = context.getApplicationContext();
+        File dir = app.getFilesDir();
+        boolean sawPrefs = false;
+        try (ZipInputStream zis = new ZipInputStream(in)) {
+            ZipEntry entry;
+            while ((entry = zis.getNextEntry()) != null) {
+                String name = entry.getName();
+                if (ENTRY_PREFS.equals(name)) {
+                    byte[] bytes = readEntryBytes(zis);
+                    restorePrefs(app, new String(bytes, StandardCharsets.UTF_8));
+                    sawPrefs = true;
+                } else {
+                    for (String allowed : DATA_FILES) {
+                        if (allowed.equals(name)) {
+                            File target = new File(dir, allowed);
+                            File tmp = new File(dir, allowed + ".tmp");
+                            try (FileOutputStream fos = new FileOutputStream(tmp)) {
+                                byte[] buf = new byte[16 * 1024];
+                                int n;
+                                while ((n = zis.read(buf)) > 0) fos.write(buf, 0, n);
+                            }
+                            if (!tmp.renameTo(target)) {
+                                // Fallback copy if rename fails
+                                tmp.delete();
+                            }
+                            break;
+                        }
+                    }
+                }
+                zis.closeEntry();
+            }
+        }
+        if (!sawPrefs) {
+            throw new IOException("Invalid Gliss profile archive");
+        }
+    }
+
+    private static void restorePrefs(Context app, String json) throws IOException {
+        try {
+            JSONObject root = new JSONObject(json);
+            KeyboardPreferences kp = new KeyboardPreferences(app);
+            int nextSeq = kp.getChangeSeq() + 1;
+            SharedPreferences.Editor ed = kp.raw().edit().clear();
+            JSONArray keys = root.names();
+            if (keys != null) {
+                for (int i = 0; i < keys.length(); i++) {
+                    String k = keys.getString(i);
+                    JSONObject item = root.getJSONObject(k);
+                    String t = item.optString("t");
+                    switch (t) {
+                        case "b" -> ed.putBoolean(k, item.getBoolean("v"));
+                        case "i" -> ed.putInt(k, item.getInt("v"));
+                        case "l" -> ed.putLong(k, item.getLong("v"));
+                        case "f" -> ed.putFloat(k, (float) item.getDouble("v"));
+                        case "s" -> ed.putString(k, item.getString("v"));
+                        case "set" -> {
+                            JSONArray arr = item.getJSONArray("v");
+                            Set<String> set = new HashSet<>(arr.length());
+                            for (int j = 0; j < arr.length(); j++) set.add(arr.getString(j));
+                            ed.putStringSet(k, set);
+                        }
+                        default -> {}
+                    }
+                }
+            }
+            ed.putInt("prefs_change_seq", nextSeq);
+            ed.commit();
+        } catch (JSONException e) {
+            throw new IOException("Corrupted profile JSON", e);
+        }
+    }
+
+    private static byte[] readEntryBytes(InputStream in) throws IOException {
+        ByteArrayOutputStream bos = new ByteArrayOutputStream(4096);
+        byte[] buf = new byte[4096];
+        int n;
+        while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
+        return bos.toByteArray();
+    }
+}

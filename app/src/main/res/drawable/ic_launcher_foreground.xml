@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  A keycap seen from above, and a swipe trail that starts on it and sweeps out to the right.
+  Everything stays inside the 66 dp safe zone (21..87) so no launcher shape cuts it.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Keycap shadow -->
+    <path
+        android:fillColor="#000000"
+        android:fillAlpha="0.35"
+        android:pathData="M32,37h30a7,7 0,0 1,7 7v26a7,7 0,0 1,-7 7H32a7,7 0,0 1,-7 -7V44a7,7 0,0 1,7 -7z" />
+    <!-- Keycap -->
+    <path
+        android:fillColor="#2E3542"
+        android:pathData="M32,34h30a7,7 0,0 1,7 7v26a7,7 0,0 1,-7 7H32a7,7 0,0 1,-7 -7V41a7,7 0,0 1,7 -7z" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeAlpha="0.10"
+        android:strokeWidth="1.2"
+        android:pathData="M32,34.6h30a6.4,6.4 0,0 1,6.4 6.4v26a6.4,6.4 0,0 1,-6.4 6.4H32a6.4,6.4 0,0 1,-6.4 -6.4V41a6.4,6.4 0,0 1,6.4 -6.4z" />
+    <!-- Swipe trail: glow, then the stroke itself -->
+    <path
+        android:strokeColor="#5CA8FF"
+        android:strokeAlpha="0.25"
+        android:strokeWidth="10"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M37,63 C44,44 52,42 55,52 C58,62 70,60 80,33" />
+    <path
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M37,63 C44,44 52,42 55,52 C58,62 70,60 80,33">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:type="linear"
+                android:startX="37" android:startY="63"
+                android:endX="80" android:endY="33">
+                <item android:offset="0" android:color="#5CA8FF" />
+                <item android:offset="1" android:color="#7CF2FF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Where the finger landed, and where it lifts -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M37,63m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0" />
+    <path
+        android:fillColor="#7CF2FF"
+        android:pathData="M80,33m-3.2,0a3.2,3.2 0,1 1,6.4 0a3.2,3.2 0,1 1,-6.4 0" />
+</vector>

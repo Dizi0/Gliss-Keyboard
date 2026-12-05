@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Gliss" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#5CA8FF</item>
+        <item name="android:colorPrimary">#0E1117</item>
+        <item name="android:colorPrimaryDark">#0E1117</item>
+        <item name="android:windowBackground">@color/settings_bg</item>
+        <item name="android:statusBarColor">@color/settings_bg</item>
+        <item name="android:navigationBarColor">@color/settings_bg</item>
+        <item name="android:textColorPrimary">#E9EDF3</item>
+        <item name="android:textColorSecondary">#93A0B2</item>
+    </style>
+
+    <color name="settings_bg">#0E1117</color>
+</resources>

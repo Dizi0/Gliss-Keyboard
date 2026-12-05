@@ -1,0 +1,32 @@
+# Build
+.gradle/
+build/
+app/build/
+app/.cxx/
+*.apk
+!release/*.apk
+*.aab
+
+# Local machine
+local.properties
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Signing (never commit)
+keystore.properties
+*.jks
+*.keystore
+
+# Private gesture journals and exports
+journaux/
+gesture_log*.tsv
+gliss_gestes*.tsv
+user_history*.tsv
+
+# Corpora and downloads used by the build scripts
+Lexique383.tsv
+subs_*.txt
+emoji-test.txt
+__pycache__/

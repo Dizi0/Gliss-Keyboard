@@ -1,0 +1,558 @@
+package io.github.dizi0.gliss.prefs;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import io.github.dizi0.gliss.ime.QwertyLayoutModel;
+import java.util.Locale;
+
+/**
+ * Centralized preferences store for keyboard customization, writing language, appearance, and behavior.
+ */
+public final class KeyboardPreferences {
+
+    public static final String PREFS_NAME = "gliss_prefs";
+
+    private static final String KEY_THEME = "keyboard_theme";
+    private static final String KEY_TRAIL_COLOR = "trail_color_override";
+    private static final String KEY_HEIGHT_DP = "keyboard_height_dp";
+    private static final String KEY_TRAIL_WIDTH_DP = "trail_width_dp";
+    private static final String KEY_SHOW_TRAIL = "show_trail";
+    private static final String KEY_NUMBER_ROW = "show_number_row";
+    private static final String KEY_SHOW_HINTS = "show_key_hints";
+    private static final String KEY_HAPTIC_ENABLED = "haptic_enabled";
+    private static final String KEY_HAPTIC_MS = "haptic_ms";
+    private static final String KEY_AUTO_SPACE = "auto_space";
+    private static final String KEY_AUTO_CAP = "auto_cap";
+    private static final String KEY_SWIPE_UNDO_BACKSPACE = "swipe_undo_backspace";
+    private static final String KEY_GESTURE_LOG = "gesture_log";
+    private static final String KEY_LANGUAGE = "writing_language";
+    private static final String KEY_BILINGUAL_ALLOWED = "bilingual_allowed";
+    private static final String KEY_LANGUAGES = "enabled_languages";
+    private static final String KEY_LEFT_OF_SPACE = "key_left_of_space";
+    private static final String KEY_RIGHT_OF_SPACE = "key_right_of_space";
+    private static final String KEY_DOUBLE_SPACE = "double_space_period";
+    private static final String KEY_AUTO_CORRECT = "auto_correct";
+    private static final String KEY_ACTIVE = "active_language";
+    private static final String KEY_VERSION = "prefs_change_seq";
+    private static final String KEY_CUSTOM_COLORS = "custom_colors";
+    private static final String KEY_BG_IMAGE = "background_image_seq";
+    private static final String KEY_BG_DIM = "background_dim";
+    /** File (in the app's files dir) holding the keyboard background image. */
+    public static final String BACKGROUND_FILE = "keyboard_background.jpg";
+
+    /**
+     * Writing language. Like the original Swype: one language at a time by default,
+     * with an optional simultaneous bilingual mode (off by default).
+     */
+    /** A bundled dictionary asset and its language code (fr enables elisions in the decoder). */
+    public enum Dictionary {
+        FR("lexicon_fr.tsv", "fr"),
+        EN("lexicon_en.tsv", "en"),
+        AR("lexicon_ar.tsv", "ar"),
+        ES("lexicon_es.tsv", "es"),
+        DE("lexicon_de.tsv", "de"),
+        IT("lexicon_it.tsv", "it"),
+        PT("lexicon_pt.tsv", "pt"),
+        NL("lexicon_nl.tsv", "nl");
+
+        public final String asset;
+        public final String code;
+
+        Dictionary(String asset, String code) {
+            this.asset = asset;
+            this.code = code;
+        }
+    }
+
+    public enum LanguageMode {
+        FR("Français", "FR", Dictionary.FR),
+        EN("English", "EN", Dictionary.EN),
+        FR_EN("Français + English", "FR · EN", Dictionary.FR, Dictionary.EN),
+        AR("العربية", "AR", Dictionary.AR);
+
+        public final String label;
+        public final String shortLabel;
+        public final Dictionary[] dictionaries;
+
+        LanguageMode(String label, String shortLabel, Dictionary... dictionaries) {
+            this.label = label;
+            this.shortLabel = shortLabel;
+            this.dictionaries = dictionaries;
+        }
+
+        public boolean isBilingual() {
+            return this == FR_EN;
+        }
+
+        public static LanguageMode fromName(String name, LanguageMode def) {
+            if (name != null) {
+                for (LanguageMode m : values()) {
+                    if (m.name().equalsIgnoreCase(name)) {
+                        return m;
+                    }
+                }
+            }
+            return def;
+        }
+    }
+
+    private final SharedPreferences prefs;
+
+    public KeyboardPreferences(Context context) {
+        this.prefs = context.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+    }
+
+    public SharedPreferences raw() {
+        return prefs;
+    }
+
+    private void bumpSeq(SharedPreferences.Editor ed) {
+        ed.putInt(KEY_VERSION, prefs.getInt(KEY_VERSION, 0) + 1);
+    }
+
+    public int getChangeSeq() {
+        return prefs.getInt(KEY_VERSION, 0);
+    }
+
+    /** The letters layout: the active language's (not a separate choice). */
+    public QwertyLayoutModel.Mode getDefaultLayout() {
+        return getActiveLanguage().layout;
+    }
+
+    public KeyboardTheme getTheme() {
+        KeyboardTheme t = KeyboardTheme.fromName(prefs.getString(KEY_THEME, KeyboardTheme.OBSIDIAN_BLUE.name()));
+        if (t == KeyboardTheme.CUSTOM) {
+            int[] c = getCustomColors();
+            t.setCustomColors(c[0], c[1], c[2], c[3]);
+        }
+        return t;
+    }
+
+    public boolean hasCustomColors() {
+        return prefs.contains(KEY_CUSTOM_COLORS);
+    }
+
+    /** Board, keys, letters, accent. Until the user picks, those of the theme in use. */
+    public int[] getCustomColors() {
+        String s = prefs.getString(KEY_CUSTOM_COLORS, null);
+        if (s != null) {
+            String[] parts = s.split(",");
+            if (parts.length == 4) {
+                try {
+                    int[] c = new int[4];
+                    for (int i = 0; i < 4; i++) c[i] = (int) Long.parseLong(parts[i].trim(), 16);
+                    return c;
+                } catch (NumberFormatException ignored) {
+                }
+            }
+        }
+        KeyboardTheme base = KeyboardTheme.fromName(prefs.getString(KEY_THEME, KeyboardTheme.OBSIDIAN_BLUE.name()));
+        if (base == KeyboardTheme.CUSTOM) base = KeyboardTheme.OBSIDIAN_BLUE;
+        return new int[] {base.boardBgColor, base.keyBgColor, base.keyTextColor,
+                prefs.getInt(KEY_TRAIL_COLOR, base.defaultTrailColor)};
+    }
+
+    public void setCustomColors(int[] c) {
+        String s = Integer.toHexString(c[0]) + "," + Integer.toHexString(c[1]) + ","
+                + Integer.toHexString(c[2]) + "," + Integer.toHexString(c[3]);
+        SharedPreferences.Editor ed = prefs.edit()
+                .putString(KEY_CUSTOM_COLORS, s)
+                .putString(KEY_THEME, KeyboardTheme.CUSTOM.name())
+                .remove(KEY_TRAIL_COLOR);
+        bumpSeq(ed);
+        ed.apply();
+    }
+
+    /** 0 = no background image; otherwise changes each time a new image is chosen. */
+    public int getBackgroundImageSeq() {
+        return prefs.getInt(KEY_BG_IMAGE, 0);
+    }
+
+    public void setBackgroundImageSeq(int seq) {
+        SharedPreferences.Editor ed = prefs.edit().putInt(KEY_BG_IMAGE, seq);
+        bumpSeq(ed);
+        ed.apply();
+    }
+
+    /** How much the board colour veils the image, in percent. */
+    public int getBackgroundDim() {
+        return Math.max(0, Math.min(90, prefs.getInt(KEY_BG_DIM, 40)));
+    }
+
+    public void setBackgroundDim(int percent) {
+        SharedPreferences.Editor ed = prefs.edit().putInt(KEY_BG_DIM, percent);
+        bumpSeq(ed);
+        ed.apply();
+    }
+
+    public void setTheme(KeyboardTheme theme) {
+        SharedPreferences.Editor ed = prefs.edit()
+                .putString(KEY_THEME, theme.name())
+                .remove(KEY_TRAIL_COLOR);
+        bumpSeq(ed);
+        ed.apply();
+    }
+
+    public int getEffectiveTrailColor() {
+        KeyboardTheme theme = getTheme();
+        return prefs.getInt(KEY_TRAIL_COLOR, theme.defaultTrailColor);
+    }
+
+    public void setTrailColorOverride(int color) {
+        SharedPreferences.Editor ed = prefs.edit().putInt(KEY_TRAIL_COLOR, color);
+        bumpSeq(ed);
+        ed.apply();
+    }
+
+    public int getKeyboardHeightDp() {
+        return Math.max(180, Math.min(320, prefs.getInt(KEY_HEIGHT_DP, 240)));
+    }
+
+    public void setKeyboardHeightDp(int dp) {
+        SharedPreferences.Editor ed = prefs.edit().putInt(KEY_HEIGHT_DP, Math.max(180, Math.min(320, dp)));
+        bumpSeq(ed);
+        ed.apply();
+    }
+
+    public int getTrailWidthDp() {
+        return Math.max(2, Math.min(14, prefs.getInt(KEY_TRAIL_WIDTH_DP, 6)));
+    }
+
+    public void setTrailWidthDp(int dp) {
+        SharedPreferences.Editor ed = prefs.edit().putInt(KEY_TRAIL_WIDTH_DP, Math.max(2, Math.min(14, dp)));
+        bumpSeq(ed);
+        ed.apply();
+    }
+
+    public boolean isShowTrail() {
+        return prefs.getBoolean(KEY_SHOW_TRAIL, true);
+    }
+
+    public void setShowTrail(boolean show) {
+        SharedPreferences.Editor ed = prefs.edit().putBoolean(KEY_SHOW_TRAIL, show);
+        bumpSeq(ed);
+        ed.apply();
+    }
+
+    public boolean isShowNumberRow() {
+        return prefs.getBoolean(KEY_NUMBER_ROW, false);
+    }
+
+    public void setShowNumberRow(boolean show) {
+        SharedPreferences.Editor ed = prefs.edit().putBoolean(KEY_NUMBER_ROW, show);
+        bumpSeq(ed);
+        ed.apply();
+    }
+
+    public boolean isShowKeyHints() {
+        return prefs.getBoolean(KEY_SHOW_HINTS, true);
+    }
+
+    public void setShowKeyHints(boolean show) {
+        SharedPreferences.Editor ed = prefs.edit().putBoolean(KEY_SHOW_HINTS, show);
+        bumpSeq(ed);
+        ed.apply();
+    }
+
+    public boolean isHapticEnabled() {
+        return prefs.getBoolean(KEY_HAPTIC_ENABLED, true);
+    }
+
+    public void setHapticEnabled(boolean enabled) {
+        SharedPreferences.Editor ed = prefs.edit().putBoolean(KEY_HAPTIC_ENABLED, enabled);
+        bumpSeq(ed);
+        ed.apply();
+    }
+
+    public int getHapticDurationMs() {
+        return Math.max(4, Math.min(50, prefs.getInt(KEY_HAPTIC_MS, 14)));
+    }
+
+    public void setHapticDurationMs(int ms) {
+        SharedPreferences.Editor ed = prefs.edit().putInt(KEY_HAPTIC_MS, Math.max(4, Math.min(50, ms)));
+        bumpSeq(ed);
+        ed.apply();
+    }
+
+    public boolean isAutoSpace() {
+        return prefs.getBoolean(KEY_AUTO_SPACE, true);
+    }
+
+    public void setAutoSpace(boolean enabled) {
+        SharedPreferences.Editor ed = prefs.edit().putBoolean(KEY_AUTO_SPACE, enabled);
+        bumpSeq(ed);
+        ed.apply();
+    }
+
+    /** Characters a key beside the space bar can type. */
+    public static final char[] SIDE_KEY_CHOICES = {',', '.', '?', '!', (char) 39, ';', ':', '-'};
+
+    public char getLeftOfSpace() {
+        return sideKey(KEY_LEFT_OF_SPACE, ',');
+    }
+
+    public char getRightOfSpace() {
+        return sideKey(KEY_RIGHT_OF_SPACE, '.');
+    }
+
+    private char sideKey(String key, char def) {
+        String s = prefs.getString(key, null);
+        return s != null && s.length() == 1 ? s.charAt(0) : def;
+    }
+
+    public void setSideKeys(char left, char right) {
+        SharedPreferences.Editor ed = prefs.edit()
+                .putString(KEY_LEFT_OF_SPACE, String.valueOf(left))
+                .putString(KEY_RIGHT_OF_SPACE, String.valueOf(right));
+        bumpSeq(ed);
+        ed.apply();
+    }
+
+    /** Two quick spaces after a word type ". " (as on Swype). */
+    /** Space after an unknown typed word replaces it by the clear correction ("znsemble" -> ensemble). */
+    public boolean isAutoCorrect() {
+        return prefs.getBoolean(KEY_AUTO_CORRECT, true);
+    }
+
+    public void setAutoCorrect(boolean enabled) {
+        SharedPreferences.Editor ed = prefs.edit().putBoolean(KEY_AUTO_CORRECT, enabled);
+        bumpSeq(ed);
+        ed.apply();
+    }
+
+    public boolean isDoubleSpacePeriod() {
+        return prefs.getBoolean(KEY_DOUBLE_SPACE, true);
+    }
+
+    public void setDoubleSpacePeriod(boolean enabled) {
+        SharedPreferences.Editor ed = prefs.edit().putBoolean(KEY_DOUBLE_SPACE, enabled);
+        bumpSeq(ed);
+        ed.apply();
+    }
+
+    public boolean isAutoCap() {
+        return prefs.getBoolean(KEY_AUTO_CAP, true);
+    }
+
+    public void setAutoCap(boolean enabled) {
+        SharedPreferences.Editor ed = prefs.edit().putBoolean(KEY_AUTO_CAP, enabled);
+        bumpSeq(ed);
+        ed.apply();
+    }
+
+    public boolean isSwipeUndoBackspace() {
+        return prefs.getBoolean(KEY_SWIPE_UNDO_BACKSPACE, true);
+    }
+
+    public void setSwipeUndoBackspace(boolean enabled) {
+        SharedPreferences.Editor ed = prefs.edit().putBoolean(KEY_SWIPE_UNDO_BACKSPACE, enabled);
+        bumpSeq(ed);
+        ed.apply();
+    }
+
+    /** Opt-in journal of the user's real gestures (see GestureLog). Off by default. */
+    public boolean isGestureLog() {
+        return prefs.getBoolean(KEY_GESTURE_LOG, false);
+    }
+
+    public void setGestureLog(boolean enabled) {
+        prefs.edit().putBoolean(KEY_GESTURE_LOG, enabled).apply();
+    }
+
+    // ------------------------------------------------------------------------------------------
+    // Languages: the user enables languages (each with its own layout), the keyboard writes in one
+    // of them at a time ("active"), or in French + English at once when that is allowed.
+    // ------------------------------------------------------------------------------------------
+
+    /** An entry of the keyboard's language menu: a language tag, or "fr-FR+en-US" for both. */
+    public static final class LanguageChoice {
+        public final String id;
+        public final String label;
+
+        LanguageChoice(String id, String label) {
+            this.id = id;
+            this.label = label;
+        }
+    }
+
+    private static boolean systemIsFrench() {
+        return "fr".equalsIgnoreCase(Locale.getDefault().getLanguage());
+    }
+
+    /** Enabled languages, in the user's order (at least one, all with a dictionary). */
+    public java.util.List<Language> getEnabledLanguages() {
+        java.util.List<Language> out = new java.util.ArrayList<>();
+        String saved = prefs.getString(KEY_LANGUAGES, null);
+        if (saved != null) {
+            for (String tag : saved.split(",")) {
+                Language l = Language.fromTag(tag.trim());
+                if (l != null && l.isAvailable() && !out.contains(l)) out.add(l);
+            }
+        }
+        if (out.isEmpty()) {
+            if (systemIsFrench()) {
+                out.add(Language.FR_FR);
+                out.add(Language.EN_US);
+            } else {
+                out.add(Language.EN_US);
+                out.add(Language.FR_FR);
+            }
+        }
+        return out;
+    }
+
+    public boolean isLanguageEnabled(Language l) {
+        return getEnabledLanguages().contains(l);
+    }
+
+    /** Adds or removes a language; the last one cannot be removed. */
+    public void setLanguageEnabled(Language l, boolean enabled) {
+        java.util.List<Language> list = getEnabledLanguages();
+        if (enabled && !l.isAvailable()) return;
+        if (enabled && !list.contains(l)) list.add(l);
+        if (!enabled) {
+            if (list.size() <= 1) return;
+            list.remove(l);
+        }
+        StringBuilder sb = new StringBuilder();
+        for (Language x : list) {
+            if (sb.length() > 0) sb.append(',');
+            sb.append(x.tag);
+        }
+        SharedPreferences.Editor ed = prefs.edit().putString(KEY_LANGUAGES, sb.toString());
+        bumpSeq(ed);
+        ed.apply();
+    }
+
+    public boolean isBilingualAllowed() {
+        return prefs.getBoolean(KEY_BILINGUAL_ALLOWED, false);
+    }
+
+    /** Offer "Français + English" (both dictionaries at once) in the language menu. */
+    public void setBilingualAllowed(boolean allowed) {
+        SharedPreferences.Editor ed = prefs.edit().putBoolean(KEY_BILINGUAL_ALLOWED, allowed);
+        if (!allowed && isActiveBilingual()) {
+            ed.putString(KEY_ACTIVE, getActiveLanguage().tag);
+        }
+        bumpSeq(ed);
+        ed.apply();
+    }
+
+    private Language firstEnabled(KeyboardPreferences.Dictionary dict, java.util.List<Language> enabled) {
+        for (Language l : enabled) {
+            if (l.dictionary == dict) return l;
+        }
+        return null;
+    }
+
+    /** French + English entry id, or null when not offered. */
+    private String bilingualId(java.util.List<Language> enabled) {
+        if (!isBilingualAllowed()) return null;
+        Language fr = firstEnabled(Dictionary.FR, enabled);
+        Language en = firstEnabled(Dictionary.EN, enabled);
+        return fr != null && en != null ? fr.tag + "+" + en.tag : null;
+    }
+
+    /** What the keyboard's language menu offers, in order. */
+    public java.util.List<LanguageChoice> languageMenu() {
+        java.util.List<Language> enabled = getEnabledLanguages();
+        java.util.List<LanguageChoice> out = new java.util.ArrayList<>();
+        for (Language l : enabled) {
+            out.add(new LanguageChoice(l.tag, l.fullName()));
+        }
+        String both = bilingualId(enabled);
+        if (both != null) out.add(new LanguageChoice(both, "Français + English"));
+        return out;
+    }
+
+    /** The language the keyboard writes in now (menu id). */
+    public String getActiveId() {
+        java.util.List<LanguageChoice> menu = languageMenu();
+        String id = prefs.getString(KEY_ACTIVE, null);
+        if (id == null) {
+            // From the old FR / EN / FR_EN setting.
+            String legacy = prefs.getString(KEY_LANGUAGE, null);
+            java.util.List<Language> enabled = getEnabledLanguages();
+            if ("FR_EN".equals(legacy)) {
+                id = bilingualId(enabled);
+            } else if ("EN".equals(legacy)) {
+                Language en = firstEnabled(Dictionary.EN, enabled);
+                id = en != null ? en.tag : null;
+            } else if ("FR".equals(legacy)) {
+                Language fr = firstEnabled(Dictionary.FR, enabled);
+                id = fr != null ? fr.tag : null;
+            }
+        }
+        for (LanguageChoice c : menu) {
+            if (c.id.equals(id)) return id;
+        }
+        return menu.get(0).id;
+    }
+
+    public void setActiveId(String id) {
+        if (id == null) return;
+        SharedPreferences.Editor ed = prefs.edit().putString(KEY_ACTIVE, id);
+        bumpSeq(ed);
+        ed.apply();
+    }
+
+    public boolean isActiveBilingual() {
+        return getActiveId().contains("+");
+    }
+
+    /** The active language (the first of the pair when writing in two). */
+    public Language getActiveLanguage() {
+        String id = getActiveId();
+        int plus = id.indexOf('+');
+        Language l = Language.fromTag(plus >= 0 ? id.substring(0, plus) : id);
+        return l != null ? l : getEnabledLanguages().get(0);
+    }
+
+    /** Label of the active entry, as in the menu. */
+    public String getActiveLabel() {
+        String id = getActiveId();
+        for (LanguageChoice c : languageMenu()) {
+            if (c.id.equals(id)) return c.label;
+        }
+        return getActiveLanguage().fullName();
+    }
+
+    /** Short name for the space bar: "Français", or "Français (Canada)" when several French are on. */
+    public String getSpaceLabel() {
+        if (isActiveBilingual()) return "FR · EN";
+        Language a = getActiveLanguage();
+        int same = 0;
+        for (Language l : getEnabledLanguages()) {
+            if (l.name.equals(a.name)) same++;
+        }
+        return same > 1 ? a.fullName() : a.name;
+    }
+
+    /** Dictionaries to load for the active language. */
+    public LanguageMode getLanguageMode() {
+        if (isActiveBilingual()) return LanguageMode.FR_EN;
+        return switch (getActiveLanguage().dictionary) {
+            case EN -> LanguageMode.EN;
+            case AR -> LanguageMode.AR;
+            default -> LanguageMode.FR;
+        };
+    }
+
+    /** Speech recognition language. */
+    public String speechTag() {
+        return getActiveLanguage().tag;
+    }
+
+    /** Next entry of the language menu (quick switch); returns its label. */
+    public String cycleLanguage() {
+        java.util.List<LanguageChoice> menu = languageMenu();
+        String id = getActiveId();
+        int i = 0;
+        for (int k = 0; k < menu.size(); k++) {
+            if (menu.get(k).id.equals(id)) i = k;
+        }
+        LanguageChoice next = menu.get((i + 1) % menu.size());
+        setActiveId(next.id);
+        return next.label;
+    }
+}

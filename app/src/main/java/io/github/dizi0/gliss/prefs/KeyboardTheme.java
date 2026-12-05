@@ -1,0 +1,135 @@
+package io.github.dizi0.gliss.prefs;
+
+import android.graphics.Color;
+
+/**
+ * Built-in visual themes for the keyboard surface, keys, and swipe trail.
+ */
+public enum KeyboardTheme {
+    OBSIDIAN_BLUE(
+            "Obsidian Blue",
+            Color.parseColor("#121418"),
+            Color.parseColor("#1B1D22"),
+            Color.parseColor("#2B2F38"),
+            Color.parseColor("#3D4350"),
+            Color.parseColor("#F1F3F5"),
+            Color.parseColor("#8A92A0"),
+            Color.parseColor("#5CA8FF")),
+    DRAGON_CLASSIC(
+            "Dragon Classic",
+            Color.parseColor("#161618"),
+            Color.parseColor("#1F2024"),
+            Color.parseColor("#2E3036"),
+            Color.parseColor("#444750"),
+            Color.parseColor("#F5F5F7"),
+            Color.parseColor("#9DA2AE"),
+            Color.parseColor("#FF5722")),
+    AMOLED_BLACK(
+            "AMOLED Pure Black",
+            Color.parseColor("#000000"),
+            Color.parseColor("#0A0A0C"),
+            Color.parseColor("#16181D"),
+            Color.parseColor("#282C34"),
+            Color.parseColor("#FFFFFF"),
+            Color.parseColor("#7C8494"),
+            Color.parseColor("#00E5FF")),
+    MATERIAL_SLATE(
+            "Material Slate",
+            Color.parseColor("#1E222A"),
+            Color.parseColor("#252A34"),
+            Color.parseColor("#323946"),
+            Color.parseColor("#465062"),
+            Color.parseColor("#ECEFF4"),
+            Color.parseColor("#9AA5B8"),
+            Color.parseColor("#B48EAD")),
+    LIGHT_FROST(
+            "Light Frost",
+            Color.parseColor("#DCE1E8"),
+            Color.parseColor("#E7EBF0"),
+            Color.parseColor("#FFFFFF"),
+            Color.parseColor("#C6CFDC"),
+            Color.parseColor("#1B1F26"),
+            Color.parseColor("#687282"),
+            Color.parseColor("#1A73E8")),
+    /** The user's own colours: filled in from the preferences by {@link KeyboardPreferences#getTheme()}. */
+    CUSTOM(
+            "Personnalisé",
+            Color.parseColor("#121418"),
+            Color.parseColor("#1B1D22"),
+            Color.parseColor("#2B2F38"),
+            Color.parseColor("#3D4350"),
+            Color.parseColor("#F1F3F5"),
+            Color.parseColor("#8A92A0"),
+            Color.parseColor("#5CA8FF"));
+
+    public final String displayName;
+    public int boardBgColor;
+    public int barBgColor;
+    public int keyBgColor;
+    public int fnKeyBgColor;
+    public int keyTextColor;
+    public int hintTextColor;
+    public int defaultTrailColor;
+
+    KeyboardTheme(
+            String displayName,
+            int boardBgColor,
+            int barBgColor,
+            int keyBgColor,
+            int fnKeyBgColor,
+            int keyTextColor,
+            int hintTextColor,
+            int defaultTrailColor) {
+        this.displayName = displayName;
+        this.boardBgColor = boardBgColor;
+        this.barBgColor = barBgColor;
+        this.keyBgColor = keyBgColor;
+        this.fnKeyBgColor = fnKeyBgColor;
+        this.keyTextColor = keyTextColor;
+        this.hintTextColor = hintTextColor;
+        this.defaultTrailColor = defaultTrailColor;
+    }
+
+    /**
+     * Sets the custom theme from four chosen colours; the others are derived from them
+     * (suggestion bar, function keys, small hint characters).
+     */
+    public void setCustomColors(int board, int key, int text, int accent) {
+        if (this != CUSTOM) return;
+        boardBgColor = board;
+        keyBgColor = key;
+        keyTextColor = text;
+        defaultTrailColor = accent;
+        barBgColor = blend(board, key, 0.35f);
+        fnKeyBgColor = blend(key, isLightColor(key) ? Color.BLACK : Color.WHITE, 0.10f);
+        hintTextColor = blend(text, key, 0.45f);
+    }
+
+    /** Light board: softer shadows and brighter key rims. */
+    public boolean isLight() {
+        return isLightColor(boardBgColor);
+    }
+
+    public static boolean isLightColor(int c) {
+        double l = 0.2126 * Color.red(c) + 0.7152 * Color.green(c) + 0.0722 * Color.blue(c);
+        return l > 150;
+    }
+
+    public static int blend(int a, int b, float t) {
+        return Color.rgb(
+                Math.round(Color.red(a) + (Color.red(b) - Color.red(a)) * t),
+                Math.round(Color.green(a) + (Color.green(b) - Color.green(a)) * t),
+                Math.round(Color.blue(a) + (Color.blue(b) - Color.blue(a)) * t));
+    }
+
+    public static KeyboardTheme fromName(String name) {
+        if (name != null) {
+            for (KeyboardTheme t : values()) {
+                if (t.name().equalsIgnoreCase(name)) {
+                    return t;
+                }
+            }
+        }
+        return OBSIDIAN_BLUE;
+    }
+}

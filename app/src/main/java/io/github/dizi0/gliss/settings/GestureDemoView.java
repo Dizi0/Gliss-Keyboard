@@ -1,0 +1,409 @@
+package io.github.dizi0.gliss.settings;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.os.SystemClock;
+import android.view.View;
+import io.github.dizi0.gliss.ime.QwertyLayoutModel;
+import io.github.dizi0.gliss.prefs.KeyboardTheme;
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * A small looping animation of one gesture on a mini keyboard: a finger swipes, slides, holds or
+ * taps, and what it writes appears in the little text line above. Used by the tips page.
+ */
+final class GestureDemoView extends View {
+
+    /** One gesture to show. */
+    static final class Demo {
+        enum Kind { SWIPE, HOLD_MENU, DOUBLE_TAP }
+
+        final Kind kind;
+        final int[] keys;        // key codes the finger passes through (SWIPE), or the held/tapped key
+        final String[] menu;     // HOLD_MENU: the bubble's choices...
+        final boolean vertical;  // ...one above the other (languages) or side by side (accents)
+        final int pick;          // ...the one the finger slides to (-1: released in place)
+        final int preselected;   // ...highlighted before the finger moves
+        final String before;     // text already in the field
+        final String result;     // what the gesture adds
+
+        private Demo(Kind kind, int[] keys, String[] menu, boolean vertical, int pick, int preselected,
+                     String before, String result) {
+            this.kind = kind;
+            this.keys = keys;
+            this.menu = menu;
+            this.vertical = vertical;
+            this.pick = pick;
+            this.preselected = preselected;
+            this.before = before;
+            this.result = result;
+        }
+
+        /** Swipe through the letters of {@code word}. */
+        static Demo swipe(String word, String before, String result) {
+            String folded = Normalizer.normalize(word.toLowerCase(Locale.ROOT), Normalizer.Form.NFD)
+                    .replaceAll("[^a-z]", "");
+            List<Integer> codes = new ArrayList<>();
+            for (int i = 0; i < folded.length(); i++) {
+                int c = folded.charAt(i);
+                if (codes.isEmpty() || codes.get(codes.size() - 1) != c) codes.add(c);
+            }
+            int[] k = new int[codes.size()];
+            for (int i = 0; i < k.length; i++) k[i] = codes.get(i);
+            return new Demo(Kind.SWIPE, k, null, false, -1, -1, before, result);
+        }
+
+        /** Slide from one key to another (x -> space, Gliss key -> C...). */
+        static Demo slide(int fromCode, int toCode, String before, String result) {
+            return new Demo(Kind.SWIPE, new int[] {fromCode, toCode}, null, false, -1, -1, before, result);
+        }
+
+        static Demo holdMenu(int code, String[] menu, boolean vertical, int preselected, int pick,
+                             String before, String result) {
+            return new Demo(Kind.HOLD_MENU, new int[] {code}, menu, vertical, pick, preselected, before, result);
+        }
+
+        static Demo doubleTap(int code, String before, String result) {
+            return new Demo(Kind.DOUBLE_TAP, new int[] {code}, null, false, -1, -1, before, result);
+        }
+    }
+
+    private static final long IDLE_MS = 500;
+    private static final long SEGMENT_MS = 260;
+    private static final long HOLD_MS = 650;
+    private static final long MENU_MOVE_MS = 550;
+    private static final long RESULT_MS = 1400;
+
+    private final QwertyLayoutModel model = new QwertyLayoutModel();
+    private final KeyboardTheme theme;
+    private final int accent;
+    private final Demo demo;
+    private final String spaceLabel;
+    private final float density;
+
+    private final Paint keyPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint labelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint hintPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint trailPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint touchPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint handPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint fieldPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint fieldTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint menuPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint menuSelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint menuTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF r = new RectF();
+    private final Path trail = new Path();
+
+    private float stripH;
+    private float[] px = new float[0];
+    private float[] py = new float[0];
+    private long start = SystemClock.uptimeMillis();
+    private boolean running;
+
+    GestureDemoView(Context context, QwertyLayoutModel.Mode mode, KeyboardTheme theme, int accent,
+                    String spaceLabel, Demo demo) {
+        super(context);
+        this.theme = theme;
+        this.accent = accent;
+        this.demo = demo;
+        this.spaceLabel = spaceLabel;
+        this.density = context.getResources().getDisplayMetrics().density;
+        model.setMode(mode);
+
+        Typeface medium = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+        labelPaint.setColor(theme.keyTextColor);
+        labelPaint.setTextAlign(Paint.Align.CENTER);
+        labelPaint.setTypeface(medium);
+        hintPaint.setColor(theme.hintTextColor);
+        hintPaint.setTextAlign(Paint.Align.RIGHT);
+        hintPaint.setTextSize(7.5f * density);
+        trailPaint.setColor(accent);
+        trailPaint.setStyle(Paint.Style.STROKE);
+        trailPaint.setStrokeWidth(4f * density);
+        trailPaint.setStrokeCap(Paint.Cap.ROUND);
+        trailPaint.setStrokeJoin(Paint.Join.ROUND);
+        touchPaint.setColor(accent);
+        handPaint.setTextSize(26f * density);
+        handPaint.setTextAlign(Paint.Align.CENTER);
+        fieldPaint.setColor(theme.barBgColor);
+        fieldTextPaint.setColor(theme.keyTextColor);
+        fieldTextPaint.setTextSize(14f * density);
+        fieldTextPaint.setTypeface(medium);
+        menuPaint.setColor(theme.fnKeyBgColor);
+        menuPaint.setShadowLayer(6f * density, 0, 2f * density, Color.argb(120, 0, 0, 0));
+        menuSelPaint.setColor(accent);
+        menuTextPaint.setColor(theme.keyTextColor);
+        menuTextPaint.setTypeface(medium);
+        setLayerType(LAYER_TYPE_SOFTWARE, null);  // the menu's shadow
+    }
+
+    @Override
+    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        int w = MeasureSpec.getSize(widthMeasureSpec);
+        setMeasuredDimension(w, Math.round(w * 0.56f));
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        stripH = 34f * density;
+        model.layout(w, Math.round(h - stripH));
+        labelPaint.setTextSize(Math.min(15f * density, w / 30f));
+        // Finger path: centres of the keys of the gesture.
+        px = new float[demo.keys.length];
+        py = new float[demo.keys.length];
+        for (int i = 0; i < demo.keys.length; i++) {
+            QwertyLayoutModel.KeySpec k = key(demo.keys[i]);
+            px[i] = k != null ? k.centerX() : w / 2f;
+            py[i] = (k != null ? k.centerY() : h / 2f) + stripH;
+        }
+    }
+
+    private QwertyLayoutModel.KeySpec key(int code) {
+        for (QwertyLayoutModel.KeySpec k : model.getKeys()) {
+            if (k.code == code) return k;
+        }
+        return null;
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        running = true;
+        start = SystemClock.uptimeMillis();
+        postInvalidateOnAnimation();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        running = false;
+        super.onDetachedFromWindow();
+    }
+
+    private long gestureMs() {
+        return switch (demo.kind) {
+            case SWIPE -> Math.max(700, SEGMENT_MS * Math.max(1, demo.keys.length - 1));
+            case HOLD_MENU -> HOLD_MS + (demo.pick >= 0 ? MENU_MOVE_MS : 300);
+            case DOUBLE_TAP -> 520;
+        };
+    }
+
+    @Override
+    protected void onDraw(Canvas c) {
+        long total = IDLE_MS + gestureMs() + RESULT_MS;
+        long t = (SystemClock.uptimeMillis() - start) % total - IDLE_MS;  // < 0: idle
+        long g = gestureMs();
+        boolean done = t >= g;
+
+        c.drawColor(theme.boardBgColor);
+        drawField(c, done, t);
+        c.save();
+        c.translate(0, stripH);
+        drawKeys(c);
+        c.restore();
+
+        if (t >= 0 && !done) {
+            switch (demo.kind) {
+                case SWIPE -> drawSwipe(c, t, g);
+                case HOLD_MENU -> drawHold(c, t);
+                case DOUBLE_TAP -> drawTaps(c, t);
+            }
+        } else if (done && t < g + 250) {
+            // The finger lifts off where it ended.
+            float[] end = endPoint();
+            handPaint.setAlpha((int) (255 * (1f - (t - g) / 250f)));
+            drawHand(c, end[0], end[1], false);
+            handPaint.setAlpha(255);
+        }
+        if (running) postInvalidateOnAnimation();
+    }
+
+    private float[] endPoint() {
+        if (demo.kind == Demo.Kind.HOLD_MENU && demo.pick >= 0) return menuItemCenter(demo.pick);
+        return new float[] {px[px.length - 1], py[py.length - 1]};
+    }
+
+    private void drawField(Canvas c, boolean done, long t) {
+        float pad = 6f * density;
+        r.set(pad, pad * 0.8f, getWidth() - pad, stripH - pad * 0.6f);
+        c.drawRoundRect(r, 8f * density, 8f * density, fieldPaint);
+        String text = demo.before + (done ? demo.result : "");
+        float baseline = r.centerY() - (fieldTextPaint.descent() + fieldTextPaint.ascent()) / 2f;
+        float x = r.left + 10f * density;
+        // Keep the end of long text visible.
+        float w = fieldTextPaint.measureText(text);
+        float maxW = r.width() - 24f * density;
+        if (w > maxW) x -= w - maxW;
+        c.save();
+        c.clipRect(r);
+        c.drawText(text, x, baseline, fieldTextPaint);
+        if ((SystemClock.uptimeMillis() / 500) % 2 == 0) {
+            float cx = x + w + 2f * density;
+            fieldTextPaint.setAlpha(170);
+            c.drawRect(cx, r.top + 7f * density, cx + 1.5f * density, r.bottom - 7f * density, fieldTextPaint);
+            fieldTextPaint.setAlpha(255);
+        }
+        c.restore();
+    }
+
+    private void drawKeys(Canvas c) {
+        float rad = 5f * density;
+        for (QwertyLayoutModel.KeySpec k : model.getKeys()) {
+            boolean fn = k.code < 0 || k.code == QwertyLayoutModel.KEYCODE_ENTER;
+            keyPaint.setColor(fn ? theme.fnKeyBgColor : theme.keyBgColor);
+            r.set(k.left, k.top, k.right, k.bottom);
+            c.drawRoundRect(r, rad, rad, keyPaint);
+            String label = label(k);
+            if (label.isEmpty()) continue;
+            float size = labelPaint.getTextSize();
+            if (k.code == QwertyLayoutModel.KEYCODE_SPACE || label.length() > 1) {
+                labelPaint.setTextSize(size * 0.62f);
+                labelPaint.setColor(theme.hintTextColor);
+            }
+            Paint.FontMetrics m = labelPaint.getFontMetrics();
+            c.drawText(label, r.centerX(), r.centerY() - (m.descent + m.ascent) / 2f, labelPaint);
+            labelPaint.setTextSize(size);
+            labelPaint.setColor(theme.keyTextColor);
+            if (k.hint != null) {
+                c.drawText(k.hint, r.right - 2.5f * density, r.top + 8.5f * density, hintPaint);
+            }
+        }
+    }
+
+    private String label(QwertyLayoutModel.KeySpec k) {
+        if (k.code >= 'a' && k.code <= 'z') return k.label.toUpperCase(Locale.ROOT);
+        return switch (k.code) {
+            case QwertyLayoutModel.KEYCODE_SPACE -> spaceLabel;
+            case QwertyLayoutModel.KEYCODE_GLISS -> "∿";
+            case QwertyLayoutModel.KEYCODE_ENTER -> "↵";
+            case QwertyLayoutModel.KEYCODE_SHIFT -> "⇧";
+            case QwertyLayoutModel.KEYCODE_BACKSPACE -> "⌫";
+            default -> k.label != null ? k.label : "";
+        };
+    }
+
+    private void drawSwipe(Canvas c, long t, long g) {
+        int n = px.length;
+        float pos = n <= 1 ? 0 : (float) t / g * (n - 1);
+        int seg = Math.min(n - 2, (int) pos);
+        float f = n <= 1 ? 0 : pos - Math.max(0, seg);
+        trail.reset();
+        trail.moveTo(px[0], py[0]);
+        for (int i = 1; i <= seg; i++) trail.lineTo(px[i], py[i]);
+        float x = n <= 1 ? px[0] : px[Math.max(0, seg)] + (px[Math.max(0, seg) + 1] - px[Math.max(0, seg)]) * f;
+        float y = n <= 1 ? py[0] : py[Math.max(0, seg)] + (py[Math.max(0, seg) + 1] - py[Math.max(0, seg)]) * f;
+        trail.lineTo(x, y);
+        trailPaint.setAlpha(220);
+        c.drawPath(trail, trailPaint);
+        drawHand(c, x, y, true);
+    }
+
+    private void drawHold(Canvas c, long t) {
+        float x = px[0], y = py[0];
+        if (t < HOLD_MS) {
+            // Holding: a ring fills around the finger.
+            touchPaint.setStyle(Paint.Style.STROKE);
+            touchPaint.setStrokeWidth(3f * density);
+            touchPaint.setAlpha(230);
+            float rr = 20f * density;
+            r.set(x - rr, y - rr, x + rr, y + rr);
+            c.drawArc(r, -90, 360f * t / HOLD_MS, false, touchPaint);
+            touchPaint.setStyle(Paint.Style.FILL);
+            drawHand(c, x, y, true);
+            return;
+        }
+        long m = t - HOLD_MS;
+        float f = demo.pick >= 0 ? Math.min(1f, (float) m / MENU_MOVE_MS) : 0f;
+        int sel = demo.pick >= 0 && f > 0.55f ? demo.pick : demo.preselected;
+        drawMenu(c, sel);
+        float[] to = demo.pick >= 0 ? menuItemCenter(demo.pick) : new float[] {x, y};
+        float ease = f * f * (3 - 2 * f);
+        drawHand(c, x + (to[0] - x) * ease, y + (to[1] - y) * ease, true);
+    }
+
+    private void drawTaps(Canvas c, long t) {
+        float x = px[0], y = py[0];
+        boolean down = t < 120 || (t > 260 && t < 380);
+        if (down) {
+            touchPaint.setAlpha(90);
+            c.drawCircle(x, y, 16f * density, touchPaint);
+        }
+        drawHand(c, x, y, down);
+    }
+
+    // Menu geometry: above the held key, rows (vertical) or cells (horizontal).
+    private float menuCellW() {
+        if (!demo.vertical) return Math.max(28f * density, getWidth() / 12f);
+        float widest = 0;
+        menuTextPaint.setTextSize(11.5f * density);
+        for (String s : demo.menu) widest = Math.max(widest, menuTextPaint.measureText(s));
+        return widest + 40f * density;
+    }
+
+    private float menuCellH() {
+        return demo.vertical ? 24f * density : 30f * density;
+    }
+
+    private RectF menuRect() {
+        int n = demo.menu.length;
+        float w = demo.vertical ? menuCellW() : menuCellW() * n;
+        float h = demo.vertical ? menuCellH() * n : menuCellH();
+        float left = Math.max(4f * density, Math.min(getWidth() - w - 4f * density, px[0] - w / 2f));
+        QwertyLayoutModel.KeySpec k = key(demo.keys[0]);
+        float keyTop = (k != null ? k.top : py[0]) + stripH;
+        float bottom = keyTop - 6f * density;
+        return new RectF(left, bottom - h, left + w, bottom);
+    }
+
+    private float[] menuItemCenter(int i) {
+        RectF m = menuRect();
+        return demo.vertical
+                ? new float[] {m.centerX(), m.top + menuCellH() * (i + 0.5f)}
+                : new float[] {m.left + menuCellW() * (i + 0.5f), m.centerY()};
+    }
+
+    private void drawMenu(Canvas c, int sel) {
+        RectF m = menuRect();
+        c.drawRoundRect(m, 8f * density, 8f * density, menuPaint);
+        menuTextPaint.setTextSize(demo.vertical ? 11.5f * density : 14f * density);
+        menuTextPaint.setTextAlign(demo.vertical ? Paint.Align.LEFT : Paint.Align.CENTER);
+        Paint.FontMetrics fm = menuTextPaint.getFontMetrics();
+        float off = (fm.descent + fm.ascent) / 2f;
+        for (int i = 0; i < demo.menu.length; i++) {
+            float[] ctr = menuItemCenter(i);
+            if (i == sel) {
+                if (demo.vertical) {
+                    r.set(m.left + 3f * density, ctr[1] - menuCellH() / 2f + 1f, m.right - 3f * density,
+                            ctr[1] + menuCellH() / 2f - 1f);
+                } else {
+                    r.set(ctr[0] - menuCellW() / 2f + 2f, m.top + 3f * density, ctr[0] + menuCellW() / 2f - 2f,
+                            m.bottom - 3f * density);
+                }
+                c.drawRoundRect(r, 6f * density, 6f * density, menuSelPaint);
+            }
+            menuTextPaint.setColor(i == sel ? Color.parseColor("#0D1117") : theme.keyTextColor);
+            float tx = demo.vertical ? m.left + 10f * density : ctr[0];
+            c.drawText(demo.menu[i], tx, ctr[1] - off, menuTextPaint);
+        }
+    }
+
+    /** A pointing hand whose fingertip is at (x, y), and the touch spot when pressing. */
+    private void drawHand(Canvas c, float x, float y, boolean pressing) {
+        if (pressing) {
+            touchPaint.setStyle(Paint.Style.FILL);
+            touchPaint.setAlpha(70);
+            c.drawCircle(x, y, 13f * density, touchPaint);
+        }
+        Paint.FontMetrics fm = handPaint.getFontMetrics();
+        // The emoji's fingertip is near the top centre of its glyph.
+        c.drawText("👆", x + 3f * density, y - fm.ascent * 0.88f, handPaint);
+    }
+}
