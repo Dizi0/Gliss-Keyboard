@@ -1,5 +1,7 @@
 package io.github.dizi0.gliss.settings;
 
+import io.github.dizi0.gliss.R;
+
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -37,6 +39,7 @@ import io.github.dizi0.gliss.ime.QwertyLayoutModel;
 import io.github.dizi0.gliss.ime.GlissKeyboardView;
 import io.github.dizi0.gliss.ime.TypingController;
 import io.github.dizi0.gliss.engine.SwipeEngine;
+import io.github.dizi0.gliss.prefs.AppLocale;
 import io.github.dizi0.gliss.prefs.GestureLog;
 import io.github.dizi0.gliss.prefs.UserHistory;
 import io.github.dizi0.gliss.input.AsyncCandidatesDispatcher;
@@ -107,6 +110,11 @@ public final class SettingsActivity extends Activity {
     private Page currentPage = Page.HOME;
 
     @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(AppLocale.wrap(base));
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         prefs = new KeyboardPreferences(this);
@@ -128,8 +136,24 @@ public final class SettingsActivity extends Activity {
         screen.addView(buildLiveKeyboardDock());
         setContentView(screen);
 
-        showPage(Page.HOME);
+        Page start = Page.HOME;
+        if (savedInstanceState != null) {
+            try {
+                start = Page.valueOf(savedInstanceState.getString(STATE_PAGE, Page.HOME.name()));
+            } catch (IllegalArgumentException ignored) {
+                // Unknown page name: home.
+            }
+        }
+        showPage(start);
         initPreviewEngineAsync();
+    }
+
+    private static final String STATE_PAGE = "page";
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString(STATE_PAGE, currentPage.name());
     }
 
     @Override
@@ -224,14 +248,14 @@ public final class SettingsActivity extends Activity {
         refreshDockToggle();
     }
 
-    private static String pageTitle(Page page) {
+    private String pageTitle(Page page) {
         return switch (page) {
-            case LANGUAGES -> "Langues";
-            case KEYS -> "Saisie et touches";
-            case APPEARANCE -> "Apparence";
-            case DICTIONARY -> "Mes mots";
-            case TIPS -> "Astuces";
-            case ADVANCED -> "Avancé";
+            case LANGUAGES -> getString(R.string.page_languages);
+            case KEYS -> getString(R.string.page_keys);
+            case APPEARANCE -> getString(R.string.page_appearance);
+            case DICTIONARY -> getString(R.string.page_words);
+            case TIPS -> getString(R.string.page_tips);
+            case ADVANCED -> getString(R.string.page_advanced);
             default -> "Gliss";
         };
     }
@@ -261,7 +285,7 @@ public final class SettingsActivity extends Activity {
 
     private void refreshDockToggle() {
         if (previewToggle != null) {
-            previewToggle.setText(previewWanted ? "Masquer le clavier" : "⌨  Essayer");
+            previewToggle.setText(previewWanted ? getString(R.string.dock_hide) : getString(R.string.dock_try));
         }
     }
 
@@ -271,7 +295,7 @@ public final class SettingsActivity extends Activity {
 
     private void buildHome(LinearLayout content) {
         content.addView(text("Gliss", 28, TEXT, true));
-        TextView sub = text("Glissez le doigt, c'est écrit.", 14, TEXT_2, false);
+        TextView sub = text(getString(R.string.home_tagline), 14, TEXT_2, false);
         sub.setPadding(0, dp(2), 0, dp(18));
         content.addView(sub);
 
@@ -290,13 +314,13 @@ public final class SettingsActivity extends Activity {
         }
         int words = userDict.getWords().size();
         Object[][] items = {
-            {"🌐", "Langues", langs.toString(), Page.LANGUAGES},
-            {"⌨️", "Saisie et touches", "Espace et majuscules automatiques, touches du clavier", Page.KEYS},
-            {"🎨", "Apparence", prefs.getTheme().displayName + " · thèmes, couleurs, taille", Page.APPEARANCE},
-            {"📖", "Mes mots", words == 0 ? "Prénoms, surnoms, mots à vous"
-                    : words + (words > 1 ? " mots ajoutés" : " mot ajouté"), Page.DICTIONARY},
-            {"💡", "Astuces", "Tous les gestes, en animation", Page.TIPS},
-            {"⚙️", "Avancé", "Ce que le clavier a appris, journal des gestes", Page.ADVANCED},
+            {"🌐", getString(R.string.page_languages), langs.toString(), Page.LANGUAGES},
+            {"⌨️", getString(R.string.page_keys), getString(R.string.home_keys_sub), Page.KEYS},
+            {"🎨", getString(R.string.page_appearance), getString(R.string.home_appearance_sub, prefs.getTheme().label(this)), Page.APPEARANCE},
+            {"📖", getString(R.string.page_words), words == 0 ? getString(R.string.home_words_empty)
+                    : getResources().getQuantityString(R.plurals.words_added, words, words), Page.DICTIONARY},
+            {"💡", getString(R.string.page_tips), getString(R.string.home_tips_sub), Page.TIPS},
+            {"⚙️", getString(R.string.page_advanced), getString(R.string.home_advanced_sub), Page.ADVANCED},
         };
         for (int i = 0; i < items.length; i++) {
             if (i > 0) menu.addView(divider());
@@ -349,22 +373,22 @@ public final class SettingsActivity extends Activity {
             TextView ok = text("●", 14, SUCCESS, true);
             ok.setPadding(0, 0, dp(10), 0);
             row.addView(ok);
-            row.addView(text("C'est votre clavier", 15, TEXT, false),
+            row.addView(text(getString(R.string.setup_done), 15, TEXT, false),
                     new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            TextView change = text("Changer", 14, ACCENT, true);
+            TextView change = text(getString(R.string.setup_change), 14, ACCENT, true);
             change.setPadding(dp(8), dp(6), 0, dp(6));
             change.setOnClickListener(v -> showImePicker());
             row.addView(change);
             card.addView(row);
         } else {
-            card.addView(text("Pour commencer", 17, TEXT, true));
-            TextView sub = text("Deux étapes, une seule fois.", 13, TEXT_2, false);
+            card.addView(text(getString(R.string.setup_title), 17, TEXT, true));
+            TextView sub = text(getString(R.string.setup_sub), 13, TEXT_2, false);
             sub.setPadding(0, dp(2), 0, dp(12));
             card.addView(sub);
-            card.addView(setupStep(1, "Activer Gliss", "Dans la liste des claviers du téléphone", enabled,
+            card.addView(setupStep(1, getString(R.string.setup_enable), getString(R.string.setup_enable_sub), enabled,
                     v -> startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))));
             card.addView(divider());
-            card.addView(setupStep(2, "Le choisir comme clavier", "Pour toutes vos applications", selected,
+            card.addView(setupStep(2, getString(R.string.setup_select), getString(R.string.setup_select_sub), selected,
                     v -> showImePicker()));
         }
         setupCard.addView(card, cardParams());
@@ -375,8 +399,7 @@ public final class SettingsActivity extends Activity {
     // ------------------------------------------------------------------------------------------
 
     private void buildLanguagesPage(LinearLayout content) {
-        content.addView(intro("Choisissez les langues dans lesquelles vous écrivez. "
-                + "Chacune a sa disposition de clavier : AZERTY en France, QWERTY au Canada…"));
+        content.addView(intro(getString(R.string.lang_intro)));
 
         LinearLayout mine = card();
         boolean first = true;
@@ -386,11 +409,11 @@ public final class SettingsActivity extends Activity {
             first = false;
             addLanguageRow(mine, l);
         }
-        addSection(content, "Mes langues", mine);
+        addSection(content, getString(R.string.lang_mine), mine);
 
         LinearLayout both = card();
-        addSwitchRow(both, "Français et anglais en même temps",
-                "Ajoute « Français + English » au menu des langues : le clavier reconnaît les deux à la fois.",
+        addSwitchRow(both, getString(R.string.lang_both),
+                getString(R.string.lang_both_sub),
                 prefs.isBilingualAllowed(), checked -> {
                     prefs.setBilingualAllowed(checked);
                     onLanguagesChanged();
@@ -410,18 +433,23 @@ public final class SettingsActivity extends Activity {
             row.setPadding(0, dp(10), 0, dp(10));
             row.addView(text(l.fullName(), 15, TEXT_2, false),
                     new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            row.addView(text(l.layoutName() + " · bientôt", 12, TEXT_2, false));
+            row.addView(text(getString(R.string.layout_soon, l.layoutName()), 12, TEXT_2, false));
             soon.addView(row);
         }
-        addSection(content, "Bientôt", soon);
+        if (soon.getChildCount() > 0) addSection(content, getString(R.string.lang_soon), soon);
 
         LinearLayout how = card();
-        how.addView(text("Changer de langue en écrivant", 15, TEXT, true));
-        how.addView(caption("Maintenez la barre d'espace : la liste de vos langues s'ouvre. "
-                + "Relâchez pour prendre celle qui est surlignée, ou glissez vers le haut pour en choisir une autre."));
+        how.addView(text(getString(R.string.lang_switch_title), 15, TEXT, true));
+        how.addView(caption(getString(R.string.lang_switch_text)));
         how.addView(demo(languageMenuDemo()), demoParams());
         content.addView(spacer(8));
         content.addView(how, cardParams());
+
+        LinearLayout appLang = card();
+        appLang.addView(caption(getString(R.string.app_lang_sub)));
+        appLang.addView(spacer(8));
+        appLang.addView(appLanguageChooser());
+        addSection(content, getString(R.string.app_lang_title), appLang);
     }
 
     private void addLanguageRow(LinearLayout parent, Language l) {
@@ -430,16 +458,22 @@ public final class SettingsActivity extends Activity {
         row.setPadding(0, dp(10), 0, dp(10));
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.addView(text(l.fullName(), 15, TEXT, false));
+        TextView name = text(l.fullName(), 15, TEXT, false);
         boolean active = !prefs.isActiveBilingual() && prefs.getActiveLanguage() == l;
-        col.addView(text(l.layoutName() + (active ? " · langue en cours" : ""), 12.5f, active ? ACCENT : TEXT_2, false));
+        TextView layout = text(active ? getString(R.string.layout_current, l.layoutName()) : l.layoutName(),
+                12.5f, active ? ACCENT : TEXT_2, false);
+        // Arabic names stay aligned with the others instead of flowing to the switch.
+        name.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        layout.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        col.addView(name);
+        col.addView(layout);
         row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         Switch sw = new Switch(this);
         sw.setChecked(prefs.isLanguageEnabled(l));
         sw.setOnCheckedChangeListener((btn, checked) -> {
             if (!checked && prefs.getEnabledLanguages().size() <= 1) {
                 btn.setChecked(true);
-                Toast.makeText(this, "Gardez au moins une langue", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.lang_keep_one), Toast.LENGTH_SHORT).show();
                 return;
             }
             prefs.setLanguageEnabled(l, checked);
@@ -463,56 +497,78 @@ public final class SettingsActivity extends Activity {
 
     private void buildKeysPage(LinearLayout content) {
         LinearLayout keys = card();
-        addSwitchRow(keys, "Rangée de chiffres", "1 2 3… au-dessus des lettres",
+        addSwitchRow(keys, getString(R.string.keys_number_row), getString(R.string.keys_number_row_sub),
                 prefs.isShowNumberRow(), checked -> {
                     prefs.setShowNumberRow(checked);
                     refreshLivePreviewAppearance();
                 });
         keys.addView(divider());
-        addSwitchRow(keys, "Caractères secondaires", "Le petit signe dans le coin des touches (! ? 1 2…)",
+        addSwitchRow(keys, getString(R.string.keys_hints), getString(R.string.keys_hints_sub),
                 prefs.isShowKeyHints(), checked -> {
                     prefs.setShowKeyHints(checked);
                     refreshLivePreviewAppearance();
                 });
-        addSection(content, "Clavier", keys);
+        addSection(content, getString(R.string.keys_keyboard), keys);
 
         LinearLayout side = card();
-        side.addView(caption("Mettez sous la main ce que vous tapez le plus. Par exemple « ? » à la place du point."));
-        side.addView(label("À gauche de l'espace"));
+        side.addView(caption(getString(R.string.keys_side_intro)));
+        side.addView(label(getString(R.string.keys_left_space)));
         side.addView(sideKeyChooser(true));
-        side.addView(label("À droite de l'espace"));
+        side.addView(label(getString(R.string.keys_right_space)));
         side.addView(sideKeyChooser(false));
-        addSection(content, "Touches autour de l'espace", side);
+        addSection(content, getString(R.string.keys_side_title), side);
 
         LinearLayout writing = card();
-        addSwitchRow(writing, "Espace automatique", "Un espace entre les mots glissés",
+        addSwitchRow(writing, getString(R.string.keys_auto_space), getString(R.string.keys_auto_space_sub),
                 prefs.isAutoSpace(), prefs::setAutoSpace);
         writing.addView(divider());
-        addSwitchRow(writing, "Majuscule automatique", "En début de phrase",
+        addSwitchRow(writing, getString(R.string.keys_auto_cap), getString(R.string.keys_auto_cap_sub),
                 prefs.isAutoCap(), prefs::setAutoCap);
         writing.addView(divider());
-        addSwitchRow(writing, "Correction automatique",
-                "Espace corrige un mot mal tapé (« znsemble » → ensemble). Retour arrière le remet comme avant.",
+        addSwitchRow(writing, getString(R.string.keys_autocorrect),
+                getString(R.string.keys_autocorrect_sub),
                 prefs.isAutoCorrect(), prefs::setAutoCorrect);
         writing.addView(divider());
-        addSwitchRow(writing, "Point avec deux espaces", "Deux appuis rapides sur espace terminent la phrase",
+        addSwitchRow(writing, getString(R.string.keys_double_space), getString(R.string.keys_double_space_sub),
                 prefs.isDoubleSpacePeriod(), prefs::setDoubleSpacePeriod);
         writing.addView(divider());
-        addSwitchRow(writing, "Effacer le mot d'un coup", "Retour arrière juste après un glissé efface tout le mot",
+        addSwitchRow(writing, getString(R.string.keys_swipe_undo), getString(R.string.keys_swipe_undo_sub),
                 prefs.isSwipeUndoBackspace(), prefs::setSwipeUndoBackspace);
-        addSection(content, "Écriture", writing);
+        addSection(content, getString(R.string.keys_writing), writing);
 
         LinearLayout haptic = card();
-        addSwitchRow(haptic, "Vibration", "Une petite vibration au toucher",
+        addSwitchRow(haptic, getString(R.string.keys_vibration), getString(R.string.keys_vibration_sub),
                 prefs.isHapticEnabled(), checked -> {
                     prefs.setHapticEnabled(checked);
                     refreshLivePreviewAppearance();
                 });
-        addSlider(haptic, "Force", " ms", 4, 50, prefs.getHapticDurationMs(), val -> {
+        addSlider(haptic, getString(R.string.keys_strength), " ms", 4, 50, prefs.getHapticDurationMs(), val -> {
             prefs.setHapticDurationMs(val);
             refreshLivePreviewAppearance();
         });
-        addSection(content, "Vibration", haptic);
+        addSection(content, getString(R.string.keys_vibration), haptic);
+    }
+
+    /** Language of the app's own text: the phone's, or one of the shipped translations. */
+    private View appLanguageChooser() {
+        LinearLayout row = new LinearLayout(this);
+        String cur = AppLocale.get(this);
+        for (String tag : AppLocale.CHOICES) {
+            boolean on = tag.equals(cur);
+            TextView chip = text(tag.isEmpty() ? getString(R.string.app_lang_system) : AppLocale.nativeName(tag),
+                    14, on ? ON_ACCENT : TEXT, true);
+            chip.setGravity(Gravity.CENTER);
+            chip.setBackground(rounded(on ? ACCENT : BG, on ? ACCENT : STROKE, dp(10)));
+            chip.setOnClickListener(v -> {
+                if (tag.equals(AppLocale.get(this))) return;
+                AppLocale.set(this, tag);
+                recreate();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(40), 1f);
+            lp.rightMargin = dp(5);
+            row.addView(chip, lp);
+        }
+        return row;
     }
 
     /** A row of the characters a key beside the space bar can type; the current one highlighted. */
@@ -550,7 +606,7 @@ public final class SettingsActivity extends Activity {
     // ------------------------------------------------------------------------------------------
 
     private void buildAppearancePage(LinearLayout content) {
-        content.addView(intro("Le clavier en bas de l'écran montre chaque changement tout de suite."));
+        content.addView(intro(getString(R.string.look_intro)));
         // The custom tile shows the user's colours even while another theme is in use.
         int[] custom = prefs.getCustomColors();
         KeyboardTheme.CUSTOM.setCustomColors(custom[0], custom[1], custom[2], custom[3]);
@@ -573,9 +629,9 @@ public final class SettingsActivity extends Activity {
         mine.setOrientation(LinearLayout.VERTICAL);
         mine.setPadding(0, dp(10), 0, 0);
         mine.addView(divider());
-        String[] names = {"Fond", "Touches", "Lettres", "Couleur d'accent"};
-        String[] subs = {"Derrière les touches", "Le fond des touches", "Les lettres et les icônes",
-                "Le tracé, la touche Entrée, les sélections"};
+        String[] names = {getString(R.string.look_bg), getString(R.string.look_keys), getString(R.string.look_letters), getString(R.string.look_accent)};
+        String[] subs = {getString(R.string.look_bg_sub), getString(R.string.look_keys_sub), getString(R.string.look_letters_sub),
+                getString(R.string.look_accent_sub)};
         for (int i = 0; i < names.length; i++) {
             final int idx = i;
             mine.addView(colorRow(names[i], subs[i], () -> prefs.getCustomColors()[idx], col -> {
@@ -590,10 +646,10 @@ public final class SettingsActivity extends Activity {
         selectionRefreshers.add(mineRefresh);
         mineRefresh.run();
         themes.addView(mine);
-        addSection(content, "Thème", themes);
+        addSection(content, getString(R.string.look_theme), themes);
 
         LinearLayout trail = card();
-        trail.addView(label("Couleur"));
+        trail.addView(label(getString(R.string.look_colour)));
         LinearLayout colorRow = new LinearLayout(this);
         colorRow.setGravity(Gravity.CENTER_VERTICAL);
         for (int col : TRAIL_SWATCHES) {
@@ -621,7 +677,7 @@ public final class SettingsActivity extends Activity {
         };
         selectionRefreshers.add(moreRefresh);
         moreRefresh.run();
-        more.setOnClickListener(v -> pickColor("Couleur du tracé", prefs.getEffectiveTrailColor(), col -> {
+        more.setOnClickListener(v -> pickColor(getString(R.string.look_trail_colour), prefs.getEffectiveTrailColor(), col -> {
             prefs.setTrailColorOverride(col);
             refreshLivePreviewAppearance();
         }));
@@ -630,25 +686,25 @@ public final class SettingsActivity extends Activity {
         colorScroll.setHorizontalScrollBarEnabled(false);
         colorScroll.addView(colorRow);
         trail.addView(colorScroll);
-        addSlider(trail, "Épaisseur", "", 2, 14, prefs.getTrailWidthDp(), val -> {
+        addSlider(trail, getString(R.string.look_thickness), "", 2, 14, prefs.getTrailWidthDp(), val -> {
             prefs.setTrailWidthDp(val);
             refreshLivePreviewAppearance();
         });
-        addSwitchRow(trail, "Afficher le tracé", "La traînée qui suit le doigt",
+        addSwitchRow(trail, getString(R.string.look_show_trail), getString(R.string.look_show_trail_sub),
                 prefs.isShowTrail(), checked -> {
                     prefs.setShowTrail(checked);
                     refreshLivePreviewAppearance();
                 });
-        addSection(content, "Tracé", trail);
+        addSection(content, getString(R.string.look_trail), trail);
 
-        addSection(content, "Image de fond", buildBackgroundCard());
+        addSection(content, getString(R.string.look_bg_image), buildBackgroundCard());
 
         LinearLayout size = card();
-        addSlider(size, "Hauteur du clavier", "", 180, 320, prefs.getKeyboardHeightDp(), val -> {
+        addSlider(size, getString(R.string.look_height), "", 180, 320, prefs.getKeyboardHeightDp(), val -> {
             prefs.setKeyboardHeightDp(val);
             refreshLivePreviewAppearance();
         });
-        addSection(content, "Taille", size);
+        addSection(content, getString(R.string.look_size), size);
     }
 
     private GradientDrawable swatchDrawable(int col, boolean selected) {
@@ -744,7 +800,7 @@ public final class SettingsActivity extends Activity {
         glp.gravity = Gravity.CENTER_HORIZONTAL;
         box.addView(grid, glp);
 
-        String[] labels = {"Teinte", "Intensité", "Luminosité"};
+        String[] labels = {getString(R.string.look_hue), getString(R.string.look_saturation), getString(R.string.look_brightness)};
         int[] max = {359, 100, 100};
         for (int i = 0; i < 3; i++) {
             final int idx = i;
@@ -802,7 +858,7 @@ public final class SettingsActivity extends Activity {
         LinearLayout actions = new LinearLayout(this);
         actions.setGravity(Gravity.END);
         actions.setPadding(dp(16), dp(8), dp(16), dp(16));
-        TextView cancel = pill("Annuler", SURFACE_2, TEXT);
+        TextView cancel = pill(getString(R.string.cancel), SURFACE_2, TEXT);
         TextView ok = pill("OK", ACCENT, ON_ACCENT);
         actions.addView(cancel);
         LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(
@@ -861,10 +917,10 @@ public final class SettingsActivity extends Activity {
 
     private View buildBackgroundCard() {
         LinearLayout card = card();
-        card.addView(caption("Une photo derrière les touches. Le voile garde les lettres lisibles."));
+        card.addView(caption(getString(R.string.look_image_intro)));
         LinearLayout buttons = new LinearLayout(this);
         buttons.setPadding(0, dp(8), 0, dp(4));
-        TextView choose = pill("Choisir une image", ACCENT, ON_ACCENT);
+        TextView choose = pill(getString(R.string.look_choose_image), ACCENT, ON_ACCENT);
         choose.setOnClickListener(v -> {
             Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -872,11 +928,11 @@ public final class SettingsActivity extends Activity {
             try {
                 startActivityForResult(intent, REQ_PICK_BACKGROUND);
             } catch (android.content.ActivityNotFoundException e) {
-                Toast.makeText(this, "Aucune galerie disponible", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.look_no_gallery), Toast.LENGTH_SHORT).show();
             }
         });
         buttons.addView(choose);
-        TextView remove = pill("Retirer", SURFACE_2, TEXT);
+        TextView remove = pill(getString(R.string.remove), SURFACE_2, TEXT);
         remove.setOnClickListener(v -> {
             prefs.setBackgroundImageSeq(0);
             new java.io.File(getFilesDir(), KeyboardPreferences.BACKGROUND_FILE).delete();
@@ -890,7 +946,7 @@ public final class SettingsActivity extends Activity {
 
         LinearLayout dim = new LinearLayout(this);
         dim.setOrientation(LinearLayout.VERTICAL);
-        addSlider(dim, "Voile", " %", 0, 90, prefs.getBackgroundDim(), val -> {
+        addSlider(dim, getString(R.string.look_shade), " %", 0, 90, prefs.getBackgroundDim(), val -> {
             prefs.setBackgroundDim(val);
             refreshLivePreviewAppearance();
         });
@@ -907,7 +963,7 @@ public final class SettingsActivity extends Activity {
 
     /** Copies the chosen picture into the app (at most 1600 px wide) so the keyboard can read it. */
     private void onBackgroundPicked(android.net.Uri uri) {
-        Toast.makeText(this, "Image en cours d'ajout…", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, getString(R.string.look_adding_image), Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             boolean ok = false;
             try {
@@ -940,7 +996,7 @@ public final class SettingsActivity extends Activity {
                     prefs.setBackgroundImageSeq(seq == 0 ? 1 : seq);
                     refreshLivePreviewAppearance();
                 } else {
-                    Toast.makeText(this, "Impossible de lire cette image", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, getString(R.string.look_bad_image), Toast.LENGTH_SHORT).show();
                 }
             });
         }, "GlissBackground").start();
@@ -980,7 +1036,7 @@ public final class SettingsActivity extends Activity {
         tile.addView(mini, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextView name = text(t.displayName, 11.5f, TEXT_2, false);
+        TextView name = text(t.label(this), 11.5f, TEXT_2, false);
         name.setGravity(Gravity.CENTER);
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -1017,9 +1073,7 @@ public final class SettingsActivity extends Activity {
     // ------------------------------------------------------------------------------------------
 
     private void buildDictionaryPage(LinearLayout content) {
-        content.addView(intro("Prénoms, surnoms, mots d'argot ou de métier : ajoutez-les pour que le clavier "
-                + "les reconnaisse. Plus simple encore : tapez le mot, touchez-le dans la barre de suggestions, "
-                + "puis « + Ajouter »."));
+        content.addView(intro(getString(R.string.words_intro)));
         content.addView(buildUserDictionaryCard(), cardParams());
     }
 
@@ -1030,41 +1084,39 @@ public final class SettingsActivity extends Activity {
     private void buildTipsPage(LinearLayout content) {
         boolean english = prefs.getActiveLanguage().dictionary == KeyboardPreferences.Dictionary.EN;
         String word = english ? "hello" : "bonjour";
-        addTip(content, "Écrire en glissant",
-                "Glissez d'une lettre à l'autre sans lever le doigt, puis relâchez : le mot s'écrit, avec l'espace.",
+        addTip(content, getString(R.string.tip_swipe),
+                getString(R.string.tip_swipe_text),
                 GestureDemoView.Demo.swipe(word, "", word + " "));
-        addTip(content, "Les petits signes des touches",
-                "Glissez d'une touche jusqu'à la barre d'espace : vous tapez le signe affiché dans son coin "
-                        + "(! sur X, les chiffres sur la rangée du haut…).",
+        addTip(content, getString(R.string.tip_hints),
+                getString(R.string.tip_hints_text),
                 GestureDemoView.Demo.slide('x', QwertyLayoutModel.KEYCODE_SPACE, english ? "Great" : "Super", "!"));
-        addTip(content, "Changer de langue",
-                "Maintenez la barre d'espace : vos langues s'affichent. Relâchez, ou glissez vers le haut pour choisir.",
+        addTip(content, getString(R.string.tip_lang),
+                getString(R.string.tip_lang_text),
                 languageMenuDemo());
-        addTip(content, "Langue suivante, d'un geste",
-                "Glissez de la touche Gliss (en bas à gauche) jusqu'à la barre d'espace.",
+        addTip(content, getString(R.string.tip_next_lang),
+                getString(R.string.tip_next_lang_text),
                 GestureDemoView.Demo.slide(QwertyLayoutModel.KEYCODE_GLISS, QwertyLayoutModel.KEYCODE_SPACE,
                         "", "→ " + nextLanguageLabel()));
-        addTip(content, "Le point, sans chercher",
-                "Deux appuis rapides sur espace : un point, et la phrase suivante commence par une majuscule.",
+        addTip(content, getString(R.string.tip_period),
+                getString(R.string.tip_period_text),
                 GestureDemoView.Demo.doubleTap(QwertyLayoutModel.KEYCODE_SPACE,
                         english ? "See you soon" : "À bientôt", ". "));
-        addTip(content, "Accents",
-                "Maintenez une lettre : ses accents apparaissent. Glissez sur le bon et relâchez.",
+        addTip(content, getString(R.string.tip_accents),
+                getString(R.string.tip_accents_text),
                 GestureDemoView.Demo.holdMenu('e', new String[] {"é", "è", "ê", "ë"}, false, 0, 1,
                         english ? "Caf" : "Tr", "è"));
-        addTip(content, "Copier, coller…",
-                "De la touche Gliss vers C : copier. Vers V : coller, X : couper, A : tout sélectionner, Z : annuler.",
-                GestureDemoView.Demo.slide(QwertyLayoutModel.KEYCODE_GLISS, 'c', "", "Copié"));
+        addTip(content, getString(R.string.tip_copy),
+                getString(R.string.tip_copy_text),
+                GestureDemoView.Demo.slide(QwertyLayoutModel.KEYCODE_GLISS, 'c', "", getString(R.string.tip_copied)));
 
         LinearLayout more = card();
         String[][] tips = {
-            {"Mauvais mot ?", "Touchez une autre suggestion dans la barre : elle le remplace."},
-            {"Un mot que le clavier ne connaît pas", "Touchez-le dans la barre, puis « + Ajouter »."},
-            {"Déplacer le curseur", "Maintenez la barre d'espace, puis glissez vers la gauche ou la droite."},
-            {"Effacer vite", "Maintenez la touche retour : lettre par lettre, puis mot par mot."},
-            {"Émojis", "Maintenez la touche 123 ou Entrée, puis choisissez ☺."},
-            {"Dicter", "Touchez le micro au-dessus du clavier et parlez. Dites « virgule », « point », "
-                    + "« point d'interrogation » ou « à la ligne »."},
+            {getString(R.string.tip_wrong), getString(R.string.tip_wrong_text)},
+            {getString(R.string.tip_unknown), getString(R.string.tip_unknown_text)},
+            {getString(R.string.tip_cursor), getString(R.string.tip_cursor_text)},
+            {getString(R.string.tip_delete), getString(R.string.tip_delete_text)},
+            {getString(R.string.tip_emoji), getString(R.string.tip_emoji_text)},
+            {getString(R.string.tip_dictate), getString(R.string.tip_dictate_text)},
         };
         for (int i = 0; i < tips.length; i++) {
             if (i > 0) more.addView(divider());
@@ -1075,7 +1127,7 @@ public final class SettingsActivity extends Activity {
             col.addView(text(tips[i][1], 13, TEXT_2, false));
             more.addView(col);
         }
-        addSection(content, "Et aussi", more);
+        addSection(content, getString(R.string.tip_more), more);
     }
 
     private void addTip(LinearLayout content, String title, String body, GestureDemoView.Demo demo) {
@@ -1139,9 +1191,9 @@ public final class SettingsActivity extends Activity {
     private void buildAdvancedPage(LinearLayout content) {
         LinearLayout learn = card();
         learn.addView(buildLearningRow());
-        addSection(content, "Ce que le clavier a appris", learn);
-        addSection(content, "Sauvegarde du profil", buildProfileBackupCard());
-        addSection(content, "Journal des gestes", buildGestureLogCard());
+        addSection(content, getString(R.string.adv_learned), learn);
+        addSection(content, getString(R.string.adv_backup), buildProfileBackupCard());
+        addSection(content, getString(R.string.adv_log), buildGestureLogCard());
     }
 
     private TextView intro(String s) {
@@ -1174,7 +1226,7 @@ public final class SettingsActivity extends Activity {
         row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         if (!done) {
-            TextView go = pill("Ouvrir", ACCENT, ON_ACCENT);
+            TextView go = pill(getString(R.string.setup_open), ACCENT, ON_ACCENT);
             go.setOnClickListener(action);
             row.addView(go);
         }
@@ -1212,23 +1264,23 @@ public final class SettingsActivity extends Activity {
         row.setPadding(0, dp(12), 0, dp(12));
         LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
-        texts.addView(text("Habitudes apprises", 15, TEXT, true));
+        texts.addView(text(getString(R.string.adv_habits), 15, TEXT, true));
         TextView sub = text(learningSummary(history.size()), 12.5f, TEXT_2, false);
         texts.addView(sub);
         row.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView reset = pill("Oublier", SURFACE_2, TEXT);
+        TextView reset = pill(getString(R.string.adv_forget), SURFACE_2, TEXT);
         reset.setOnClickListener(v -> {
             history.clear();
             sub.setText(learningSummary(0));
-            Toast.makeText(this, "Habitudes oubliées", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.adv_forgotten), Toast.LENGTH_SHORT).show();
         });
         row.addView(reset);
         return row;
     }
 
-    private static String learningSummary(int words) {
-        String base = "Les mots que vous gardez ou corrigez passent devant ou derrière. Reste sur le téléphone.";
-        return words == 0 ? base : base + " " + words + " mots appris.";
+    private String learningSummary(int words) {
+        String base = getString(R.string.adv_learn_summary);
+        return words == 0 ? base : base + " " + getResources().getQuantityString(R.plurals.words_learned, words, words);
     }
 
     private static final int REQ_EXPORT_LOG = 44;
@@ -1238,15 +1290,14 @@ public final class SettingsActivity extends Activity {
 
     private View buildProfileBackupCard() {
         LinearLayout card = card();
-        TextView sub = text("Exporte ou restaure tous vos réglages, votre dictionnaire personnel, "
-                + "les mots appris et la mémoire des tracés dans un seul fichier.", 12.5f, TEXT_2, false);
+        TextView sub = text(getString(R.string.adv_backup_sub), 12.5f, TEXT_2, false);
         sub.setPadding(0, 0, 0, dp(10));
         card.addView(sub);
 
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
 
-        TextView imp = pill("Importer", SURFACE_2, TEXT);
+        TextView imp = pill(getString(R.string.action_import), SURFACE_2, TEXT);
         imp.setOnClickListener(v -> {
             Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -1254,7 +1305,7 @@ public final class SettingsActivity extends Activity {
             try {
                 startActivityForResult(intent, REQ_IMPORT_PROFILE);
             } catch (android.content.ActivityNotFoundException e) {
-                Toast.makeText(this, "Pas de gestionnaire de fichiers", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.no_file_manager), Toast.LENGTH_SHORT).show();
             }
         });
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
@@ -1262,7 +1313,7 @@ public final class SettingsActivity extends Activity {
         ilp.rightMargin = dp(8);
         row.addView(imp, ilp);
 
-        TextView exp = pill("Exporter", ACCENT, ON_ACCENT);
+        TextView exp = pill(getString(R.string.action_export), ACCENT, ON_ACCENT);
         exp.setOnClickListener(v -> {
             Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
             intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -1272,7 +1323,7 @@ public final class SettingsActivity extends Activity {
             try {
                 startActivityForResult(intent, REQ_EXPORT_PROFILE);
             } catch (android.content.ActivityNotFoundException e) {
-                Toast.makeText(this, "Pas de gestionnaire de fichiers", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.no_file_manager), Toast.LENGTH_SHORT).show();
             }
         });
         row.addView(exp, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -1286,12 +1337,10 @@ public final class SettingsActivity extends Activity {
      */
     private View buildGestureLogCard() {
         LinearLayout card = card();
-        TextView sub = text("Enregistre vos glissés et ce que vous en faites (gardé, corrigé, effacé) "
-                + "pour régler le moteur sur votre façon de glisser. Contient le texte glissé : "
-                + "reste sur le téléphone jusqu'à ce que vous l'exportiez.", 12.5f, TEXT_2, false);
+        TextView sub = text(getString(R.string.adv_log_sub), 12.5f, TEXT_2, false);
         sub.setPadding(0, 0, 0, dp(4));
         card.addView(sub);
-        addSwitchRow(card, "Enregistrer mes gestes", null, prefs.isGestureLog(), checked -> {
+        addSwitchRow(card, getString(R.string.adv_log_record), null, prefs.isGestureLog(), checked -> {
             prefs.setGestureLog(checked);
             refreshGestureLogStatus();
         });
@@ -1302,17 +1351,17 @@ public final class SettingsActivity extends Activity {
         row.setPadding(0, dp(12), 0, dp(4));
         gestureLogStatus = text("", 13.5f, TEXT_2, false);
         row.addView(gestureLogStatus, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView clear = pill("Effacer", SURFACE_2, TEXT);
+        TextView clear = pill(getString(R.string.clear), SURFACE_2, TEXT);
         clear.setOnClickListener(v -> {
             GestureLog.get(this).clear();
             gestureLogStatus.postDelayed(this::refreshGestureLogStatus, 300);
-            Toast.makeText(this, "Journal effacé", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.adv_log_cleared), Toast.LENGTH_SHORT).show();
         });
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         clp.rightMargin = dp(8);
         row.addView(clear, clp);
-        TextView export = pill("Exporter", ACCENT, ON_ACCENT);
+        TextView export = pill(getString(R.string.action_export), ACCENT, ON_ACCENT);
         export.setOnClickListener(v -> {
             Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
             intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -1322,7 +1371,7 @@ public final class SettingsActivity extends Activity {
             try {
                 startActivityForResult(intent, REQ_EXPORT_LOG);
             } catch (android.content.ActivityNotFoundException e) {
-                Toast.makeText(this, "Pas de gestionnaire de fichiers", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.no_file_manager), Toast.LENGTH_SHORT).show();
             }
         });
         row.addView(export);
@@ -1334,8 +1383,8 @@ public final class SettingsActivity extends Activity {
     private void refreshGestureLogStatus() {
         if (gestureLogStatus == null) return;
         int n = GestureLog.get(this).count();
-        String state = prefs.isGestureLog() ? "Activé" : "Désactivé";
-        gestureLogStatus.setText(n < 0 ? state : state + " · " + n + (n > 1 ? " gestes" : " geste"));
+        String state = prefs.isGestureLog() ? getString(R.string.action_on) : getString(R.string.action_off);
+        gestureLogStatus.setText(n < 0 ? state : state + " · " + getResources().getQuantityString(R.plurals.gestures, n, n));
     }
 
     @Override
@@ -1356,9 +1405,9 @@ public final class SettingsActivity extends Activity {
                 try (java.io.OutputStream out = getContentResolver().openOutputStream(uri)) {
                     if (out == null) throw new java.io.IOException("no stream");
                     ProfileBackup.exportTo(this, out);
-                    msg = "Profil exporté";
+                    msg = getString(R.string.profile_exported);
                 } catch (Exception e) {
-                    msg = "Échec de l'export";
+                    msg = getString(R.string.export_failed);
                 }
                 final String m = msg;
                 runOnUiThread(() -> Toast.makeText(this, m, Toast.LENGTH_SHORT).show());
@@ -1374,9 +1423,9 @@ public final class SettingsActivity extends Activity {
                     if (in == null) throw new java.io.IOException("no stream");
                     ProfileBackup.importFrom(this, in);
                     ok = true;
-                    msg = "Profil restauré";
+                    msg = getString(R.string.profile_restored);
                 } catch (Exception e) {
-                    msg = "Fichier de profil invalide";
+                    msg = getString(R.string.profile_invalid);
                 }
                 final String m = msg;
                 final boolean imported = ok;
@@ -1396,9 +1445,9 @@ public final class SettingsActivity extends Activity {
             try (java.io.OutputStream out = getContentResolver().openOutputStream(uri)) {
                 if (out == null) throw new java.io.IOException("no stream");
                 GestureLog.get(this).exportTo(out);
-                msg = "Journal exporté";
+                msg = getString(R.string.log_exported);
             } catch (Exception e) {
-                msg = "Échec de l'export";
+                msg = getString(R.string.export_failed);
             }
             final String m = msg;
             runOnUiThread(() -> Toast.makeText(this, m, Toast.LENGTH_SHORT).show());
@@ -1407,7 +1456,7 @@ public final class SettingsActivity extends Activity {
 
     private View buildUserDictionaryCard() {
         LinearLayout card = card();
-        TextView sub = text("Prénoms, pseudos, termes techniques : ils seront reconnus en priorité.",
+        TextView sub = text(getString(R.string.words_card),
                 12.5f, TEXT_2, false);
         sub.setPadding(0, 0, 0, dp(10));
         card.addView(sub);
@@ -1415,7 +1464,7 @@ public final class SettingsActivity extends Activity {
         LinearLayout addRow = new LinearLayout(this);
         addRow.setGravity(Gravity.CENTER_VERTICAL);
         EditText wordInput = new EditText(this);
-        wordInput.setHint("Nouveau mot");
+        wordInput.setHint(getString(R.string.words_new));
         wordInput.setHintTextColor(TEXT_2);
         wordInput.setTextColor(TEXT);
         wordInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
@@ -1439,7 +1488,7 @@ public final class SettingsActivity extends Activity {
         wlp.rightMargin = dp(8);
         addRow.addView(wordInput, wlp);
 
-        TextView addBtn = pill("Ajouter", ACCENT, ON_ACCENT);
+        TextView addBtn = pill(getString(R.string.add), ACCENT, ON_ACCENT);
         Runnable add = () -> {
             String w = wordInput.getText().toString().trim();
             if (userDict.addWord(w)) {
@@ -1447,9 +1496,9 @@ public final class SettingsActivity extends Activity {
                 prefs.setAutoSpace(prefs.isAutoSpace());  // bumps the change counter for the IME
                 refreshUserWordsList();
                 reloadPreviewDictionary();
-                Toast.makeText(this, "« " + w + " » ajouté", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.word_added, w), Toast.LENGTH_SHORT).show();
             } else if (w.length() < 2) {
-                Toast.makeText(this, "2 lettres minimum", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.words_min), Toast.LENGTH_SHORT).show();
             }
         };
         addBtn.setOnClickListener(v -> add.run());
@@ -1473,7 +1522,7 @@ public final class SettingsActivity extends Activity {
         userWordsContainer.removeAllViews();
         List<String> words = userDict.getWords();
         if (words.isEmpty()) {
-            TextView empty = text("Aucun mot pour l'instant.", 13, TEXT_2, false);
+            TextView empty = text(getString(R.string.words_none), 13, TEXT_2, false);
             empty.setPadding(0, dp(6), 0, 0);
             userWordsContainer.addView(empty);
             return;
@@ -1486,7 +1535,7 @@ public final class SettingsActivity extends Activity {
             row.setPadding(0, dp(8), 0, dp(8));
             row.addView(text(w, 15, TEXT, false),
                     new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            TextView del = text("Retirer", 13, WARN, true);
+            TextView del = text(getString(R.string.remove), 13, WARN, true);
             del.setPadding(dp(10), dp(4), 0, dp(4));
             del.setOnClickListener(v -> {
                 userDict.removeWord(w);
@@ -1503,7 +1552,7 @@ public final class SettingsActivity extends Activity {
         String version = "";
         try {
             PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
-            version = "Version " + pi.versionName;
+            version = getString(R.string.version, pi.versionName);
         } catch (Exception ignored) {
         }
         TextView footer = text(version, 12, TEXT_2, false);
@@ -1527,7 +1576,7 @@ public final class SettingsActivity extends Activity {
                 if (previewTyping != null) previewTyping.onSelectionChanged(selStart, selEnd);
             }
         };
-        testInput.setHint("Zone d'essai : glissez sur le clavier ci-dessous");
+        testInput.setHint(getString(R.string.test_area));
         testInput.setHintTextColor(TEXT_2);
         testInput.setTextColor(TEXT);
         testInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
@@ -1613,8 +1662,8 @@ public final class SettingsActivity extends Activity {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == REQUEST_MIC_PERMISSION) {
             boolean ok = grantResults.length > 0 && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
-            Toast.makeText(this, ok ? "Micro autorisé : touchez le micro du clavier pour dicter"
-                    : "Sans le micro, la dictée passe par la fenêtre de Google", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, ok ? getString(R.string.mic_ok)
+                    : getString(R.string.mic_denied), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -1636,7 +1685,7 @@ public final class SettingsActivity extends Activity {
         try {
             startActivityForResult(intent, REQUEST_VOICE);
         } catch (android.content.ActivityNotFoundException e) {
-            Toast.makeText(this, "Dictée vocale indisponible : installez l'appli Google", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, getString(R.string.voice_unavailable), Toast.LENGTH_LONG).show();
         }
     }
 

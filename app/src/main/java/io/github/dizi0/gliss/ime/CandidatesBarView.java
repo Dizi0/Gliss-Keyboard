@@ -1,5 +1,7 @@
 package io.github.dizi0.gliss.ime;
 
+import io.github.dizi0.gliss.R;
+
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -78,7 +80,7 @@ public final class CandidatesBarView extends LinearLayout {
         setBackgroundColor(barBgColor);
 
         settingsButton = iconButton(context, "⚙", 18);
-        settingsButton.setContentDescription("Réglages");
+        settingsButton.setContentDescription(getContext().getString(R.string.bar_settings));
         settingsButton.setOnClickListener(v -> {
             if (onSettingsClick != null) {
                 onSettingsClick.run();
@@ -115,7 +117,7 @@ public final class CandidatesBarView extends LinearLayout {
                 LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
         emojiBtn = iconButton(context, "☺︎", 20);  // text-style smiley, tinted like the other icons
-        emojiBtn.setContentDescription("Emojis");
+        emojiBtn.setContentDescription(getContext().getString(R.string.bar_emoji));
         emojiBtn.setOnClickListener(v -> {
             if (onEmojiClick != null) {
                 onEmojiClick.run();
@@ -126,13 +128,13 @@ public final class CandidatesBarView extends LinearLayout {
         emojiBtn.setVisibility(GONE);
 
         shortcutsToggleBtn = iconButton(context, "✂", 16);
-        shortcutsToggleBtn.setContentDescription("Édition rapide");
+        shortcutsToggleBtn.setContentDescription(getContext().getString(R.string.bar_quick_edit));
         shortcutsToggleBtn.setOnClickListener(v -> toggleShortcutsBar());
         addView(shortcutsToggleBtn, new LayoutParams(dp(40), LayoutParams.MATCH_PARENT));
         shortcutsToggleBtn.setVisibility(GONE);
 
         micBtn = new MicIcon(context);
-        micBtn.setContentDescription("Dictée vocale");
+        micBtn.setContentDescription(getContext().getString(R.string.bar_voice));
         micBtn.setColor(hintColor);
         micBtn.setOnClickListener(v -> {
             if (onMicClick != null) {
@@ -278,11 +280,11 @@ public final class CandidatesBarView extends LinearLayout {
         shortcutsToggleBtn.setTextColor(primaryColor);
         container.removeAllViews();
 
-        addShortcutChip("Tout sélect.", ShortcutAction.SELECT_ALL);
-        addShortcutChip("Copier", ShortcutAction.COPY);
-        addShortcutChip("Couper", ShortcutAction.CUT);
-        addShortcutChip("Coller", ShortcutAction.PASTE);
-        addShortcutChip("↶ Annuler", ShortcutAction.UNDO);
+        addShortcutChip(getContext().getString(R.string.chip_select_all), ShortcutAction.SELECT_ALL);
+        addShortcutChip(getContext().getString(R.string.chip_copy), ShortcutAction.COPY);
+        addShortcutChip(getContext().getString(R.string.chip_cut), ShortcutAction.CUT);
+        addShortcutChip(getContext().getString(R.string.chip_paste), ShortcutAction.PASTE);
+        addShortcutChip(getContext().getString(R.string.chip_undo), ShortcutAction.UNDO);
         scrollView.scrollTo(0, 0);
     }
 

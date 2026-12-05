@@ -1,6 +1,9 @@
 package io.github.dizi0.gliss.prefs;
 
+import android.content.Context;
 import android.graphics.Color;
+
+import io.github.dizi0.gliss.R;
 
 /**
  * Built-in visual themes for the keyboard surface, keys, and swipe trail.
@@ -63,6 +66,12 @@ public enum KeyboardTheme {
             Color.parseColor("#5CA8FF"));
 
     public final String displayName;
+
+    /** Name shown to the user: the built-in themes keep their own names, "custom" is translated. */
+    public String label(Context context) {
+        return this == CUSTOM ? context.getString(R.string.theme_custom) : displayName;
+    }
+
     public int boardBgColor;
     public int barBgColor;
     public int keyBgColor;

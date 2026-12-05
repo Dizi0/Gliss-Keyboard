@@ -1,5 +1,7 @@
 package io.github.dizi0.gliss.ime;
 
+import io.github.dizi0.gliss.R;
+
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -1077,14 +1079,14 @@ public final class GlissKeyboardView extends View {
         };
     }
 
-    private static String shortcutLabel(CandidatesBarView.ShortcutAction action) {
-        if (action == null) return "Glissez vers A · C · X · V · Z";
+    private String shortcutLabel(CandidatesBarView.ShortcutAction action) {
+        if (action == null) return getContext().getString(R.string.sc_hint);
         return switch (action) {
-            case SELECT_ALL -> "⬚ Tout sélectionner (Gliss+A)";
-            case COPY -> "📋 Copier (Gliss+C)";
-            case CUT -> "✂ Couper (Gliss+X)";
-            case PASTE -> "📌 Coller (Gliss+V)";
-            case UNDO -> "↶ Annuler (Gliss+Z)";
+            case SELECT_ALL -> getContext().getString(R.string.sc_select_all);
+            case COPY -> getContext().getString(R.string.sc_copy);
+            case CUT -> getContext().getString(R.string.sc_cut);
+            case PASTE -> getContext().getString(R.string.sc_paste);
+            case UNDO -> getContext().getString(R.string.sc_undo);
         };
     }
 

@@ -1,5 +1,6 @@
 package io.github.dizi0.gliss.ime;
 
+import android.content.Context;
 import android.content.Intent;
 import android.inputmethodservice.InputMethodService;
 import android.os.SystemClock;
@@ -18,6 +19,7 @@ import io.github.dizi0.gliss.engine.NativeSwipeEngine;
 import io.github.dizi0.gliss.engine.SwipeEngine;
 import io.github.dizi0.gliss.input.AsyncCandidatesDispatcher;
 import io.github.dizi0.gliss.input.FastTouchDispatcher;
+import io.github.dizi0.gliss.prefs.AppLocale;
 import io.github.dizi0.gliss.prefs.KeyboardPreferences;
 import io.github.dizi0.gliss.prefs.KeyboardTheme;
 import io.github.dizi0.gliss.prefs.GestureLog;
@@ -44,6 +46,8 @@ public final class GlissImeService extends InputMethodService
 
     private KeyboardPreferences prefs;
     private int appliedPrefsSeq = -1;
+    /** App language the current views were built with (see {@link AppLocale}). */
+    private String viewsAppLanguage;
 
     private GlissKeyboardView keyboardView;
     private CandidatesBarView candidatesBar;
@@ -85,10 +89,12 @@ public final class GlissImeService extends InputMethodService
     @Override
     public View onCreateInputView() {
         float density = getResources().getDisplayMetrics().density;
-        LinearLayout root = new LinearLayout(this);
+        viewsAppLanguage = AppLocale.get(this);
+        Context ui = AppLocale.localized(this);
+        LinearLayout root = new LinearLayout(ui);
         root.setOrientation(LinearLayout.VERTICAL);
 
-        candidatesBar = new CandidatesBarView(this);
+        candidatesBar = new CandidatesBarView(ui);
         candidatesBar.setOnSettingsClickListener(this::openSettingsApp);
         candidatesBar.setOnEmojiClickListener(this::toggleEmojiPanel);
         candidatesBar.setOnMicClickListener(() -> {
@@ -97,7 +103,7 @@ public final class GlissImeService extends InputMethodService
         root.addView(candidatesBar, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, Math.round(42f * density)));
 
-        keyboardView = new GlissKeyboardView(this);
+        keyboardView = new GlissKeyboardView(ui);
         keyboardView.setLayoutMode(prefs.getDefaultLayout());
         typing = new TypingController(this, keyboardView, candidatesBar, candidatesDispatcher, prefs,
                 UserHistory.get(this), GestureLog.get(this));
@@ -107,10 +113,10 @@ public final class GlissImeService extends InputMethodService
         attachEngineToKeyboard(swipeEngine);
 
         int heightPx = Math.round(prefs.getKeyboardHeightDp() * density);
-        FrameLayout keysArea = new FrameLayout(this);
+        FrameLayout keysArea = new FrameLayout(ui);
         keysArea.addView(keyboardView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        emojiPanel = new EmojiPanelView(this);
+        emojiPanel = new EmojiPanelView(ui);
         emojiPanel.setListener(this);
         emojiPanel.setVisibility(View.GONE);
         keysArea.addView(emojiPanel, new FrameLayout.LayoutParams(
@@ -214,7 +220,9 @@ public final class GlissImeService extends InputMethodService
         if (!restarting) {
             showEmojiPanel(false);
         }
-        if (prefs != null && prefs.getChangeSeq() != appliedPrefsSeq) {
+        if (viewsAppLanguage != null && !viewsAppLanguage.equals(AppLocale.get(this))) {
+            setInputView(onCreateInputView());
+        } else if (prefs != null && prefs.getChangeSeq() != appliedPrefsSeq) {
             applyPrefsToViews();
         }
         if (swipeEngine != null) {

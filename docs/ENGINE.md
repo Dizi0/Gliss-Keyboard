@@ -119,7 +119,7 @@ Each swipe is written to `files/gesture_log.tsv` (private app data) along with w
 | `retry` | erased at once, then rewritten differently at the same place (`final` = the rewritten word) |
 | `erased` | erased, intent unknown (ignored on replay) |
 
-Swipes in the settings preview area are logged too, with the source in the last column (`ime`: the keyboard in another app, `preview`: the preview area; `R_SRC=preview ./replay …` keeps only one of them). A line also holds the language, the previous word, the suggestions, the key centres and the trace (pixels). The log therefore contains the swiped text: it only leaves the phone through "Exporter" (export, to a `.tsv` file the user chooses). Past 6 MB, the oldest half is deleted. "Effacer" (clear) empties it.
+Swipes in the settings preview area are logged too, with the source in the last column (`ime`: the keyboard in another app, `preview`: the preview area; `R_SRC=preview ./replay …` keeps only one of them). A line also holds the language, the previous word, the suggestions, the key centres and the trace (pixels). The log therefore contains the swiped text: it only leaves the phone through "Export" (to a `.tsv` file the user chooses). Past 6 MB, the oldest half is deleted. "Clear" empties it.
 
 `tools/native_harness/replay.cpp` replays an exported log with the current engine, without learned habits, and lists the misses. The tuning variables from `eval` (`T_SHMIN`, `T_EKEYS`, `T_CTX`…) apply too, to compare two settings on the same gestures:
 

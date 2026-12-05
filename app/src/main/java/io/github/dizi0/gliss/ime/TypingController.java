@@ -1,5 +1,7 @@
 package io.github.dizi0.gliss.ime;
 
+import io.github.dizi0.gliss.R;
+
 import android.Manifest;
 import android.content.pm.PackageManager;
 import android.os.SystemClock;
@@ -568,26 +570,26 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                 public void onListening(boolean listening) {
                     if (bar != null) {
                         bar.setMicActive(listening);
-                        bar.setLivePreviewText(listening ? "Je vous écoute…" : null);
+                        bar.setLivePreviewText(listening ? keyboard.getContext().getString(R.string.dict_listening) : null);
                     }
                 }
 
                 @Override
                 public void onFailure(int error) {
                     if (error == android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
-                        if (bar != null) bar.flashMessage("Micro non autorisé");
+                        if (bar != null) bar.flashMessage(keyboard.getContext().getString(R.string.dict_mic_denied));
                         host.onMicPermissionNeeded();
                         return;
                     }
                     if (bar == null) return;
                     String msg = switch (error) {
                         case android.speech.SpeechRecognizer.ERROR_NETWORK,
-                             android.speech.SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Dictée : pas de connexion";
-                        case android.speech.SpeechRecognizer.ERROR_AUDIO -> "Dictée : micro indisponible";
+                             android.speech.SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> keyboard.getContext().getString(R.string.dict_no_network);
+                        case android.speech.SpeechRecognizer.ERROR_AUDIO -> keyboard.getContext().getString(R.string.dict_no_audio);
                         case android.speech.SpeechRecognizer.ERROR_NO_MATCH,
-                             android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Aucune parole détectée";
-                        case android.speech.SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "Dictée occupée, réessayez";
-                        default -> "Dictée indisponible";
+                             android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> keyboard.getContext().getString(R.string.dict_no_speech);
+                        case android.speech.SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> keyboard.getContext().getString(R.string.dict_busy);
+                        default -> keyboard.getContext().getString(R.string.dict_unavailable);
                     };
                     bar.flashMessage(msg);
                 }
@@ -1219,7 +1221,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         if (offerAdd && bar != null) {
             updateAutoShift();
             addWord = word;
-            addLabel = "+ Ajouter « " + word + " »";
+            addLabel = keyboard.getContext().getString(R.string.add_word_chip, word);
             List<SwipeEngine.CandidateItem> offer = new ArrayList<>();
             offer.add(new SwipeEngine.CandidateItem(addLabel, 1f));
             bar.setCandidateItems(offer);
@@ -1324,7 +1326,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
             new Thread(() -> engine.reloadUserWords(ctx), "user-words").start();
         }
         if (bar != null) {
-            bar.flashMessage(added ? "« " + w + " » ajouté au dictionnaire" : "« " + w + " » est déjà dans le dictionnaire");
+            bar.flashMessage(keyboard.getContext().getString(added ? R.string.dict_added : R.string.dict_already, w));
         }
     }
 

@@ -1,5 +1,7 @@
 package io.github.dizi0.gliss.ime;
 
+import io.github.dizi0.gliss.R;
+
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -19,6 +21,11 @@ public final class VoiceInputActivity extends Activity {
     private static final int REQUEST = 1;
 
     @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(io.github.dizi0.gliss.prefs.AppLocale.wrap(base));
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         if (savedInstanceState != null) {
@@ -33,7 +40,7 @@ public final class VoiceInputActivity extends Activity {
         try {
             startActivityForResult(intent, REQUEST);
         } catch (ActivityNotFoundException e) {
-            Toast.makeText(this, "Dictée vocale indisponible : installez l'appli Google", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, getString(R.string.voice_unavailable), Toast.LENGTH_LONG).show();
             finish();
         }
     }

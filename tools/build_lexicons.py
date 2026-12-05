@@ -235,16 +235,27 @@ def read_words(path):
     return words
 
 
+# Real words made of one word repeated, kept even though the word itself is very common.
+REDUPLICATED_WORDS = {"so-so", "go-go", "win-win", "bye-bye", "yo-yo", "cha-cha", "cha-cha-cha", "train-train"}
+
+
 def is_reduplicated_noise(word):
-    """'the-the', 'and-and': tokenizer junk (keeps genuine ones like bye-bye or train-train)."""
-    parts = word.lower().split("-")
-    return len(parts) > 1 and len(set(parts)) == 1 and zipf(parts[0], "en") + zipf(parts[0], "fr") > 11
+    """'the-the', 'are-are', 'je-je', 'oh-oh-oh-oh': subtitle and tokenizer junk.
+
+    A very common word repeated is noise (genuine ones are listed in REDUPLICATED_WORDS), and so is
+    anything repeated four times or more."""
+    w = word.lower()
+    parts = w.split("-")
+    if len(parts) < 2 or len(set(parts)) != 1 or w in REDUPLICATED_WORDS:
+        return False
+    return len(parts) >= 4 or max(zipf(parts[0], "en"), zipf(parts[0], "fr")) >= 6.0
 
 
 def is_stutter(word):
-    """'j-je', 'm-moi', 'c-c'est': subtitle transcriptions of stammering."""
+    """'j-je', 'm-moi', 'c-c'est', 'y-y-you', 'w-w-what': subtitle transcriptions of stammering."""
     parts = word.lower().split("-")
-    return len(parts) == 2 and 0 < len(parts[0]) <= 3 and parts[1] != parts[0] and parts[1].startswith(parts[0])
+    last = parts[-1]
+    return len(parts) >= 2 and all(0 < len(p) <= 3 and p != last and last.startswith(p) for p in parts[:-1])
 
 
 def is_runtime_elision(word):

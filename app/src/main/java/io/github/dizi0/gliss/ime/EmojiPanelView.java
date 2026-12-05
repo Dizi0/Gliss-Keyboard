@@ -1,5 +1,7 @@
 package io.github.dizi0.gliss.ime;
 
+import io.github.dizi0.gliss.R;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Paint;
@@ -86,7 +88,7 @@ public final class EmojiPanelView extends LinearLayout {
         setOrientation(VERTICAL);
         store = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         loadRecents();
-        categories.add(new Category(RECENTS_ICON, "Récents", recents));
+        categories.add(new Category(RECENTS_ICON, getContext().getString(R.string.emoji_recent), recents));
         categories.addAll(loadCategories(context));
 
         tabs = new LinearLayout(context);
@@ -96,7 +98,7 @@ public final class EmojiPanelView extends LinearLayout {
             final int idx = i;
             TextView tab = new TextView(context);
             tab.setText(categories.get(i).icon);
-            tab.setContentDescription(categories.get(i).label);
+            tab.setContentDescription(categoryName(categories.get(i).label));
             tab.setGravity(Gravity.CENTER);
             tab.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
             tab.setOnClickListener(v -> selectCategory(idx));
@@ -205,9 +207,9 @@ public final class EmojiPanelView extends LinearLayout {
         Category c = categories.get(selected);
         adapter.setItems(c.emoji);
         grid.setSelection(0);
-        spaceButton.setText(c.label);
+        spaceButton.setText(categoryName(c.label));
         boolean emptyRecents = selected == 0 && recents.isEmpty();
-        categoryLabel.setText("Vos emojis récents s'afficheront ici");
+        categoryLabel.setText(getContext().getString(R.string.emoji_recent_empty));
         categoryLabel.setVisibility(emptyRecents ? VISIBLE : GONE);
         refreshTabs();
     }
@@ -255,6 +257,23 @@ public final class EmojiPanelView extends LinearLayout {
             // Keep the grid stable while the user taps in "recents"; it refreshes next time.
             categoryLabel.setVisibility(GONE);
         }
+    }
+
+    /** emoji.txt names its categories in French: shown in the app language. */
+    private String categoryName(String label) {
+        int id = switch (label) {
+            case "Émotions" -> R.string.emoji_cat_smileys;
+            case "Personnes" -> R.string.emoji_cat_people;
+            case "Nature" -> R.string.emoji_cat_nature;
+            case "Nourriture" -> R.string.emoji_cat_food;
+            case "Voyages" -> R.string.emoji_cat_travel;
+            case "Activités" -> R.string.emoji_cat_activities;
+            case "Objets" -> R.string.emoji_cat_objects;
+            case "Symboles" -> R.string.emoji_cat_symbols;
+            case "Drapeaux" -> R.string.emoji_cat_flags;
+            default -> 0;
+        };
+        return id == 0 ? label : getContext().getString(id);
     }
 
     private static synchronized List<Category> loadCategories(Context context) {
