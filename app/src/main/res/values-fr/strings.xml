@@ -26,7 +26,6 @@
     <string name="lang_mine">Mes langues</string>
     <string name="lang_both">Français et anglais en même temps</string>
     <string name="lang_both_sub">Ajoute « Français + English » au menu des langues : le clavier reconnaît les deux à la fois.</string>
-    <string name="lang_soon">Bientôt</string>
     <string name="lang_switch_title">Changer de langue en écrivant</string>
     <string name="lang_switch_text">Maintenez la barre d\'espace : la liste de vos langues s\'ouvre. Relâchez pour prendre celle qui est surlignée, ou glissez vers le haut pour en choisir une autre.</string>
     <string name="lang_keep_one">Gardez au moins une langue</string>
@@ -168,7 +167,6 @@
     <string name="emoji_recent">Récents</string>
     <string name="emoji_recent_empty">Vos emojis récents s\'afficheront ici</string>
     <string name="home_appearance_sub">%1$s · thèmes, couleurs, taille</string>
-    <string name="layout_soon">%1$s · bientôt</string>
     <string name="layout_current">%1$s · langue en cours</string>
     <string name="word_added">« %1$s » ajouté</string>
     <string name="version">Version %1$s</string>

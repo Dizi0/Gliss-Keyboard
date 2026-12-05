@@ -422,22 +422,6 @@ public final class SettingsActivity extends Activity {
         content.addView(spacer(8));
         content.addView(both, cardParams());
 
-        LinearLayout soon = card();
-        first = true;
-        for (Language l : Language.values()) {
-            if (l.isAvailable()) continue;
-            if (!first) soon.addView(divider());
-            first = false;
-            LinearLayout row = new LinearLayout(this);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(0, dp(10), 0, dp(10));
-            row.addView(text(l.fullName(), 15, TEXT_2, false),
-                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            row.addView(text(getString(R.string.layout_soon, l.layoutName()), 12, TEXT_2, false));
-            soon.addView(row);
-        }
-        if (soon.getChildCount() > 0) addSection(content, getString(R.string.lang_soon), soon);
-
         LinearLayout how = card();
         how.addView(text(getString(R.string.lang_switch_title), 15, TEXT, true));
         how.addView(caption(getString(R.string.lang_switch_text)));
@@ -1141,20 +1125,38 @@ public final class SettingsActivity extends Activity {
 
     private GestureDemoView.Demo languageMenuDemo() {
         List<KeyboardPreferences.LanguageChoice> menu = prefs.languageMenu();
+        String[] ids = new String[menu.size()];
         String[] labels = new String[menu.size()];
         int cur = 0;
         String active = prefs.getActiveId();
         for (int i = 0; i < labels.length; i++) {
+            ids[i] = menu.get(i).id;
             labels[i] = menu.get(i).label;
             if (menu.get(i).id.equals(active)) cur = i;
         }
+        String from = ids[cur];
+        QwertyLayoutModel.Mode toMode;
+        String toLabel;
         if (labels.length < 2) {
-            labels = new String[] {labels[0], "English (US)"};
+            // One language only: the demo shows a second one anyway.
+            Language other = prefs.getActiveLanguage().dictionary == KeyboardPreferences.Dictionary.EN
+                    ? Language.FR_FR : Language.EN_US;
+            labels = new String[] {labels[0], other.fullName()};
+            toMode = other.layout;
+            toLabel = other.name;
+        } else {
+            toMode = null;
+            toLabel = null;
         }
         int pre = (cur + 1) % labels.length;
         int pick = labels.length > 2 ? (pre + 1) % labels.length : pre;
+        if (toMode == null) {
+            toMode = prefs.languageOf(ids[pick]).layout;
+            toLabel = prefs.spaceLabelFor(ids[pick]);
+        }
         return GestureDemoView.Demo.holdMenu(QwertyLayoutModel.KEYCODE_SPACE, labels, true, pre, pick,
-                "", "→ " + labels[pick]);
+                "", "→ " + labels[pick])
+                .switchingKeyboard(prefs.languageOf(from).layout, prefs.spaceLabelFor(from), toMode, toLabel);
     }
 
     private String nextLanguageLabel() {

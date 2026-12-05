@@ -34,6 +34,9 @@ final class GestureDemoView extends View {
         final int preselected;   // ...highlighted before the finger moves
         final String before;     // text already in the field
         final String result;     // what the gesture adds
+        // Language demos: the keyboard before and after the switch (null: the page's keyboard).
+        QwertyLayoutModel.Mode fromMode, toMode;
+        String fromLabel, toLabel;
 
         private Demo(Kind kind, int[] keys, String[] menu, boolean vertical, int pick, int preselected,
                      String before, String result) {
@@ -71,6 +74,16 @@ final class GestureDemoView extends View {
             return new Demo(Kind.HOLD_MENU, new int[] {code}, menu, vertical, pick, preselected, before, result);
         }
 
+        /** The keyboard changes layout and space bar name once the gesture is done. */
+        Demo switchingKeyboard(QwertyLayoutModel.Mode from, String fromLabel,
+                               QwertyLayoutModel.Mode to, String toLabel) {
+            fromMode = from;
+            this.fromLabel = fromLabel;
+            toMode = to;
+            this.toLabel = toLabel;
+            return this;
+        }
+
         static Demo doubleTap(int code, String before, String result) {
             return new Demo(Kind.DOUBLE_TAP, new int[] {code}, null, false, -1, -1, before, result);
         }
@@ -83,6 +96,7 @@ final class GestureDemoView extends View {
     private static final long RESULT_MS = 1400;
 
     private final QwertyLayoutModel model = new QwertyLayoutModel();
+    private final QwertyLayoutModel afterModel;  // language demos: the keyboard switched to
     private final KeyboardTheme theme;
     private final int accent;
     private final Demo demo;
@@ -115,9 +129,15 @@ final class GestureDemoView extends View {
         this.theme = theme;
         this.accent = accent;
         this.demo = demo;
-        this.spaceLabel = spaceLabel;
+        this.spaceLabel = demo.fromLabel != null ? demo.fromLabel : spaceLabel;
         this.density = context.getResources().getDisplayMetrics().density;
-        model.setMode(mode);
+        model.setMode(demo.fromMode != null ? demo.fromMode : mode);
+        if (demo.toMode != null) {
+            afterModel = new QwertyLayoutModel();
+            afterModel.setMode(demo.toMode);
+        } else {
+            afterModel = null;
+        }
 
         Typeface medium = Typeface.create("sans-serif-medium", Typeface.NORMAL);
         labelPaint.setColor(theme.keyTextColor);
@@ -156,6 +176,7 @@ final class GestureDemoView extends View {
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         stripH = 34f * density;
         model.layout(w, Math.round(h - stripH));
+        if (afterModel != null) afterModel.layout(w, Math.round(h - stripH));
         labelPaint.setTextSize(Math.min(15f * density, w / 30f));
         // Finger path: centres of the keys of the gesture.
         px = new float[demo.keys.length];
@@ -207,7 +228,11 @@ final class GestureDemoView extends View {
         drawField(c, done, t);
         c.save();
         c.translate(0, stripH);
-        drawKeys(c);
+        if (done && afterModel != null) {
+            drawKeys(c, afterModel, demo.toLabel);
+        } else {
+            drawKeys(c, model, spaceLabel);
+        }
         c.restore();
 
         if (t >= 0 && !done) {
@@ -254,14 +279,14 @@ final class GestureDemoView extends View {
         c.restore();
     }
 
-    private void drawKeys(Canvas c) {
+    private void drawKeys(Canvas c, QwertyLayoutModel model, String spaceLabel) {
         float rad = 5f * density;
         for (QwertyLayoutModel.KeySpec k : model.getKeys()) {
             boolean fn = k.code < 0 || k.code == QwertyLayoutModel.KEYCODE_ENTER;
             keyPaint.setColor(fn ? theme.fnKeyBgColor : theme.keyBgColor);
             r.set(k.left, k.top, k.right, k.bottom);
             c.drawRoundRect(r, rad, rad, keyPaint);
-            String label = label(k);
+            String label = label(k, spaceLabel);
             if (label.isEmpty()) continue;
             float size = labelPaint.getTextSize();
             if (k.code == QwertyLayoutModel.KEYCODE_SPACE || label.length() > 1) {
@@ -278,7 +303,7 @@ final class GestureDemoView extends View {
         }
     }
 
-    private String label(QwertyLayoutModel.KeySpec k) {
+    private String label(QwertyLayoutModel.KeySpec k, String spaceLabel) {
         if (k.code >= 'a' && k.code <= 'z') return k.label.toUpperCase(Locale.ROOT);
         return switch (k.code) {
             case QwertyLayoutModel.KEYCODE_SPACE -> spaceLabel;

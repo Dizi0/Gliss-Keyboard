@@ -29,7 +29,6 @@
     <string name="lang_mine">My languages</string>
     <string name="lang_both">French and English at the same time</string>
     <string name="lang_both_sub">Adds “Français + English” to the language menu: the keyboard recognises both at once.</string>
-    <string name="lang_soon">Coming soon</string>
     <string name="lang_switch_title">Switching language while typing</string>
     <string name="lang_switch_text">Hold the space bar: your languages appear. Release to take the highlighted one, or slide up to pick another.</string>
     <string name="lang_keep_one">Keep at least one language</string>
@@ -171,7 +170,6 @@
     <string name="emoji_recent">Recent</string>
     <string name="emoji_recent_empty">Your recent emoji will show up here</string>
     <string name="home_appearance_sub">%1$s · themes, colours, size</string>
-    <string name="layout_soon">%1$s · soon</string>
     <string name="layout_current">%1$s · current language</string>
     <string name="word_added">“%1$s” added</string>
     <string name="version">Version %1$s</string>

@@ -502,7 +502,11 @@ public final class KeyboardPreferences {
 
     /** The active language (the first of the pair when writing in two). */
     public Language getActiveLanguage() {
-        String id = getActiveId();
+        return languageOf(getActiveId());
+    }
+
+    /** The language behind a menu id (the first of the pair for "fr-FR+en-US"). */
+    public Language languageOf(String id) {
         int plus = id.indexOf('+');
         Language l = Language.fromTag(plus >= 0 ? id.substring(0, plus) : id);
         return l != null ? l : getEnabledLanguages().get(0);
@@ -519,8 +523,13 @@ public final class KeyboardPreferences {
 
     /** Short name for the space bar: "Français", or "Français (Canada)" when several French are on. */
     public String getSpaceLabel() {
-        if (isActiveBilingual()) return "FR · EN";
-        Language a = getActiveLanguage();
+        return spaceLabelFor(getActiveId());
+    }
+
+    /** Space bar name for a menu id, as {@link #getSpaceLabel()} gives it once that entry is active. */
+    public String spaceLabelFor(String id) {
+        if (id.contains("+")) return "FR · EN";
+        Language a = languageOf(id);
         int same = 0;
         for (Language l : getEnabledLanguages()) {
             if (l.name.equals(a.name)) same++;
