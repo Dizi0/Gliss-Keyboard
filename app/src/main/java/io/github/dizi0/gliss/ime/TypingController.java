@@ -532,12 +532,15 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
             ic.commitText("", 1);
             reset();
         } else if (swipeText != null && prefs.isSwipeUndoBackspace() && swipeStillBeforeCursor(ic)) {
-            // Right after a swipe: erase the whole word (and its automatic space).
+            // Right after a swipe: erase the word itself, keeping any automatic leading space so
+            // the previous word stays separated if the user re-swipes or taps next.
             String word = swipeWord;
             String prev = swipePrev;
+            boolean lead = swipeText.startsWith(" ");
+            int deleteLen = lead ? swipeText.length() - 1 : swipeText.length();
             editing++;
             try {
-                ic.deleteSurroundingText(swipeText.length(), 0);
+                ic.deleteSurroundingText(deleteLen, 0);
             } finally {
                 editing--;
             }
@@ -551,6 +554,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                 pendingLog = null;
             }
             reset();
+            autoSpace = lead;
         } else {
             forgetSwipe();
             editing++;
