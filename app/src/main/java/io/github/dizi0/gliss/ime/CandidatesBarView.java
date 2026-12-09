@@ -326,11 +326,15 @@ public final class CandidatesBarView extends LinearLayout {
             return;
         }
         int count = Math.min(list.size(), MAX_VISIBLE);
+        // Center-first layout (like Gboard/Swype): put the #1 best candidate in the middle slot
+        // [ #2 | #1 | #3 ] when 3 candidates are shown, keeping true rank indices for callbacks.
+        int[] order = count == 3 ? new int[] {1, 0, 2} : null;
         for (int i = 0; i < count; i++) {
             if (i > 0) {
                 addDivider();
             }
-            addCandidateChip(i, list.get(i).word, count);
+            int idx = order != null ? order[i] : i;
+            addCandidateChip(idx, list.get(idx).word, count);
         }
         scrollView.scrollTo(0, 0);
     }

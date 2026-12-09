@@ -102,6 +102,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
 
     // Enter: the field's action (send, go, search...), 0 for a new line.
     private int enterAction;
+    private int rawImeAction;
     private boolean passwordMode;
     private boolean numpadMode;
     private boolean emojiSearchMode;
@@ -139,18 +140,18 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
     /** The field being edited: what Enter does there. */
     public void setEditorInfo(EditorInfo info) {
         int action = 0;
+        int raw = 0;
         if (info != null) {
             int a = info.imeOptions & EditorInfo.IME_MASK_ACTION;
+            raw = a;
             boolean noEnterAction = (info.imeOptions & EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0;
-            if (a == EditorInfo.IME_ACTION_SEND) {
-                // Messaging apps declare "send" but often ask to keep Enter as a new line: here
-                // Enter sends, as the user prefers (the app's own send button stays too).
-                action = a;
-            } else if (!noEnterAction && (a == EditorInfo.IME_ACTION_GO || a == EditorInfo.IME_ACTION_SEARCH
-                    || a == EditorInfo.IME_ACTION_NEXT || a == EditorInfo.IME_ACTION_DONE)) {
+            if (!noEnterAction && (a == EditorInfo.IME_ACTION_SEND || a == EditorInfo.IME_ACTION_GO
+                    || a == EditorInfo.IME_ACTION_SEARCH || a == EditorInfo.IME_ACTION_NEXT
+                    || a == EditorInfo.IME_ACTION_DONE)) {
                 action = a;
             }
         }
+        rawImeAction = raw;
         enterAction = action;
         keyboard.setEnterAction(action);
 
@@ -440,7 +441,11 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                 finishTypedWord(ic);
                 reset();
                 if (enterAction != 0) {
-                    ic.performEditorAction(enterAction);  // send, search, go...
+                    if (!ic.performEditorAction(enterAction)) {
+                        long now = android.os.SystemClock.uptimeMillis();
+                        ic.sendKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER, 0));
+                        ic.sendKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER, 0));
+                    }
                 } else {
                     ic.commitText("\n", 1);
                 }
@@ -1444,7 +1449,8 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
             }
             List<String> emojis = EmojiSearch.suggestForWord(triggerWord, 1);
             for (String em : emojis) {
-                out.add(new SwipeEngine.CandidateItem(em, 0.1f));
+                int pos = Math.min(2, out.size());
+                out.add(pos, new SwipeEngine.CandidateItem(em, 0.1f));
             }
         }
         return out;
@@ -1523,6 +1529,22 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
     @Override
     public void onEmojiRequested() {
         host.onEmojiRequested();
+    }
+
+    @Override
+    public void onSendRequested() {
+        InputConnection ic = host.inputConnection();
+        if (ic == null) return;
+        autoCorrectedText = null;
+        finishTypedWord(ic);
+        reset();
+        int act = rawImeAction != 0 ? rawImeAction : EditorInfo.IME_ACTION_SEND;
+        if (!ic.performEditorAction(act)) {
+            long now = android.os.SystemClock.uptimeMillis();
+            ic.sendKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER, 0));
+            ic.sendKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER, 0));
+        }
+        updateAutoShift();
     }
 
     @Override

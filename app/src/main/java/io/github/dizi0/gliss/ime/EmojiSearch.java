@@ -25,7 +25,18 @@ public final class EmojiSearch {
         put("clin wink", "😉");
         put("triste sad pleurer cry", "😢", "😭", "😔");
         put("colere angry enerve rage", "😡", "🤬", "😤");
-        put("peur scared shock choc", "😱", "😨", "😳");
+        put("peur scared shock choc waouh wow oho whoa omg", "😲", "😳", "😱", "🤯");
+        put("regarde look yeux eyes voir", "👀", "👁️");
+        put("chut silence secret shh", "🤫");
+        put("ouf phew soulage relieved", "😮‍💨", "😅");
+        put("aie ouch ouille hurt", "😣", "🤕");
+        put("miam yum yummy delicieux", "😋", "🤤");
+        put("beurk yuck degueu gross", "🤢", "🤮");
+        put("salut coucou hey hello hi bonjour", "👋", "😊");
+        put("pardon desole sorry oops", "🙏", "😔");
+        put("allez courage go", "💪", "🔥");
+        put("chance luck trefle", "🍀", "🤞");
+        put("attends wait stop pause", "✋", "⏳");
         put("penser think reflechir", "🤔", "💭");
         put("cool bg lunettes sunglasses", "😎", "🤙");
         put("malade sick fievre", "🤒", "🤢", "🤧");
@@ -38,7 +49,6 @@ public final class EmojiSearch {
         put("ok top pouce like good bien super", "👍", "👌", "✅");
         put("non no nul dislike", "👎", "❌");
         put("force muscle", "💪");
-        put("yeux eyes regarder look", "👀");
         put("cerveau brain idee idea", "🧠", "💡");
         put("etoile star", "⭐", "🌟", "✨");
         put("coeurbrise heartbreak", "💔");

@@ -18,6 +18,9 @@ public class EmojiSearchTest {
         assertFalse(love.isEmpty());
         assertTrue(love.contains("❤️"));
 
+        assertTrue(EmojiSearch.suggestForWord("waouh", 2).contains("😲"));
+        assertTrue(EmojiSearch.suggestForWord("regarde", 2).contains("👀"));
+
         assertTrue(EmojiSearch.suggestForWord("anticonstitutionnellement", 2).isEmpty());
     }
 

@@ -55,6 +55,10 @@ public final class GlissKeyboardView extends View {
         default void onEmojiRequested() {
         }
 
+        /** Long-press on Enter -> ➤: force send / action. */
+        default void onSendRequested() {
+        }
+
         /** 123 / ABC held, then a choice: 0 letters, 1 digits (123), 2 more symbols (page 2). */
         default void onModeRequested(int choice) {
         }
@@ -103,6 +107,7 @@ public final class GlissKeyboardView extends View {
     }
 
     private static final String EMOJI_CHOICE = "☺︎";
+    private static final String SEND_CHOICE = "➤";
     /** Choices of the held 123 / ABC key; see {@link KeyActionListener#onModeRequested(int)}. */
     private static final String[] MODE_CHOICES = {"ABC", "123", "=\\*", EMOJI_CHOICE};
     private static final String[] DOMAINS = {".com", ".fr", ".net", ".org", ".be", ".ch", ".eu"};
@@ -352,11 +357,10 @@ public final class GlissKeyboardView extends View {
                 pressedKey = null;
                 variants = MODE_CHOICES;
             } else if (enter) {
-                // Held Enter: an emoji bubble above it; slide onto it and release to open the
-                // emoji panel. Released on Enter itself: nothing (no accidental panel, no new line).
+                // Held Enter: Emoji (☺) + Force Send (➤) bubble above it.
                 hoverPopupFired = true;
                 pressedKey = null;
-                variants = new String[] {EMOJI_CHOICE};
+                variants = new String[] {EMOJI_CHOICE, SEND_CHOICE};
             } else if (downKey.code == QwertyLayoutModel.KEYCODE_DOMAIN) {
                 variants = DOMAINS;
             } else if (downKey.code < 0) {
@@ -1231,26 +1235,24 @@ public final class GlissKeyboardView extends View {
                     }
                     return true;
                 }
-                // Spacebar: hold it briefly, then slide to move the cursor. Sliding right away does
-                // nothing (a sloppy tap on space must not move the cursor). The slide does not have
-                // to wait for the language menu: a short hold then a sideways move is enough.
+                // Spacebar: slide sideways to scrub the cursor; hold still 320ms to open language menu.
                 if (downKey != null && downKey.code == QwertyLayoutModel.KEYCODE_SPACE) {
                     if (!spaceLongPressFired) {
-                        if (spaceTapOnly) return true;
                         float dx = x - downX;
                         float dy = y - downY;
-                        if (Math.hypot(dx, dy) <= traceThresholdPx) return true;
-                        removeCallbacks(spaceLongPressRunnable);
-                        long held = event.getEventTime() - event.getDownTime();
-                        if (held < SPACE_CURSOR_MIN_HOLD_MS || Math.abs(dx) <= Math.abs(dy)) {
-                            spaceTapOnly = true;  // a sliding tap stays a space
+                        if (Math.abs(dx) <= traceThresholdPx * 0.65f && Math.abs(dy) <= traceThresholdPx) {
                             return true;
                         }
-                        spaceLongPressFired = true;
-                        spaceCursorMoved = true;  // releasing now must not switch language
-                        lastScrubX = downX;
-                        pressedKey = null;
-                        triggerHaptic(true);
+                        if (Math.abs(dx) >= Math.abs(dy) * 0.75f) {
+                            removeCallbacks(spaceLongPressRunnable);
+                            spaceLongPressFired = true;
+                            spaceCursorMoved = true;
+                            lastScrubX = downX;
+                            pressedKey = null;
+                            triggerHaptic(true);
+                        } else {
+                            return true;
+                        }
                     }
                     int steps = AccentMap.computeScrubSteps(x - lastScrubX, spaceScrubStepPx);
                     if (steps != 0 && keyActionListener != null) {
@@ -1368,6 +1370,8 @@ public final class GlissKeyboardView extends View {
                         keyActionListener.onModeRequested(modeChoice);
                     } else if (EMOJI_CHOICE.equals(selectedVariant)) {
                         keyActionListener.onEmojiRequested();
+                    } else if (SEND_CHOICE.equals(selectedVariant)) {
+                        keyActionListener.onSendRequested();
                     } else if (selectedVariant != null) {
                         keyActionListener.onCommitText(selectedVariant);
                     } else if (wasGlissShortcut) {

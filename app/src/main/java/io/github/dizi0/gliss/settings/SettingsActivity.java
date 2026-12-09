@@ -1674,11 +1674,58 @@ public final class SettingsActivity extends Activity {
             if (hasFocus) hideSystemKeyboard(v);
         });
         testInput.setOnClickListener(this::hideSystemKeyboard);
+        testInput.setOnEditorActionListener((v, actionId, event) -> {
+            Toast.makeText(this, "Action IME : " + actionId, Toast.LENGTH_SHORT).show();
+            return true;
+        });
         testInput.setBackground(rounded(SURFACE, STROKE, dp(12)));
         testInput.setPadding(dp(14), dp(10), dp(14), dp(10));
+
+        // Quick field-type switcher to test Send, Search, Email, Numpad, Password directly
+        HorizontalScrollView fieldScroll = new HorizontalScrollView(this);
+        fieldScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout fieldRow = new LinearLayout(this);
+        fieldRow.setOrientation(LinearLayout.HORIZONTAL);
+        fieldRow.setPadding(dp(12), dp(8), dp(12), 0);
+        Object[][] fieldModes = {
+            {"Texte", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE, EditorInfo.IME_ACTION_NONE},
+            {"SMS / Envoi", InputType.TYPE_CLASS_TEXT, EditorInfo.IME_ACTION_SEND},
+            {"Recherche", InputType.TYPE_CLASS_TEXT, EditorInfo.IME_ACTION_SEARCH},
+            {"Email", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS, EditorInfo.IME_ACTION_NEXT},
+            {"Numéro", InputType.TYPE_CLASS_NUMBER, EditorInfo.IME_ACTION_DONE},
+            {"Mot de passe", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD, EditorInfo.IME_ACTION_DONE},
+        };
+        List<TextView> fieldChips = new ArrayList<>();
+        for (int i = 0; i < fieldModes.length; i++) {
+            final int idx = i;
+            TextView chip = pill((String) fieldModes[i][0], i == 0 ? ACCENT : SURFACE_2, i == 0 ? ON_ACCENT : TEXT);
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            clp.rightMargin = dp(6);
+            chip.setOnClickListener(v -> {
+                int it = (int) fieldModes[idx][1];
+                int ime = (int) fieldModes[idx][2];
+                testInput.setInputType(it);
+                testInput.setImeOptions(ime);
+                EditorInfo ei = new EditorInfo();
+                ei.inputType = it;
+                ei.imeOptions = ime;
+                previewTyping.setEditorInfo(ei);
+                for (int j = 0; j < fieldChips.size(); j++) {
+                    GradientDrawable bg = (GradientDrawable) fieldChips.get(j).getBackground();
+                    bg.setColor(j == idx ? ACCENT : SURFACE_2);
+                    fieldChips.get(j).setTextColor(j == idx ? ON_ACCENT : TEXT);
+                }
+            });
+            fieldChips.add(chip);
+            fieldRow.addView(chip, clp);
+        }
+        fieldScroll.addView(fieldRow);
+        previewDock.addView(fieldScroll);
+
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        ilp.setMargins(dp(12), dp(10), dp(12), dp(8));
+        ilp.setMargins(dp(12), dp(8), dp(12), dp(8));
         previewDock.addView(testInput, ilp);
 
         previewBar = new CandidatesBarView(this);
