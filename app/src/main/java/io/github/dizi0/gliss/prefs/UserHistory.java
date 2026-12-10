@@ -41,12 +41,14 @@ public final class UserHistory {
     private static final String SEP = "\u0001";
     private static final int MAX_WORDS = 6000;
     private static final int MAX_PAIRS = 12000;
+    private static final int MAX_TRIGRAMS = 15000;
 
     private static UserHistory instance;
 
     private final File file;
-    private final Map<String, int[]> words = new HashMap<>();   // word -> {kept, rejected}
-    private final Map<String, Integer> pairs = new HashMap<>();  // prev SEP word -> kept
+    private final Map<String, int[]> words = new HashMap<>();      // word -> {kept, rejected}
+    private final Map<String, Integer> pairs = new HashMap<>();     // prev SEP word -> kept
+    private final Map<String, Integer> trigrams = new HashMap<>();  // prev2 SEP prev1 SEP word -> kept
     private final List<Listener> listeners = new CopyOnWriteArrayList<>();
     private final ScheduledExecutorService io = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread t = new Thread(r, "GlissUserHistory");
@@ -85,6 +87,10 @@ public final class UserHistory {
         return Math.min(0.35f, 0.10f * log2(1 + kept / 2f));
     }
 
+    public static float trigramBonus(int kept) {
+        return Math.min(0.40f, 0.12f * log2(1 + kept / 2f));
+    }
+
     private static float log2(float v) {
         return (float) (Math.log(v) / Math.log(2));
     }
@@ -112,31 +118,48 @@ public final class UserHistory {
                 String[] p = e.getKey().split(SEP, 2);
                 all.add(new Object[]{p[0], p[1], pairBonus(e.getValue())});
             }
+            for (Map.Entry<String, Integer> e : trigrams.entrySet()) {
+                String[] p = e.getKey().split(SEP, 3);
+                if (p.length == 3) {
+                    all.add(new Object[]{p[0] + "\t" + p[1], p[2], trigramBonus(e.getValue())});
+                }
+            }
         }
         for (Object[] o : all) {
             l.onUserBonus((String) o[0], (String) o[1], (Float) o[2]);
         }
     }
 
-    /** The user kept `word` after `prev` ("" when unknown); weight: KEPT_SWIPE, TYPED or PICKED. */
+    /** The user kept `word` after `prev` ("" when sentence start); weight: KEPT_SWIPE, TYPED or PICKED. */
     public void accept(String prev, String word, int weight) {
+        accept("", prev, word, weight);
+    }
+
+    /** The user kept `word` after `(prev2, prev1)`; learns unigram, bigram (including `<s>`), and trigram. */
+    public void accept(String prev2, String prev1, String word, int weight) {
         String w = norm(word);
         if (w.isEmpty() || !Character.isLetter(w.charAt(0))) return;
-        String p = norm(prev);
+        String p1 = norm(prev1);
+        String p2 = norm(prev2);
+        String eff1 = p1.isEmpty() ? "<s>" : p1;
         float wb;
-        float pb = 0f;
+        float pb;
+        float tb = 0f;
         synchronized (this) {
             int[] c = words.computeIfAbsent(w, k -> new int[2]);
             c[0] += weight;
             wb = wordBonus(c[0], c[1]);
-            if (!p.isEmpty()) {
-                int n = pairs.merge(p + SEP + w, weight, Integer::sum);
-                pb = pairBonus(n);
+            int pn = pairs.merge(eff1 + SEP + w, weight, Integer::sum);
+            pb = pairBonus(pn);
+            if (!p2.isEmpty() && !p1.isEmpty()) {
+                int tn = trigrams.merge(p2 + SEP + p1 + SEP + w, weight, Integer::sum);
+                tb = trigramBonus(tn);
             }
             trim();
         }
         notifyBonus("", w, wb);
-        if (!p.isEmpty()) notifyBonus(p, w, pb);
+        notifyBonus(eff1, w, pb);
+        if (!p2.isEmpty() && !p1.isEmpty()) notifyBonus(p2 + "\t" + p1, w, tb);
         scheduleSave();
     }
 
@@ -156,27 +179,47 @@ public final class UserHistory {
 
     /** Undoes one {@link #accept} (the word was then corrected). */
     public void unaccept(String prev, String word, int weight) {
+        unaccept("", prev, word, weight);
+    }
+
+    /** Undoes one {@link #accept(String, String, String, int)}. */
+    public void unaccept(String prev2, String prev1, String word, int weight) {
         String w = norm(word);
-        String p = norm(prev);
+        String p1 = norm(prev1);
+        String p2 = norm(prev2);
+        String eff1 = p1.isEmpty() ? "<s>" : p1;
         float wb;
         float pb = 0f;
+        float tb = 0f;
+        boolean hadPair = false;
+        boolean hadTri = false;
         synchronized (this) {
             int[] c = words.get(w);
             if (c == null) return;
             c[0] = Math.max(0, c[0] - weight);
             wb = wordBonus(c[0], c[1]);
-            if (!p.isEmpty()) {
-                String k = p + SEP + w;
-                Integer n = pairs.get(k);
-                if (n != null) {
-                    int left = Math.max(0, n - weight);
-                    if (left == 0) pairs.remove(k); else pairs.put(k, left);
-                    pb = pairBonus(left);
+            String k = eff1 + SEP + w;
+            Integer n = pairs.get(k);
+            if (n != null) {
+                hadPair = true;
+                int left = Math.max(0, n - weight);
+                if (left == 0) pairs.remove(k); else pairs.put(k, left);
+                pb = pairBonus(left);
+            }
+            if (!p2.isEmpty() && !p1.isEmpty()) {
+                String tk = p2 + SEP + p1 + SEP + w;
+                Integer tn = trigrams.get(tk);
+                if (tn != null) {
+                    hadTri = true;
+                    int left = Math.max(0, tn - weight);
+                    if (left == 0) trigrams.remove(tk); else trigrams.put(tk, left);
+                    tb = trigramBonus(left);
                 }
             }
         }
         notifyBonus("", w, wb);
-        if (!p.isEmpty()) notifyBonus(p, w, pb);
+        if (hadPair) notifyBonus(eff1, w, pb);
+        if (hadTri) notifyBonus(p2 + "\t" + p1, w, tb);
         scheduleSave();
     }
 
@@ -184,6 +227,7 @@ public final class UserHistory {
         synchronized (this) {
             words.clear();
             pairs.clear();
+            trigrams.clear();
         }
         for (Listener l : listeners) l.onUserHistoryCleared();
         io.execute(() -> {
@@ -211,6 +255,11 @@ public final class UserHistory {
             list.sort(Map.Entry.comparingByValue());
             for (int i = 0; i < list.size() - MAX_PAIRS * 9 / 10; i++) pairs.remove(list.get(i).getKey());
         }
+        if (trigrams.size() > MAX_TRIGRAMS) {
+            List<Map.Entry<String, Integer>> list = new ArrayList<>(trigrams.entrySet());
+            list.sort(Map.Entry.comparingByValue());
+            for (int i = 0; i < list.size() - MAX_TRIGRAMS * 9 / 10; i++) trigrams.remove(list.get(i).getKey());
+        }
     }
 
     private synchronized void scheduleSave() {
@@ -228,6 +277,13 @@ public final class UserHistory {
             for (Map.Entry<String, Integer> e : pairs.entrySet()) {
                 String[] p = e.getKey().split(SEP, 2);
                 sb.append("p\t").append(p[0]).append('\t').append(p[1]).append('\t').append(e.getValue()).append('\n');
+            }
+            for (Map.Entry<String, Integer> e : trigrams.entrySet()) {
+                String[] p = e.getKey().split(SEP, 3);
+                if (p.length == 3) {
+                    sb.append("t\t").append(p[0]).append('\t').append(p[1]).append('\t').append(p[2])
+                            .append('\t').append(e.getValue()).append('\n');
+                }
             }
         }
         File tmp = new File(file.getPath() + ".tmp");
@@ -251,6 +307,8 @@ public final class UserHistory {
                         words.put(f[1], new int[]{Integer.parseInt(f[2]), Integer.parseInt(f[3])});
                     } else if (f.length == 4 && f[0].equals("p")) {
                         pairs.put(f[1] + SEP + f[2], Integer.parseInt(f[3]));
+                    } else if (f.length == 5 && f[0].equals("t")) {
+                        trigrams.put(f[1] + SEP + f[2] + SEP + f[3], Integer.parseInt(f[4]));
                     }
                 } catch (NumberFormatException ignored) {
                     // skip a damaged line

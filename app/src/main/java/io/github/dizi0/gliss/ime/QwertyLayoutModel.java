@@ -250,7 +250,7 @@ public final class QwertyLayoutModel {
 
         if (mode == Mode.AZERTY) {
             addRow(r++, "azertyuiop", topRowHints, 0f, widthPx, rowH, padX, padY);
-            addRow(r++, "qsdfghjklm", "à   è  *ù ", 0f, widthPx, rowH, padX, padY);
+            addRow(r++, "qsdfghjklm", "à  \"è  *ù ", 0f, widthPx, rowH, padX, padY);
             float y2 = r * rowH;
             keys.add(new KeySpec(KEYCODE_SHIFT, "", padX, y2 + padY, colW10 * 1.42f - padX, y2 + rowH - padY));
             // "?" where Swype had the apostrophe: elisions (l'ami, c'est) are swiped without it, and

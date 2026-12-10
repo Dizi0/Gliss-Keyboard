@@ -55,7 +55,7 @@ public:
         float length = 0.12f;     // path-length mismatch
         float temporal = 0.0f;    // letters reached in order along the gesture
         int samples = 40;         // resampled points per path (<= kMaxSamples)
-        float elision = 0.70f;    // elided forms are rarer than their base: weight * elision + delta
+        float elision = 0.78f;    // elided forms are rarer than their base: weight * elision + delta
         float unseen = -0.05f;    // previous word known, pair never seen in the corpus
         float context = 1.15f;    // scale of bigram weights (tuned on held-out subtitles)
         float shrink_min = 0.7f;  // quick gestures stop short: the word's shape may shrink to this scale...
@@ -123,7 +123,13 @@ public:
      * `word` right after `prev` when prev is not empty. 0 removes it. Survives dictionary reloads.
      */
     void setUserBonus(const std::string& prev, const std::string& word, float bonus);
-    void clearUserBonuses() { user_word_.clear(); user_pair_.clear(); }
+    void clearUserBonuses() {
+        user_word_.clear();
+        user_pair_.clear();
+        user_trigram_.clear();
+        user_next_by_prev_.clear();
+        user_next_by_trigram_.clear();
+    }
 
     /**
      * Memory of the user's own traces (fat fingers, habits): after a gesture whose word is known,
@@ -150,6 +156,12 @@ public:
 
     static std::string foldToAsciiTraceKey(const std::string& utf8_word);
     static bool isElidableFrench(const std::string& word, const std::string& trace_key);
+
+    struct UserNextEntry {
+        uint64_t word_hash;
+        std::string word;
+        float bonus;
+    };
 
 private:
     struct Range {
@@ -208,8 +220,11 @@ private:
     std::array<std::vector<int>, kKeys> elidable_by_last_;  // elidable entries, by last key
     std::vector<Bigram> bigrams_;                         // sorted by (prev, word)
     std::vector<std::string> extra_words_;                // bigram targets missing from the lexicon (j'ai...)
+    std::vector<CandidateResult> bestSingleNext(const std::string& prev2, const std::string& prev1,
+                                                int max_results) const;
     Range ctx_;                                           // context of the decode in progress
     uint64_t ctx_hash_ = 0;                               // hash of the previous word (0: none)
+    uint64_t ctx2_hash_ = 0;                              // hash of the word before previous (0: none)
     GramCtx gram_;                                        // grammar of the decode in progress
     std::vector<std::pair<uint8_t, float>> class_shares_; // (class, share) runs, see LexiconEntry::cls
     std::unordered_map<uint64_t, std::pair<int32_t, uint8_t>> word_cls_;   // word hash -> run
@@ -218,8 +233,14 @@ private:
     std::array<bool, kClasses> has_backoff_{};
     std::unordered_map<uint64_t, float> user_word_;       // learned bonus by word hash
     std::unordered_map<uint64_t, float> user_pair_;       // learned bonus by pairKey(prev, word)
+    std::unordered_map<uint64_t, float> user_trigram_;    // learned bonus by trigramKey(prev2, prev1, word)
+    std::unordered_map<uint64_t, std::vector<UserNextEntry>> user_next_by_prev_;
+    std::unordered_map<uint64_t, std::vector<UserNextEntry>> user_next_by_trigram_;
     static uint64_t pairKey(uint64_t prev, uint64_t word) { return prev * 0x9E3779B97F4A7C15ull ^ word; }
-    float userBonus(uint64_t word_hash, uint64_t ctx_hash) const;
+    static uint64_t trigramKey(uint64_t prev2, uint64_t prev1, uint64_t word) {
+        return pairKey(pairKey(prev2, prev1), word);
+    }
+    float userBonus(uint64_t word_hash, uint64_t ctx_hash, uint64_t ctx2_hash = 0) const;
 
     static constexpr int kMemPts = 24;
     static constexpr size_t kMemMax = 400;

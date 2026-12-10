@@ -461,7 +461,6 @@ grands	0.6410
 important	0.6410	ldnsmt
 jouer	0.6410
 membres	0.6410
-merde	0.6410
 parmi	0.6410
 peine	0.6410
 presque	0.6410
@@ -705,7 +704,6 @@ fonction	0.6150
 impression	0.6150	ld
 louis	0.6150
 nature	0.6150
-putain	0.6150
 simplement	0.6150
 travers	0.6150
 Allemagne	0.6140	ld
@@ -970,7 +968,6 @@ arrivé	0.5940	ld
 changement	0.5940
 concernant	0.5940
 connaître	0.5940
-cul	0.5940
 européenne	0.5940	ld
 lettre	0.5940
 lieux	0.5940
@@ -1025,7 +1022,6 @@ allait	0.5910	lnsmtq
 américaine	0.5910	ld
 c'est-à-dire	0.5910
 change	0.5910
-con	0.5910
 concours	0.5910
 couple	0.5910
 course	0.5910
@@ -1323,7 +1319,6 @@ dessous	0.5740
 disait	0.5740
 extérieur	0.5740	ld
 faudra	0.5740
-gueule	0.5740
 hauteur	0.5740	ld
 naissance	0.5740
 né	0.5740
@@ -1810,7 +1805,6 @@ aimer	0.5530	ldnsmt
 aurai	0.5530	ldjnsmtq
 autorités	0.5530	ld
 biens	0.5530
-bordel	0.5530
 cadeau	0.5530
 cent	0.5530
 chefs	0.5530
@@ -1825,7 +1819,6 @@ eaux	0.5530	ld
 espèces	0.5530	ld
 excellent	0.5530	ldnsmtq
 ferait	0.5530
-foutre	0.5530
 hasard	0.5530	ld
 importants	0.5530	ld
 jaune	0.5530
@@ -1903,7 +1896,6 @@ aimes	0.5500	lnsmtq
 appartient	0.5500	lnsmtq
 aéroport	0.5500	ld
 canal	0.5500
-chier	0.5500
 chiffre	0.5500
 comte	0.5500
 constitue	0.5500
@@ -2415,8 +2407,8 @@ former	0.5330
 fournir	0.5330
 frappe	0.5330
 grève	0.5330
-ha	0.5330	ld
-ii	0.5330	ld
+ha	0.5330
+ii	0.5330
 imaginer	0.5330	ldnsmtq
 jusque	0.5330
 meurtre	0.5330
@@ -2829,7 +2821,6 @@ baiser	0.5200
 bourse	0.5200
 chambres	0.5200
 comparaison	0.5200
-conneries	0.5200
 connus	0.5200
 coûte	0.5200
 crimes	0.5200
@@ -3094,7 +3085,7 @@ Rennes	0.5140
 actrice	0.5140	ld
 aides	0.5140	ldnsmtq
 aimez	0.5140	lnsmtq
-and	0.5140	ld
+and	0.5140
 arc	0.5140	ld
 assuré	0.5140	ld
 attendent	0.5140	lnsmtq
@@ -3155,7 +3146,6 @@ assis	0.5120	ldjnsmtq
 battu	0.5120
 chemins	0.5120
 chronique	0.5120
-cons	0.5120
 contribution	0.5120
 copie	0.5120
 cultures	0.5120
@@ -3196,7 +3186,6 @@ paul	0.5120
 permettra	0.5120
 populaires	0.5120
 publier	0.5120
-pute	0.5120
 remarquer	0.5120
 remonter	0.5120
 renseignements	0.5120
@@ -3313,7 +3302,6 @@ dizaine	0.5090
 déchets	0.5090
 dépasse	0.5090
 engage	0.5090	ljnsmtq
-fout	0.5090
 hyper	0.5090	ldq
 intermédiaire	0.5090	ld
 intéressé	0.5090	ld
@@ -3693,7 +3681,6 @@ religieuses	0.5020
 remplacé	0.5020
 réponds	0.5020
 réunis	0.5020
-salope	0.5020
 sauter	0.5020
 signal	0.5020
 sièges	0.5020
@@ -3723,7 +3710,6 @@ chinoise	0.5000
 civils	0.5000
 communications	0.5000
 comparer	0.5000
-connard	0.5000
 conseillers	0.5000
 conservateur	0.5000
 constituent	0.5000
@@ -4019,7 +4005,6 @@ concerts	0.4940
 conducteur	0.4940
 confirmer	0.4940
 conservation	0.4940
-couilles	0.4940
 dames	0.4940
 devenus	0.4940
 dimensions	0.4940
@@ -4033,7 +4018,6 @@ facebook	0.4940
 forment	0.4940
 four	0.4940
 fourni	0.4940
-foutu	0.4940
 francophone	0.4940
 ingénieurs	0.4940	ld
 inscrits	0.4940	ld
@@ -4181,7 +4165,6 @@ attaché	0.4910	ld
 aussitôt	0.4910	ldq
 auxquels	0.4910
 belges	0.4910
-bite	0.4910
 bonsoir	0.4910
 box	0.4910
 caractères	0.4910
@@ -4382,7 +4365,6 @@ ouvertes	0.4880	ld
 photographie	0.4880
 plafond	0.4880
 pomme	0.4880
-porno	0.4880
 procéder	0.4880
 progression	0.4880
 proportion	0.4880
@@ -4904,7 +4886,7 @@ démonstration	0.4790
 déroule	0.4790
 désigné	0.4790
 eau-de-vie	0.4790	ld
-el	0.4790	ld
+el	0.4790
 espagnols	0.4790	ld
 espoirs	0.4790	ld
 espérons	0.4790	lnsmtq
@@ -4976,7 +4958,6 @@ avancé	0.4770	ld
 bouteilles	0.4770
 bébés	0.4770
 canapé	0.4770
-chiant	0.4770
 cimetière	0.4770
 comptait	0.4770
 considérés	0.4770
@@ -5083,7 +5064,6 @@ colis	0.4760
 colonie	0.4760
 commandé	0.4760
 communautaire	0.4760
-connerie	0.4760
 contenus	0.4760
 correspondance	0.4760
 coupes	0.4760
@@ -5791,7 +5771,7 @@ fêter	0.4650
 golfe	0.4650
 green	0.4650
 générique	0.4650
-iii	0.4650	ld
+iii	0.4650
 individuelles	0.4650	ld
 inflation	0.4650	ld
 interdite	0.4650	ld
@@ -6063,7 +6043,6 @@ boisson	0.4610
 canons	0.4610
 cash	0.4610
 changera	0.4610
-chatte	0.4610
 chef-lieu	0.4610
 choisie	0.4610
 commissariat	0.4610
@@ -7636,7 +7615,6 @@ dut	0.4390
 définie	0.4390
 démarrer	0.4390
 emmanuel	0.4390	ld
-emmerde	0.4390	ldjnsmtq
 entoure	0.4390	ljnsmtq
 ethnique	0.4390	ld
 fabricants	0.4390
@@ -7669,7 +7647,6 @@ martine	0.4390
 meeting	0.4390
 mouche	0.4390
 nazi	0.4390
-nique	0.4390
 nourrit	0.4390
 négatifs	0.4390
 orbite	0.4390	ld
@@ -7894,7 +7871,7 @@ ingrédients	0.4360	ld
 interrogé	0.4360
 intégrée	0.4360	ld
 irait	0.4360	lnsmtq
-iv	0.4360	ld
+iv	0.4360
 laissait	0.4360
 laissée	0.4360
 légales	0.4360
@@ -8005,7 +7982,6 @@ désignation	0.4350
 ego	0.4350	ld
 emporté	0.4350	ld
 emprisonnement	0.4350	ld
-enculé	0.4350	ld
 envoient	0.4350	lnsmtq
 essentielles	0.4350	ld
 expliquant	0.4350	lnsmt
@@ -8898,7 +8874,6 @@ patrouille	0.4260
 permettront	0.4260
 peux-tu	0.4260
 phares	0.4260
-pisse	0.4260
 plaines	0.4260
 pourrons	0.4260
 propagation	0.4260
@@ -9286,7 +9261,6 @@ communautaires	0.4210
 compétent	0.4210
 confrères	0.4210
 connait	0.4210
-connards	0.4210
 consacrés	0.4210
 contester	0.4210
 contrôlée	0.4210
@@ -9419,7 +9393,7 @@ vivaient	0.4210
 éventuels	0.4210	ld
 Iran	0.4200	ld
 abandonnés	0.4200	ld
-ais	0.4200	ld
+ais	0.4200
 alex	0.4200	ld
 anecdote	0.4200	ld
 annales	0.4200	ld
@@ -9506,15 +9480,12 @@ parallèles	0.4200
 pareils	0.4200
 partition	0.4200
 penche	0.4200
-pisser	0.4200
 poupée	0.4200
 productif	0.4200
 progressif	0.4200
 provocation	0.4200
 préparent	0.4200
 psychologiques	0.4200
-putains	0.4200
-putes	0.4200
 pôles	0.4200
 reins	0.4200
 renforts	0.4200
@@ -9535,7 +9506,6 @@ sonner	0.4200
 sorbonne	0.4200
 souhaitait	0.4200
 souple	0.4200
-sperme	0.4200
 suffrage	0.4200
 suggestion	0.4200
 sultan	0.4200
@@ -9703,7 +9673,6 @@ bienvenu	0.4170
 blaise	0.4170
 bougies	0.4170
 bouillon	0.4170
-bâtard	0.4170
 bénéfique	0.4170
 caf	0.4170
 casquette	0.4170
@@ -9793,7 +9762,6 @@ manuels	0.4170
 marges	0.4170
 menacer	0.4170
 menés	0.4170
-merdes	0.4170
 motivations	0.4170
 natal	0.4170
 noces	0.4170
@@ -10551,7 +10519,6 @@ châssis	0.4090
 coke	0.4090
 combinaisons	0.4090
 concernée	0.4090
-conne	0.4090
 consciente	0.4090
 considérables	0.4090
 continents	0.4090
@@ -11252,7 +11219,6 @@ médian	0.4030
 méthodologie	0.4030
 notaires	0.4030
 nullement	0.4030
-nègre	0.4030
 organiques	0.4030	ld
 orthodoxe	0.4030	ld
 paradoxalement	0.4030
@@ -11714,7 +11680,6 @@ continuellement	0.3980
 contradictions	0.3980
 croisement	0.3980
 cruauté	0.3980
-culs	0.3980
 cumul	0.3980
 datent	0.3980
 demeurant	0.3980
@@ -11782,7 +11747,6 @@ minable	0.3980
 moelle	0.3980
 mouillé	0.3980
 nets	0.3980
-niquer	0.3980
 notez	0.3980
 nourris	0.3980
 octroi	0.3980	ld
@@ -12089,7 +12053,6 @@ démographie	0.3950
 déposées	0.3950
 désignée	0.3950
 effondre	0.3950	ljnsmtq
-enfoirés	0.3950	ld
 engouement	0.3950	ld
 enseignante	0.3950	ld
 entraînent	0.3950	lnsmtq
@@ -12126,7 +12089,6 @@ localisé	0.3950
 lucide	0.3950
 maris	0.3950
 menacés	0.3950
-merdique	0.3950
 montrez	0.3950
 moralité	0.3950
 motos	0.3950
@@ -12807,7 +12769,6 @@ excite	0.3890	ljnsmtq
 expiration	0.3890	ld
 extensions	0.3890	ld
 faubourg	0.3890
-ferme-la	0.3890
 feuilleton	0.3890
 finlandais	0.3890
 folk	0.3890
@@ -12991,7 +12952,6 @@ contestée	0.3880
 continuait	0.3880
 cor	0.3880
 correspondants	0.3880
-couille	0.3880
 courageuse	0.3880
 couronnes	0.3880
 culinaire	0.3880
@@ -13194,7 +13154,6 @@ exprimant	0.3860	lnsmt
 flippant	0.3860
 fondent	0.3860
 fontaines	0.3860
-foutue	0.3860
 frange	0.3860
 freinage	0.3860
 fâché	0.3860
@@ -13325,7 +13284,6 @@ baume	0.3850
 binaire	0.3850
 challenge	0.3850
 champignon	0.3850
-chiottes	0.3850
 christine	0.3850
 chroniqueurs	0.3850
 ciseaux	0.3850
@@ -13700,7 +13658,6 @@ beaux-fils	0.3820
 beaux-parents	0.3820
 billard	0.3820
 bip	0.3820
-bites	0.3820
 blanchiment	0.3820
 brian	0.3820
 brochure	0.3820
@@ -13753,9 +13710,7 @@ emma	0.3820	ld
 emploient	0.3820	lnsmtq
 enclos	0.3820	ld
 encouragement	0.3820	ld
-enculer	0.3820	ldnsmt
 endormie	0.3820	ld
-enfoiré	0.3820	ld
 entraînements	0.3820	ld
 entre-lignes	0.3820
 envahit	0.3820	lnsmtq
@@ -13824,7 +13779,6 @@ piges	0.3820
 piment	0.3820
 placent	0.3820
 politico	0.3820
-pornographie	0.3820
 positionner	0.3820
 privilégie	0.3820
 prolifération	0.3820
@@ -14108,7 +14062,6 @@ bacs	0.3790
 banni	0.3790
 bonheur-du-jour	0.3790
 boucliers	0.3790
-branler	0.3790
 brutalité	0.3790
 caporal	0.3790
 carnage	0.3790
@@ -14376,7 +14329,6 @@ dunes	0.3770
 déluge	0.3770
 dépouille	0.3770
 détenue	0.3770
-emmerder	0.3770	ldnsmt
 en-dessous	0.3770
 enferme	0.3770	ljnsmtq
 enfermés	0.3770	ld
@@ -14497,8 +14449,6 @@ roumains	0.3770
 répartir	0.3770
 résistances	0.3770
 rétrospective	0.3770
-salaud	0.3770
-salopes	0.3770
 samedis	0.3770
 saoul	0.3770
 saturation	0.3770
@@ -14783,7 +14733,6 @@ capitole	0.3740
 capsules	0.3740
 carence	0.3740
 catalans	0.3740
-chie	0.3740
 chuter	0.3740
 chuté	0.3740
 cinémas	0.3740
@@ -14872,7 +14821,6 @@ moi-meme	0.3740
 mouiller	0.3740
 mouvance	0.3740
 normalisation	0.3740
-nègres	0.3740
 occupées	0.3740	ld
 originelle	0.3740	ld
 partielles	0.3740
@@ -15475,7 +15423,6 @@ gourmand	0.3700
 graal	0.3700
 grand-maman	0.3700
 grenouilles	0.3700
-gueuler	0.3700
 généraliser	0.3700
 hello	0.3700
 hivers	0.3700	ld
@@ -15510,7 +15457,6 @@ manette	0.3700
 manuelle	0.3700
 margot	0.3700
 marquage	0.3700
-merdier	0.3700
 modélisation	0.3700
 monumentale	0.3700
 méchanceté	0.3700
@@ -15551,7 +15497,6 @@ réparé	0.3700
 résiliation	0.3700
 résistent	0.3700
 saigne	0.3700
-salauds	0.3700
 salive	0.3700
 sapeurs	0.3700
 sauts	0.3700
@@ -16084,7 +16029,6 @@ coloniales	0.3650
 conditionnement	0.3650
 confirmant	0.3650
 confortables	0.3650
-connasse	0.3650
 consommée	0.3650
 corridor	0.3650
 coupez	0.3650
@@ -16115,7 +16059,6 @@ dévoilée	0.3650
 dévorer	0.3650
 effrayé	0.3650	ld
 encouragements	0.3650	ld
-enculés	0.3650	ld
 enrichit	0.3650	lnsmtq
 environnements	0.3650	ld
 escrocs	0.3650	ld
@@ -16127,7 +16070,6 @@ faites-vous	0.3650
 fasciné	0.3650
 fatalité	0.3650
 fondés	0.3650
-foutus	0.3650
 galop	0.3650
 gaspard	0.3650
 gaucher	0.3650
@@ -16358,7 +16300,6 @@ lisa	0.3640
 lorsqu'une	0.3640
 louvre	0.3640
 mailles	0.3640
-masturbation	0.3640
 mettront	0.3640
 mil	0.3640
 milliardaires	0.3640
@@ -16418,7 +16359,6 @@ réveillez	0.3640
 réveillon	0.3640
 révérend	0.3640
 saches	0.3640
-saloperie	0.3640
 sauces	0.3640
 scission	0.3640
 secoué	0.3640
@@ -16522,7 +16462,6 @@ ecclésiastiques	0.3620	ld
 edward	0.3620	ld
 effrayer	0.3620	ldnsmt
 emballé	0.3620	ld
-emmerdes	0.3620	ldnsmtq
 empirer	0.3620	ldnsmt
 empoisonnement	0.3620	ld
 emportant	0.3620	lnsmt
@@ -16627,7 +16566,6 @@ scénaristes	0.3620
 septentrionale	0.3620
 sifflet	0.3620
 skate	0.3620
-sodomie	0.3620
 souterraines	0.3620
 souterrains	0.3620
 souviennent	0.3620
@@ -16931,7 +16869,6 @@ cendrillon	0.3590
 chalon	0.3590
 chancellerie	0.3590
 chauffé	0.3590
-chié	0.3590
 clore	0.3590
 collégiale	0.3590
 combinant	0.3590
@@ -17574,7 +17511,6 @@ bovins	0.3550
 brassard	0.3550
 bruce	0.3550
 buvant	0.3550
-bâtards	0.3550
 bâtisse	0.3550
 capuche	0.3550
 carapace	0.3550
@@ -17638,7 +17574,6 @@ expédié	0.3550
 exterminer	0.3550	ldnsmt
 faisabilité	0.3550
 fatiguer	0.3550
-fellation	0.3550
 fiche-moi	0.3550
 fissures	0.3550
 focaliser	0.3550
@@ -18787,7 +18722,6 @@ bohême	0.3470
 boulogne	0.3470
 bourreaux	0.3470
 boursiers	0.3470
-branlette	0.3470
 brûlées	0.3470
 cameron	0.3470
 canonique	0.3470
@@ -19423,7 +19357,6 @@ narratif	0.3440
 navettes	0.3440
 non-engagement	0.3440
 néglige	0.3440
-négro	0.3440
 officialisé	0.3440
 opportuniste	0.3440	ld
 opte	0.3440	ljnsmtq
@@ -19435,10 +19368,8 @@ participative	0.3440
 patientes	0.3440
 pence	0.3440
 persécutés	0.3440
-pissé	0.3440
 plateformes	0.3440
 poliment	0.3440
-pornographique	0.3440
 posera	0.3440
 postérieur	0.3440
 promeut	0.3440
@@ -19770,7 +19701,6 @@ tue-la	0.3420
 tue-le	0.3420
 tue-les	0.3420
 tue-moi	0.3420
-tétons	0.3420
 universelles	0.3420	ld
 vapeurs	0.3420
 veillée	0.3420
@@ -19834,7 +19764,6 @@ chaleureusement	0.3410
 chaudières	0.3410
 chaudron	0.3410
 chenilles	0.3410
-chiante	0.3410
 cie	0.3410
 cohorte	0.3410
 colloques	0.3410
@@ -19930,7 +19859,6 @@ mange-tout	0.3410
 mar	0.3410
 mara	0.3410
 marcheurs	0.3410
-masturber	0.3410
 maures	0.3410
 migrant	0.3410
 militantisme	0.3410
@@ -20080,7 +20008,6 @@ catégoriquement	0.3390
 cessera	0.3390
 changea	0.3390
 cherchera	0.3390
-chiants	0.3390
 chiffrement	0.3390
 chiffré	0.3390
 citent	0.3390
@@ -20293,7 +20220,7 @@ accusait	0.3380	lnsmtq
 additionnelle	0.3380	ld
 adhéré	0.3380
 affiner	0.3380	ldnsmt
-ag	0.3380	ld
+ag	0.3380
 agnès	0.3380	ld
 agréé	0.3380	ld
 aimerions	0.3380	lnsmtq
@@ -20432,7 +20359,7 @@ interception	0.3380	ld
 interrupteur	0.3380	ld
 inventaires	0.3380	ld
 islandais	0.3380	ld
-ix	0.3380	ld
+ix	0.3380
 jeudis	0.3380
 joyaux	0.3380
 joyeusement	0.3380
@@ -21591,7 +21518,6 @@ réglementé	0.3320
 répandus	0.3320
 résistantes	0.3320
 salam	0.3320
-saloperies	0.3320
 sans-souci	0.3320
 sensibilités	0.3320
 sentit	0.3320
@@ -21764,7 +21690,6 @@ fédérer	0.3300
 gabonais	0.3300
 gaie	0.3300
 galettes	0.3300
-garce	0.3300
 gaulliste	0.3300
 gonflable	0.3300
 gracieux	0.3300
@@ -22120,7 +22045,6 @@ mule	0.3290
 multiplicité	0.3290
 méfiez	0.3290
 naine	0.3290
-niqué	0.3290
 non-violences	0.3290
 notée	0.3290
 négligeables	0.3290
@@ -22151,7 +22075,6 @@ psychothérapie	0.3290
 pédagogue	0.3290
 pénitencier	0.3290
 pétards	0.3290
-pétasse	0.3290
 quatre-feuilles	0.3290
 raccroche	0.3290
 raciales	0.3290
@@ -22310,7 +22233,6 @@ effondrée	0.3270	ld
 emblée	0.3270	ld
 empruntés	0.3270	ld
 enclins	0.3270	ld
-encule	0.3270	ljnsmtq
 endommager	0.3270	ldnsmt
 endémique	0.3270	ld
 ententes	0.3270	ld
@@ -23294,7 +23216,6 @@ structurels	0.3230
 superficielles	0.3230
 surchauffe	0.3230
 sut	0.3230
-tapette	0.3230
 terminait	0.3230
 théologiques	0.3230
 totalisant	0.3230
@@ -23394,7 +23315,6 @@ consumer	0.3210
 coquette	0.3210
 correspondantes	0.3210
 coréennes	0.3210
-couillon	0.3210
 coulées	0.3210
 crimée	0.3210
 croira	0.3210
@@ -23757,7 +23677,6 @@ nacelle	0.3200
 naguère	0.3200
 nec	0.3200
 ney	0.3200
-nichons	0.3200
 nivellement	0.3200
 nounours	0.3200
 nouvelliste	0.3200
@@ -23770,7 +23689,7 @@ octroyé	0.3200
 officieux	0.3200	ld
 officine	0.3200	ld
 offraient	0.3200	lnsmtq
-oit	0.3200	lnsmtq
+oit	0.3200
 pakistanaise	0.3200
 papyrus	0.3200
 passe-montagnes	0.3200
@@ -24086,7 +24005,6 @@ présenteront	0.3180
 prétextant	0.3180
 publiera	0.3180
 puisqu'elles	0.3180
-pédé	0.3180
 pétersbourg	0.3180
 quantum	0.3180
 raccord	0.3180
@@ -24822,7 +24740,6 @@ cartier	0.3140
 casse-pierres	0.3140
 castro	0.3140
 charrue	0.3140
-chattes	0.3140
 cinémathèque	0.3140
 cliques	0.3140
 cobayes	0.3140
@@ -25424,7 +25341,6 @@ bouclés	0.3110
 bouder	0.3110
 bougeait	0.3110
 boutade	0.3110
-branleur	0.3110
 brisant	0.3110
 bronzé	0.3110
 bure	0.3110
@@ -25507,7 +25423,6 @@ exorbitant	0.3110	ld
 finiras	0.3110
 fmi	0.3110
 fouillant	0.3110
-foutues	0.3110
 franchie	0.3110
 fréquentait	0.3110
 frêne	0.3110
@@ -26080,7 +25995,6 @@ voulais-tu	0.3090
 vénitiens	0.3090
 écartées	0.3090	ld
 éclaireurs	0.3090	ld
-éjaculation	0.3090	ld
 énervés	0.3090	ld
 épanouie	0.3090	ld
 évangélistes	0.3090	ld
@@ -26597,7 +26511,6 @@ marmotte	0.3060
 marois	0.3060
 matrimonial	0.3060
 membranes	0.3060
-merdeux	0.3060
 monarques	0.3060
 morsures	0.3060
 munies	0.3060
@@ -28122,7 +28035,6 @@ biochimie	0.2980
 boni	0.2980
 bottines	0.2980
 boulangeries	0.2980
-branleurs	0.2980
 brasier	0.2980
 brûlait	0.2980
 buffle	0.2980
@@ -28346,7 +28258,6 @@ rééquilibrer	0.2980
 saharienne	0.2980
 saletés	0.2980
 salines	0.2980
-salopard	0.2980
 salubrité	0.2980
 saumons	0.2980
 semoule	0.2980
@@ -28841,7 +28752,6 @@ colette	0.2950
 combines	0.2950
 compile	0.2950
 conjugue	0.2950
-connes	0.2950
 contre-passera	0.2950
 conté	0.2950
 coproduction	0.2950
@@ -29029,7 +28939,6 @@ réconforte	0.2950
 répressif	0.2950
 saladier	0.2950
 salariat	0.2950
-salopards	0.2950
 sanguinaires	0.2950
 sarcasmes	0.2950
 saskatchewan	0.2950
@@ -29230,7 +29139,6 @@ lâchement	0.2940
 malchanceux	0.2940
 manchettes	0.2940
 masculinité	0.2940
-masturbe	0.2940
 matériellement	0.2940
 mendicité	0.2940
 menotté	0.2940
@@ -29626,7 +29534,6 @@ préconisent	0.2920
 prélevée	0.2920
 préviennent	0.2920
 pédiatrique	0.2920
-pédés	0.2920
 péruvien	0.2920
 pétrin	0.2920
 radicalisé	0.2920
@@ -29806,7 +29713,6 @@ chapelain	0.2910
 chasse-roues	0.2910
 chassée	0.2910
 chevrons	0.2910
-chiotte	0.2910
 chocolaterie	0.2910
 chorégraphies	0.2910
 chronomètre	0.2910
@@ -31019,7 +30925,6 @@ nadal	0.2860
 naviguant	0.2860
 netteté	0.2860
 nicholas	0.2860
-niques	0.2860
 non-satisfaction	0.2860
 oc	0.2860
 oo	0.2860
@@ -31280,8 +31185,6 @@ fossoyeur	0.2850
 fougère	0.2850
 fouillée	0.2850
 fournée	0.2850
-foutaise	0.2850
-foutaises	0.2850
 fran	0.2850
 franchis	0.2850
 francisation	0.2850
@@ -34469,7 +34372,6 @@ carlin	0.2710
 causse	0.2710
 chaman	0.2710
 chauffent	0.2710
-chiasse	0.2710
 choppe	0.2710
 chorizo	0.2710
 clouer	0.2710
@@ -34833,7 +34735,6 @@ chantons	0.2700
 chassez	0.2700
 chevauchent	0.2700
 chevaucher	0.2700
-chiantes	0.2700
 chouchous	0.2700
 cigales	0.2700
 cinglante	0.2700
@@ -35870,7 +35771,6 @@ sillonne	0.2670
 sillonner	0.2670
 simulant	0.2670
 sinueuse	0.2670
-sodomiser	0.2670
 sophismes	0.2670
 soutènement	0.2670
 souverainiste	0.2670
@@ -35972,7 +35872,6 @@ aérosols	0.2650	ld
 benfica	0.2650
 biaisé	0.2650
 biométrique	0.2650
-bordels	0.2650
 bordélique	0.2650
 bouilli	0.2650
 boulimie	0.2650
@@ -37051,7 +36950,6 @@ sélénium	0.2620
 taciturne	0.2620
 tacler	0.2620
 talion	0.2620
-tapettes	0.2620
 tarbes	0.2620
 taupes	0.2620
 tavernes	0.2620
@@ -37151,7 +37049,6 @@ brendan	0.2610
 bro	0.2610
 brumeux	0.2610
 brûlants	0.2610
-bâtarde	0.2610
 cabrera	0.2610
 caillots	0.2610
 calibré	0.2610
@@ -38395,7 +38292,6 @@ courroies	0.2560
 crevasse	0.2560
 cristallines	0.2560
 cuistot	0.2560
-cunnilingus	0.2560
 curatif	0.2560
 dakota	0.2560
 demi-douzaine	0.2560
@@ -38439,8 +38335,6 @@ déçues	0.2560
 echos	0.2560
 effroyables	0.2560	ld
 embonpoint	0.2560	ld
-emmerdent	0.2560	lnsmtq
-emmerdé	0.2560
 emmène-la	0.2560
 emmène-le	0.2560
 emmène-moi	0.2560
@@ -38810,7 +38704,6 @@ corrigent	0.2550
 corrompt	0.2550
 cortisone	0.2550
 couac	0.2550
-couillons	0.2550
 crosses	0.2550
 croustillants	0.2550
 cuirasse	0.2550
@@ -39277,7 +39170,6 @@ gagneraient	0.2530
 gagnerais	0.2530
 gargantua	0.2530
 germanophone	0.2530
-gicler	0.2530
 gourous	0.2530
 graisser	0.2530
 greffon	0.2530
@@ -39978,7 +39870,6 @@ bicolore	0.2500
 boers	0.2500
 boniface	0.2500
 bordés	0.2500
-bougnoules	0.2500
 boulonnais	0.2500
 brady	0.2500
 branles	0.2500
@@ -39999,7 +39890,6 @@ cedh	0.2500
 chansonnier	0.2500
 chaumont	0.2500
 chavez	0.2500
-chient	0.2500
 cincinnati	0.2500
 citadines	0.2500
 claires-voies	0.2500
@@ -40702,7 +40592,6 @@ vétustes	0.2480
 wikileaks	0.2480
 yogourt	0.2480
 yon	0.2480
-zob	0.2480
 Éthiopie	0.2480
 écossaises	0.2480	ld
 éliminations	0.2480	ld
@@ -40934,7 +40823,6 @@ matérialité	0.2470
 maud	0.2470
 mein	0.2470
 merchandising	0.2470
-merder	0.2470
 mesquine	0.2470
 migrent	0.2470
 minaret	0.2470
@@ -40987,7 +40875,6 @@ photon	0.2470
 pia	0.2470
 pincé	0.2470
 pirouettes	0.2470
-pisses	0.2470
 planta	0.2470
 pleurniche	0.2470
 plongeante	0.2470
@@ -41719,7 +41606,6 @@ détériorée	0.2440
 dévalorisation	0.2440
 electricité	0.2440
 embrasé	0.2440	ld
-emmerdeurs	0.2440	ld
 empoisonnent	0.2440	lnsmtq
 empoisonnées	0.2440
 encastré	0.2440	ld
@@ -41763,7 +41649,6 @@ frôlant	0.2440
 fumaient	0.2440
 funestes	0.2440
 gabegie	0.2440
-garces	0.2440
 garde-robes	0.2440
 gascogne	0.2440
 gmail	0.2440
@@ -41993,7 +41878,6 @@ xiaomi	0.2440
 écouterai	0.2440	ljnsmtq
 écrasa	0.2440	lnsmtq
 égalant	0.2440	lnsmt
-éjaculer	0.2440	ldnsmt
 éperons	0.2440	ld
 étreint	0.2440	lnsmtq
 évangéliser	0.2440	ldnsmt
@@ -42161,7 +42045,6 @@ faussaires	0.2420
 faye	0.2420
 fayette	0.2420
 façonnent	0.2420
-fellations	0.2420
 feng	0.2420
 fermons	0.2420
 ficus	0.2420
@@ -42289,7 +42172,6 @@ philologue	0.2420
 philosophale	0.2420
 pickpocket	0.2420
 pique-nique	0.2420
-pissent	0.2420
 plagié	0.2420
 plaisanciers	0.2420
 pointillés	0.2420
@@ -42312,7 +42194,6 @@ présélection	0.2420
 prêché	0.2420
 publiciste	0.2420
 pâquerettes	0.2420
-pétasses	0.2420
 pétiole	0.2420
 quadragénaire	0.2420
 queue-de-rat	0.2420
@@ -42996,7 +42877,6 @@ eme	0.2390
 emery	0.2390
 eminem	0.2390
 emmagasiner	0.2390	ldnsmt
-emmerdeur	0.2390	ld
 empressés	0.2390	ld
 encline	0.2390	ld
 encouru	0.2390
@@ -44973,7 +44853,6 @@ traînes	0.2330
 trent	0.2330
 trimer	0.2330
 trombes	0.2330
-trouduc	0.2330
 trouvai	0.2330
 trusts	0.2330
 tuerai	0.2330
@@ -45080,7 +44959,6 @@ chambrer	0.2320
 chaudronnerie	0.2320
 chaumes	0.2320
 chercheraient	0.2320
-chies	0.2320
 chieuse	0.2320
 chimérique	0.2320
 cit	0.2320
@@ -45942,7 +45820,6 @@ comploté	0.2290
 compromettants	0.2290
 conciliante	0.2290
 condamnables	0.2290
-connasses	0.2290
 consolé	0.2290
 contestait	0.2290
 contre-tirant	0.2290
@@ -46894,7 +46771,6 @@ féodales	0.2260
 galoper	0.2260
 garibaldi	0.2260
 georg	0.2260
-gicle	0.2260
 givré	0.2260
 glissantes	0.2260
 guano	0.2260
@@ -47415,7 +47291,6 @@ mégalomane	0.2240
 méprisée	0.2240
 nargue	0.2240
 neuronal	0.2240
-nibards	0.2240
 nicholson	0.2240
 névrosé	0.2240
 obturation	0.2240	ld
@@ -47725,7 +47600,6 @@ désintéresser	0.2230
 dévot	0.2230
 eastwood	0.2230
 emilio	0.2230
-emmerdant	0.2230	ldnsmt
 encastrer	0.2230	ldnsmt
 encercle	0.2230	ljnsmtq
 encrage	0.2230	ld
@@ -48115,7 +47989,6 @@ blogueuse	0.2210
 bloqueurs	0.2210
 bondées	0.2210
 bouddhas	0.2210
-bougnoule	0.2210
 boulé	0.2210
 bourrique	0.2210
 boxon	0.2210
@@ -49051,7 +48924,6 @@ axelle	0.2180
 balançoires	0.2180
 baliser	0.2180
 bambino	0.2180
-bamboula	0.2180
 bannies	0.2180
 baryum	0.2180
 bassa	0.2180
@@ -50160,7 +50032,6 @@ mégalopole	0.2150
 nabi	0.2150
 nicher	0.2150
 nickelés	0.2150
-niquent	0.2150
 noies	0.2150
 non-croyants	0.2150
 nourrices	0.2150
@@ -50700,7 +50571,6 @@ sabrer	0.2140
 sacem	0.2140
 sacramento	0.2140
 saisissants	0.2140
-salop	0.2140
 sauf-conduits	0.2140
 secondo	0.2140
 senna	0.2140
@@ -51019,7 +50889,6 @@ gemma	0.2120
 germanie	0.2120
 gesticulations	0.2120
 glanés	0.2120
-gouine	0.2120
 grimaldi	0.2120
 grimaçant	0.2120
 groseille	0.2120
@@ -51480,7 +51349,6 @@ edmund	0.2110
 embellissements	0.2110	ld
 embryologie	0.2110	ld
 emil	0.2110
-emmerdeuse	0.2110	ld
 empruntes	0.2110	lnsmtq
 encarté	0.2110
 enchaine	0.2110
@@ -51629,7 +51497,6 @@ mézières	0.2110
 neuronaux	0.2110
 niamey	0.2110
 nichols	0.2110
-niquez	0.2110
 noises	0.2110
 normalisés	0.2110
 nouméa	0.2110
@@ -52472,7 +52339,6 @@ fusille	0.2080
 futée	0.2080
 galbe	0.2080
 gaétan	0.2080
-giclée	0.2080
 gims	0.2080
 gouvernait	0.2080
 gratifier	0.2080
@@ -53730,7 +53596,6 @@ balourd	0.2030
 barbiers	0.2030
 barda	0.2030
 barjo	0.2030
-batard	0.2030
 bataves	0.2030
 battirent	0.2030
 bauges	0.2030
@@ -55814,7 +55679,6 @@ eileen	0.1970
 elia	0.1970
 embarrassants	0.1970	ld
 embourgeoisement	0.1970	ld
-emmerdez	0.1970	lnsmtq
 encourageaient	0.1970	lnsmtq
 encéphalopathie	0.1970	ld
 enfantement	0.1970	ld
@@ -57023,7 +56887,6 @@ msi	0.1920
 mérignac	0.1920
 nagez	0.1920
 nettoyages	0.1920
-nichon	0.1920
 nomenclatures	0.1920
 normalise	0.1920
 nouba	0.1920
@@ -58645,7 +58508,6 @@ gille	0.1850
 gna	0.1850
 gond	0.1850
 gonesse	0.1850
-gouines	0.1850
 gouvernera	0.1850
 guérande	0.1850
 gé	0.1850
@@ -60089,7 +59951,6 @@ polisson	0.1790
 polype	0.1790
 popper	0.1790
 poppins	0.1790
-pouffiasse	0.1790
 pourrisse	0.1790
 poussive	0.1790
 prades	0.1790
@@ -60164,7 +60025,6 @@ surpeuplement	0.1790
 tagué	0.1790
 takashi	0.1790
 tessin	0.1790
-teub	0.1790
 thorpe	0.1790
 thuram	0.1790
 tinta	0.1790
@@ -63969,8 +63829,6 @@ effaroucher	0.1620	ldnsmt
 effluents	0.1620
 elmer	0.1620
 emmenons	0.1620	lnsmtq
-emmerdait	0.1620	lnsmtq
-emmerdements	0.1620	ld
 enchantait	0.1620	lnsmtq
 engageraient	0.1620	lnsmtq
 entrante	0.1620	ld
@@ -69849,7 +69707,6 @@ walk-over	0.1410
 weller	0.1410
 willems	0.1410
 xénophon	0.1410
-youpin	0.1410
 yvain	0.1410
 zeppelins	0.1410
 égée	0.1410
@@ -70303,7 +70160,6 @@ baissais	0.1380
 bamberg	0.1380
 bantoue	0.1380
 basculera	0.1380
-batards	0.1380
 beatnik	0.1380
 belliard	0.1380
 bentham	0.1380
@@ -73059,7 +72915,6 @@ efi	0.1290
 elche	0.1290
 elkabbach	0.1290
 eloïse	0.1290
-emmerderait	0.1290	lnsmtq
 emmerich	0.1290
 empaqueter	0.1290	ldnsmt
 emportons	0.1290	lnsmtq
@@ -73449,7 +73304,6 @@ corda	0.1270
 corrado	0.1270
 corées	0.1270
 costale	0.1270
-couillonner	0.1270
 coulures	0.1270
 courtaud	0.1270
 craindraient	0.1270
@@ -73477,7 +73331,6 @@ dupontel	0.1270
 edme	0.1270
 embraer	0.1270
 embrayages	0.1270	ld
-emmerdera	0.1270	lnsmtq
 enders	0.1270
 endogènes	0.1270
 engourdissements	0.1270	ld
@@ -74045,7 +73898,6 @@ mayday	0.1260
 memoriam	0.1260
 menaceraient	0.1260
 mercie	0.1260
-merdeuse	0.1260
 messiaen	0.1260
 mishima	0.1260
 modelant	0.1260
@@ -76513,7 +76365,6 @@ tamanrasset	0.1180
 tamatave	0.1180
 tarentelle	0.1180
 targui	0.1180
-tarlouze	0.1180
 tendront	0.1180
 tergiversation	0.1180
 thiem	0.1180
@@ -76723,7 +76574,6 @@ eben	0.1170
 eibar	0.1170
 elric	0.1170
 emballements	0.1170	ld
-emmerdement	0.1170	ld
 empaquetage	0.1170	ld
 encaissez	0.1170	lnsmtq
 enfermons	0.1170	lnsmtq
@@ -76929,7 +76779,6 @@ polyphénols	0.1170
 pompili	0.1170
 ponk	0.1170
 postulante	0.1170
-pouffiasses	0.1170
 privaient	0.1170
 probiotiques	0.1170
 propageaient	0.1170
@@ -77703,7 +77552,6 @@ ectopique	0.1140	ld
 effondraient	0.1140	lnsmtq
 effraya	0.1140	lnsmtq
 eines	0.1140
-emmerdaient	0.1140	lnsmtq
 emploierons	0.1140	lnsmtq
 emprisonna	0.1140	lnsmtq
 enchantera	0.1140	lnsmtq
@@ -81837,7 +81685,6 @@ disruptive	0.0970
 distendues	0.0970
 dobermans	0.0970
 dynastiques	0.0970
-emmerdais	0.0970	ljnsmtq
 empester	0.0970	ldnsmt
 emplette	0.0970	ld
 encornets	0.0970	ld
@@ -83526,7 +83373,6 @@ douelle	0.0860
 doum	0.0860
 ectopie	0.0860	ld
 embourgeoise	0.0860	lnsmtq
-emmerdeuses	0.0860	ld
 empochez	0.0860	lnsmtq
 encoignure	0.0860	ld
 enfourchant	0.0860	lnsmt
@@ -84019,7 +83865,6 @@ dolomie	0.0830
 dramatisent	0.0830
 dynamiteur	0.0830
 embouche	0.0830	ldnsmtq
-emmerdante	0.0830	ld
 enclore	0.0830	ldnsmt
 endolories	0.0830	ld
 endormaient	0.0830	lnsmtq
@@ -120346,7 +120191,6 @@ couillonnasse	0.0800
 couillonnassent	0.0800
 couillonnasses	0.0800
 couillonnassiez	0.0800
-couillonne	0.0800
 couillonnent	0.0800
 couillonnera	0.0800
 couillonnerai	0.0800
@@ -129934,28 +129778,6 @@ emmeniez	0.0800	lnsmtq
 emmenions	0.0800	lnsmtq
 emmentals	0.0800
 emmenthals	0.0800
-emmerda	0.0800	lnsmtq
-emmerdai	0.0800
-emmerdantes	0.0800	ld
-emmerdants	0.0800	ld
-emmerdas	0.0800
-emmerdasse	0.0800
-emmerdassent	0.0800
-emmerdasses	0.0800
-emmerdassiez	0.0800
-emmerdassions	0.0800
-emmerderai	0.0800	ljnsmtq
-emmerderaient	0.0800	lnsmtq
-emmerderais	0.0800	ljnsmtq
-emmerderas	0.0800
-emmerderez	0.0800	lnsmtq
-emmerderiez	0.0800
-emmerderions	0.0800
-emmerderons	0.0800
-emmerderont	0.0800	lnsmtq
-emmerdiez	0.0800
-emmerdions	0.0800
-emmerdons	0.0800	lnsmtq
 emmiella	0.0800
 emmiellai	0.0800
 emmiellaient	0.0800
@@ -230051,7 +229873,6 @@ yohimbines	0.0800
 yoles	0.0800
 youpine	0.0800
 youpines	0.0800
-youpins	0.0800
 yponomeute	0.0800
 yponomeutes	0.0800
 ysopet	0.0800

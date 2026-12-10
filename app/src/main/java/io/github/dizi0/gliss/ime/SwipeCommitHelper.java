@@ -43,23 +43,37 @@ public final class SwipeCommitHelper {
 
     /**
      * Determines whether a leading space should be inserted before a newly swiped word.
-     * Handles French elisions ("l'", "d'", "c'", "j'", "qu'", "n'", "s'", "m'", "t'") without adding space.
+     * Handles French elisions ("l'", "d'", "c'", "j'", "qu'", "n'", "s'", "m'", "t'") and
+     * opening quotes/special characters without adding space.
      */
     public static boolean needsLeadingSpace(CharSequence beforeCursor, boolean autoSpaceEnabled) {
         if (!autoSpaceEnabled || beforeCursor == null || beforeCursor.length() == 0) {
             return false;
         }
-        char last = beforeCursor.charAt(beforeCursor.length() - 1);
+        int len = beforeCursor.length();
+        char last = beforeCursor.charAt(len - 1);
         if (Character.isWhitespace(last)) {
             return false;
         }
-        if (last == '\'' || last == '’' || last == '-' || last == '(' || last == '['
-                || last == '{' || last == '/' || last == '@' || last == '#') {
+        if (last == '\'' || last == '’' || last == '-' || last == '+' || last == '*' || last == '='
+                || last == '_' || last == '~' || last == '^' || last == '\\' || last == '<'
+                || last == '(' || last == '[' || last == '{' || last == '/' || last == '@' || last == '#'
+                || last == '«' || last == '“' || last == '‹') {
             return false;
+        }
+        if (last == '"') {
+            // Opening quote (at start, after whitespace, or after opening bracket): no space after it.
+            if (len < 2) {
+                return false;
+            }
+            char prev = beforeCursor.charAt(len - 2);
+            return Character.isLetterOrDigit(prev) || prev == '.' || prev == ',' || prev == '!'
+                    || prev == '?' || prev == ';' || prev == ':' || prev == ')';
         }
         return Character.isLetterOrDigit(last)
                 || last == '.' || last == ',' || last == '!' || last == '?'
-                || last == ';' || last == ':' || last == ')' || last == ']' || last == '"';
+                || last == ';' || last == ':' || last == ')' || last == ']'
+                || last == '»' || last == '”' || last == '›';
     }
 
     /**
@@ -67,23 +81,57 @@ public final class SwipeCommitHelper {
      * sentence (empty field, new line, after . ! ?). "j'ai " gives "j'ai", "Bonjour, " gives "bonjour".
      */
     public static String contextWord(CharSequence beforeCursor) {
-        if (beforeCursor == null) {
+        return contextPair(beforeCursor)[1];
+    }
+
+    /**
+     * Returns {@code {prev2, prev1}} before the cursor, lower-cased, for the bigram/trigram context.
+     * At sentence start, returns {@code {"", ""}}. After the first word of a sentence ("Hey "),
+     * returns {@code {"<s>", "hey"}}. After two words ("Hey comment "), returns {@code {"hey", "comment"}}.
+     */
+    public static String[] contextPair(CharSequence beforeCursor) {
+        int[] span1 = readWordBack(beforeCursor, beforeCursor != null ? beforeCursor.length() - 1 : -1);
+        if (span1 == null) {
+            return new String[]{"", ""};
+        }
+        String w1 = beforeCursor.subSequence(span1[0], span1[1]).toString()
+                .replace('’', '\'').toLowerCase(Locale.ROOT);
+        int[] span2 = readWordBack(beforeCursor, span1[0] - 1);
+        if (span2 == null) {
+            return new String[]{"<s>", w1};
+        }
+        String w2 = beforeCursor.subSequence(span2[0], span2[1]).toString()
+                .replace('’', '\'').toLowerCase(Locale.ROOT);
+        return new String[]{w2, w1};
+    }
+
+    /** Encodes {@link #contextPair} for the native engine ("prev2\tprev1", or "" at sentence start). */
+    public static String contextSpec(CharSequence beforeCursor) {
+        String[] pair = contextPair(beforeCursor);
+        if (pair[1].isEmpty()) {
             return "";
         }
-        int i = beforeCursor.length() - 1;
-        while (i >= 0 && (beforeCursor.charAt(i) == ' ' || beforeCursor.charAt(i) == ',')) {
+        return pair[0].isEmpty() ? pair[1] : (pair[0] + "\t" + pair[1]);
+    }
+
+    private static int[] readWordBack(CharSequence s, int fromIndex) {
+        if (s == null || fromIndex < 0) {
+            return null;
+        }
+        int i = fromIndex;
+        while (i >= 0 && (s.charAt(i) == ' ' || s.charAt(i) == ',')) {
             i--;
         }
         if (i < 0) {
-            return "";
+            return null;
         }
-        char c = beforeCursor.charAt(i);
+        char c = s.charAt(i);
         if (c == '.' || c == '!' || c == '?' || c == '\n' || c == '…' || c == '¿' || c == '¡') {
-            return "";
+            return null;
         }
         int end = i + 1;
         while (i >= 0) {
-            char ch = beforeCursor.charAt(i);
+            char ch = s.charAt(i);
             if (Character.isLetter(ch) || ch == '\'' || ch == '’' || ch == '-') {
                 i--;
             } else {
@@ -91,9 +139,9 @@ public final class SwipeCommitHelper {
             }
         }
         if (i + 1 == end) {
-            return "";
+            return null;
         }
-        return beforeCursor.subSequence(i + 1, end).toString().replace('’', '\'').toLowerCase(Locale.ROOT);
+        return new int[]{i + 1, end};
     }
 
     public static String applyCasing(

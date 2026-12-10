@@ -52,12 +52,12 @@ enum : uint8_t {
 constexpr Clitic kClitics[] = {
     {"l", 1, "l'", -0.05f},
     {"d", 1, "d'", -0.05f},
-    {"j", 1, "j'", -0.07f},
-    {"n", 1, "n'", -0.08f},
-    {"s", 1, "s'", -0.08f},
-    {"m", 1, "m'", -0.09f},
-    {"t", 1, "t'", -0.10f},
-    {"qu", 2, "qu'", -0.07f},
+    {"j", 1, "j'", -0.06f},
+    {"n", 1, "n'", -0.06f},
+    {"s", 1, "s'", -0.06f},
+    {"m", 1, "m'", -0.06f},
+    {"t", 1, "t'", -0.06f},
+    {"qu", 2, "qu'", -0.06f},
 };
 constexpr int kCliticCount = static_cast<int>(sizeof(kClitics) / sizeof(kClitics[0]));
 
@@ -407,26 +407,85 @@ void DtwDecoder::finishBigrams() {
     bigrams_.shrink_to_fit();
 }
 
-void DtwDecoder::setUserBonus(const std::string& prev, const std::string& word, float bonus) {
-    if (word.empty()) return;
-    const uint64_t w = hashWord(word);
-    auto& map = prev.empty() ? user_word_ : user_pair_;
-    const uint64_t key = prev.empty() ? w : pairKey(hashWord(prev), w);
-    if (bonus == 0.0f) {
-        map.erase(key);
+namespace {
+
+void splitContext(const std::string& context, std::string& prev2, std::string& prev1) {
+    const size_t tab = context.find('\t');
+    if (tab == std::string::npos) {
+        prev2.clear();
+        prev1 = context;
     } else {
-        map[key] = bonus;
+        prev2 = context.substr(0, tab);
+        prev1 = context.substr(tab + 1);
     }
 }
 
-float DtwDecoder::userBonus(uint64_t word_hash, uint64_t ctx_hash) const {
-    if (user_word_.empty() && user_pair_.empty()) return 0.0f;
+void updateNextList(std::unordered_map<uint64_t, std::vector<DtwDecoder::UserNextEntry>>& index,
+                    uint64_t ctx_key, uint64_t w_hash, const std::string& word, float bonus) {
+    auto it = index.find(ctx_key);
+    if (bonus == 0.0f) {
+        if (it == index.end()) return;
+        auto& vec = it->second;
+        for (size_t i = 0; i < vec.size(); ++i) {
+            if (vec[i].word_hash == w_hash) {
+                vec.erase(vec.begin() + static_cast<std::ptrdiff_t>(i));
+                break;
+            }
+        }
+        if (vec.empty()) index.erase(it);
+        return;
+    }
+    auto& vec = index[ctx_key];
+    for (auto& e : vec) {
+        if (e.word_hash == w_hash) {
+            e.word = word;
+            e.bonus = bonus;
+            return;
+        }
+    }
+    vec.push_back(DtwDecoder::UserNextEntry{w_hash, word, bonus});
+}
+
+}  // namespace
+
+void DtwDecoder::setUserBonus(const std::string& prev, const std::string& word, float bonus) {
+    if (word.empty()) return;
+    const uint64_t w = hashWord(word);
+    if (prev.empty()) {
+        if (bonus == 0.0f) user_word_.erase(w);
+        else user_word_[w] = bonus;
+        return;
+    }
+    std::string prev2, prev1;
+    splitContext(prev, prev2, prev1);
+    if (prev2.empty()) {
+        const uint64_t p1 = hashWord(prev1);
+        const uint64_t key = pairKey(p1, w);
+        if (bonus == 0.0f) user_pair_.erase(key);
+        else user_pair_[key] = bonus;
+        updateNextList(user_next_by_prev_, p1, w, word, bonus);
+    } else {
+        const uint64_t p2 = hashWord(prev2);
+        const uint64_t p1 = hashWord(prev1);
+        const uint64_t tkey = trigramKey(p2, p1, w);
+        if (bonus == 0.0f) user_trigram_.erase(tkey);
+        else user_trigram_[tkey] = bonus;
+        updateNextList(user_next_by_trigram_, pairKey(p2, p1), w, word, bonus);
+    }
+}
+
+float DtwDecoder::userBonus(uint64_t word_hash, uint64_t ctx_hash, uint64_t ctx2_hash) const {
+    if (user_word_.empty() && user_pair_.empty() && user_trigram_.empty()) return 0.0f;
     float b = 0.0f;
     auto it = user_word_.find(word_hash);
     if (it != user_word_.end()) b += it->second;
     if (ctx_hash != 0) {
         auto jt = user_pair_.find(pairKey(ctx_hash, word_hash));
         if (jt != user_pair_.end()) b += jt->second;
+        if (ctx2_hash != 0) {
+            auto kt = user_trigram_.find(trigramKey(ctx2_hash, ctx_hash, word_hash));
+            if (kt != user_trigram_.end()) b += kt->second;
+        }
     }
     return b * tuning.user;
 }
@@ -619,7 +678,7 @@ void DtwDecoder::scoreCandidate(int entry_idx, int clitic_idx, int point_count,
     const uint64_t word_hash = clitic_idx >= 0 ? hashWord(kClitics[clitic_idx].display + entry.word) : entry.hash;
     // Grammar: plain words only (an elided form already says what it is: j'aime is a verb).
     const float gram = clitic_idx < 0 ? grammarScore(gram_, entry) : 0.0f;
-    const float freq = languageWeight(ctx_, word_hash, unigram, gram) + userBonus(word_hash, ctx_hash_)
+    const float freq = languageWeight(ctx_, word_hash, unigram, gram) + userBonus(word_hash, ctx_hash_, ctx2_hash_)
                        + memoryBonus(word_hash);
     const float freq_bonus = freq * tuning.freq;
 #ifdef GLISS_DEBUG
@@ -812,9 +871,12 @@ std::vector<CandidateResult> DtwDecoder::decode(const float* raw_x, const float*
     if (point_count < 2 || lexicon_.empty() || max_results <= 0) {
         return out;
     }
-    ctx_ = contextRange(context);
-    ctx_hash_ = context.empty() ? 0 : hashWord(context);
-    gram_ = grammarContext(context);
+    std::string prev2, prev1;
+    splitContext(context, prev2, prev1);
+    ctx_ = contextRange(prev1);
+    ctx_hash_ = prev1.empty() ? 0 : hashWord(prev1);
+    ctx2_hash_ = prev2.empty() ? 0 : hashWord(prev2);
+    gram_ = grammarContext(prev1);
 
     n_ = std::max(8, std::min(tuning.samples, static_cast<int>(kMaxSamples)));
     resample(raw_x, raw_y, point_count, trace_x_.data(), trace_y_.data(), n_);
@@ -1089,23 +1151,124 @@ void DtwDecoder::importTraceMemory(const std::string& tsv) {
     }
 }
 
-std::vector<CandidateResult> DtwDecoder::predictNext(const std::string& context, int max_results) const {
+std::vector<CandidateResult> DtwDecoder::bestSingleNext(const std::string& prev2,
+                                                        const std::string& prev1,
+                                                        int max_results) const {
     std::vector<CandidateResult> out;
-    const Range r = contextRange(context);
-    if (r.empty() || max_results <= 0) return out;
-    std::vector<const Bigram*> range;
-    range.reserve(r.hi - r.lo);
-    for (size_t i = r.lo; i < r.hi; ++i) range.push_back(&bigrams_[i]);
-    const size_t k = std::min(range.size(), static_cast<size_t>(max_results));
-    std::partial_sort(range.begin(), range.begin() + static_cast<std::ptrdiff_t>(k), range.end(),
-                      [](const Bigram* a, const Bigram* b) { return a->weight > b->weight; });
-    for (size_t i = 0; i < k; ++i) {
-        const Bigram* b = range[i];
-        if (b->entry >= 0) {
-            out.push_back(CandidateResult{lexicon_[static_cast<size_t>(b->entry)].word, b->weight});
-        } else if (b->entry <= -2) {
-            out.push_back(CandidateResult{extra_words_[static_cast<size_t>(-2 - b->entry)], b->weight});
+    if (max_results <= 0) return out;
+    const std::string eff1 = prev1.empty() ? std::string("<s>") : prev1;
+    const uint64_t h1 = hashWord(eff1);
+    const uint64_t h2 = prev2.empty() ? 0 : hashWord(prev2);
+
+    struct ScoredWord {
+        uint64_t hash;
+        std::string word;
+        float score;
+    };
+    std::vector<ScoredWord> merged;
+    auto addScore = [&](uint64_t wh, const std::string& w, float s) {
+        for (auto& m : merged) {
+            if (m.hash == wh) {
+                if (s > m.score) m.score = s;
+                return;
+            }
         }
+        merged.push_back(ScoredWord{wh, w, s});
+    };
+
+    // 1) Corpus bigrams for prev1, boosted by user pair & trigram bonuses.
+    const Range r = contextRange(eff1);
+    if (!r.empty()) {
+        std::vector<const Bigram*> range;
+        range.reserve(r.hi - r.lo);
+        for (size_t i = r.lo; i < r.hi; ++i) range.push_back(&bigrams_[i]);
+        const size_t top_n = std::min(range.size(), static_cast<size_t>(std::max(max_results * 3, 24)));
+        std::partial_sort(range.begin(), range.begin() + static_cast<std::ptrdiff_t>(top_n), range.end(),
+                          [](const Bigram* a, const Bigram* b) { return a->weight > b->weight; });
+        for (size_t i = 0; i < top_n; ++i) {
+            const Bigram* b = range[i];
+            std::string w;
+            if (b->entry >= 0) w = lexicon_[static_cast<size_t>(b->entry)].word;
+            else if (b->entry <= -2) w = extra_words_[static_cast<size_t>(-2 - b->entry)];
+            else continue;
+            float s = b->weight + userBonus(b->word, h1, h2);
+            addScore(b->word, w, s);
+        }
+    }
+
+    // 2) User-learned pairs (including words not in corpus bigrams, e.g. "hey -> comment").
+    auto pit = user_next_by_prev_.find(h1);
+    if (pit != user_next_by_prev_.end()) {
+        for (const auto& e : pit->second) {
+            float s = 0.65f + e.bonus * tuning.user;
+            if (h2 != 0) {
+                auto tit = user_trigram_.find(trigramKey(h2, h1, e.word_hash));
+                if (tit != user_trigram_.end()) s += tit->second * tuning.user * 1.35f;
+            }
+            addScore(e.word_hash, e.word, s);
+        }
+    }
+
+    // 3) User-learned trigrams (prev2, prev1 -> word) get a strong contextual lift.
+    if (h2 != 0) {
+        auto tit = user_next_by_trigram_.find(pairKey(h2, h1));
+        if (tit != user_next_by_trigram_.end()) {
+            for (const auto& e : tit->second) {
+                float s = 0.85f + e.bonus * tuning.user * 1.35f;
+                addScore(e.word_hash, e.word, s);
+            }
+        }
+    }
+
+    if (merged.empty()) return out;
+    const size_t k = std::min(merged.size(), static_cast<size_t>(max_results));
+    std::partial_sort(merged.begin(), merged.begin() + static_cast<std::ptrdiff_t>(k), merged.end(),
+                      [](const ScoredWord& a, const ScoredWord& b) { return a.score > b.score; });
+    out.reserve(k);
+    for (size_t i = 0; i < k; ++i) {
+        out.push_back(CandidateResult{merged[i].word, merged[i].score});
+    }
+    return out;
+}
+
+std::vector<CandidateResult> DtwDecoder::predictNext(const std::string& context, int max_results) const {
+    if (max_results <= 0) return {};
+    std::string prev2, prev1;
+    splitContext(context, prev2, prev1);
+    const std::string eff1 = prev1.empty() ? std::string("<s>") : prev1;
+    std::vector<CandidateResult> singles = bestSingleNext(prev2, eff1, max_results);
+    if (singles.empty()) return singles;
+
+    // Dynamic multi-word phrase anticipation: follow high-confidence transitions (corpus or
+    // user-learned) up to 3 words total, without any hardcoded phrases.
+    std::string phrase;
+    float phrase_score = 0.0f;
+    if (max_results >= 2 && singles[0].score >= 0.72f) {
+        const std::string& w1 = singles[0].word;
+        auto step2 = bestSingleNext(eff1, w1, 2);
+        if (!step2.empty() && step2[0].score >= 0.78f
+                && step2[0].word != w1 && step2[0].word != eff1) {
+            const std::string& w2 = step2[0].word;
+            phrase = w1 + " " + w2;
+            phrase_score = std::min(singles[0].score, step2[0].score);
+            auto step3 = bestSingleNext(w1, w2, 2);
+            if (!step3.empty() && step3[0].score >= 0.78f
+                    && step3[0].word != w2 && step3[0].word != w1) {
+                phrase += " " + step3[0].word;
+            }
+        }
+    }
+
+    if (phrase.empty()) return singles;
+
+    // Place single-word #1 in center (index 0), multi-word phrase at #2 (index 1), and remaining
+    // single words after so the user can pick either the next word or the full phrase.
+    std::vector<CandidateResult> out;
+    out.reserve(static_cast<size_t>(max_results));
+    out.push_back(singles[0]);
+    out.push_back(CandidateResult{phrase, phrase_score});
+    for (size_t i = 1; i < singles.size() && static_cast<int>(out.size()) < max_results; ++i) {
+        out.push_back(singles[i]);
     }
     return out;
 }
@@ -1172,9 +1335,12 @@ std::string DtwDecoder::autoCorrect(const std::string& raw, const std::string& c
     const std::string folded = foldToAsciiTraceKey(raw);
     const int L = static_cast<int>(folded.size());
     if (L < 4 || keyOf(folded[0]) < 0) return std::string();  // jsp, mdr, tkt: left alone
-    const Range ctx = contextRange(context);
-    const uint64_t ctx_hash = context.empty() ? 0 : hashWord(context);
-    const GramCtx gram = grammarContext(context);
+    std::string prev2, prev1;
+    splitContext(context, prev2, prev1);
+    const Range ctx = contextRange(prev1);
+    const uint64_t ctx_hash = prev1.empty() ? 0 : hashWord(prev1);
+    const uint64_t ctx2_hash = prev2.empty() ? 0 : hashWord(prev2);
+    const GramCtx gram = grammarContext(prev1);
     const float budget = L <= 4 ? 1.0f : (L <= 7 ? 1.6f : 2.2f);
     const int max_len_diff = static_cast<int>(budget / 0.8f);
     std::array<bool, kKeys> first_ok{};
@@ -1190,7 +1356,7 @@ std::string DtwDecoder::autoCorrect(const std::string& raw, const std::string& c
         const int k0 = keyOf(tk[0]);
         if (!((k0 >= 0 && first_ok[k0]) || tk[0] == folded[1] || tk[1] == folded[0])) continue;
         const float lw = languageWeight(ctx, entry.hash, entry.freq_weight, grammarScore(gram, entry))
-                         + userBonus(entry.hash, ctx_hash);
+                         + userBonus(entry.hash, ctx_hash, ctx2_hash);
         if (lw - tuning.typo * 0.4f <= second) continue;  // could not reach the top two
         const float cost = typoCost(folded, tk, budget, true);
         if (cost > budget) continue;
@@ -1212,9 +1378,12 @@ std::string DtwDecoder::autoCorrect(const std::string& raw, const std::string& c
 
 std::vector<CandidateResult> DtwDecoder::predictPrefix(const std::string& raw_prefix, int max_results,
                                                        const std::string& context) const {
-    const Range ctx = contextRange(context);
-    const uint64_t ctx_hash = context.empty() ? 0 : hashWord(context);
-    const GramCtx gram = grammarContext(context);
+    std::string prev2, prev1;
+    splitContext(context, prev2, prev1);
+    const Range ctx = contextRange(prev1);
+    const uint64_t ctx_hash = prev1.empty() ? 0 : hashWord(prev1);
+    const uint64_t ctx2_hash = prev2.empty() ? 0 : hashWord(prev2);
+    const GramCtx gram = grammarContext(prev1);
     std::vector<CandidateResult> out;
     std::string folded = foldToAsciiTraceKey(raw_prefix);
     if (folded.empty() || max_results <= 0) {
@@ -1230,7 +1399,7 @@ std::vector<CandidateResult> DtwDecoder::predictPrefix(const std::string& raw_pr
     out.reserve(static_cast<size_t>(max_results) + 1);
     auto consider = [&](const LexiconEntry& entry, float cost) {
         const float w = languageWeight(ctx, entry.hash, entry.freq_weight, grammarScore(gram, entry))
-                        + userBonus(entry.hash, ctx_hash) - tuning.typo * cost;
+                        + userBonus(entry.hash, ctx_hash, ctx2_hash) - tuning.typo * cost;
         if (static_cast<int>(out.size()) == max_results && w <= out.back().score) return;
         for (auto& existing : out) {
             if (existing.word == entry.word) {
@@ -1276,7 +1445,7 @@ std::vector<CandidateResult> DtwDecoder::predictPrefix(const std::string& raw_pr
             if (!((k0 >= 0 && first_ok[k0]) || tk[0] == t1 || tk[1] == folded[0])) continue;
             if (entry.trace_key.compare(0, folded.size(), folded) == 0) continue;  // already exact
             const float best = languageWeight(ctx, entry.hash, entry.freq_weight, grammarScore(gram, entry))
-                               + userBonus(entry.hash, ctx_hash);
+                               + userBonus(entry.hash, ctx_hash, ctx2_hash);
             // Cheapest typo is 0.4: skip the words that could not enter the list anyway.
             if (static_cast<int>(out.size()) == max_results &&
                 best - typo_extra - tuning.typo * 0.4f <= out.back().score) {

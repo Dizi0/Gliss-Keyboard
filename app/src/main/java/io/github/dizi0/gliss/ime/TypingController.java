@@ -245,6 +245,16 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         String before = wordBeforeCursor(ic);
         String after = wordAfterCursor(ic);
         String word = before + after;
+        if (!word.isEmpty()) {
+            String fullBefore = wordBeforeCursor(ic, true);
+            String fullAfter = wordAfterCursor(ic, true);
+            String fullWord = fullBefore + fullAfter;
+            if (!fullWord.equals(word) && recentSwipes.containsKey(fullWord.toLowerCase(Locale.ROOT))) {
+                before = fullBefore;
+                after = fullAfter;
+                word = fullWord;
+            }
+        }
         if (cursorWord.isEmpty() && after.isEmpty() && before.contentEquals(tapPrefix)) {
             return;  // the word we are typing: nothing new
         }
@@ -282,7 +292,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         InputConnection ic = host.inputConnection();
         CharSequence ctx = ic != null ? ic.getTextBeforeCursor(48 + tapPrefix.length(), 0) : null;
         if (ctx != null && ctx.length() >= tapPrefix.length()) {
-            engine.setContext(SwipeCommitHelper.contextWord(ctx.subSequence(0, ctx.length() - tapPrefix.length())));
+            engine.setContext(SwipeCommitHelper.contextSpec(ctx.subSequence(0, ctx.length() - tapPrefix.length())));
         }
         engine.updateTapPrefix(word);
         dispatcher.buildItems(engine, false, (items, p) -> {
@@ -295,20 +305,61 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         return Character.isLetter(c) || Character.getType(c) == Character.NON_SPACING_MARK;
     }
 
+    private static boolean isWordJoiner(char c) {
+        return c == '\'' || c == '’' || c == '-';
+    }
+
     private static String wordBeforeCursor(InputConnection ic) {
+        return wordBeforeCursor(ic, false);
+    }
+
+    private static String wordBeforeCursor(InputConnection ic, boolean allowJoiners) {
         CharSequence t = ic.getTextBeforeCursor(48, 0);
         if (t == null) return "";
-        int i = t.length();
-        while (i > 0 && isWordChar(t.charAt(i - 1))) i--;
+        int i = wordStartIn(t, t.length(), allowJoiners);
         return t.subSequence(i, t.length()).toString();
     }
 
     private static String wordAfterCursor(InputConnection ic) {
+        return wordAfterCursor(ic, false);
+    }
+
+    private static String wordAfterCursor(InputConnection ic, boolean allowJoiners) {
         CharSequence t = ic.getTextAfterCursor(48, 0);
         if (t == null) return "";
-        int i = 0;
-        while (i < t.length() && isWordChar(t.charAt(i))) i++;
+        int i = wordEndIn(t, 0, allowJoiners);
         return t.subSequence(0, i).toString();
+    }
+
+    private static int wordStartIn(CharSequence t, int end, boolean allowJoiners) {
+        int i = end;
+        while (i > 0) {
+            char c = t.charAt(i - 1);
+            if (isWordChar(c)) {
+                i--;
+            } else if (allowJoiners && isWordJoiner(c) && i < end && i >= 2 && isWordChar(t.charAt(i - 2))) {
+                i--;
+            } else {
+                break;
+            }
+        }
+        return i;
+    }
+
+    private static int wordEndIn(CharSequence t, int start, boolean allowJoiners) {
+        int i = start;
+        int len = t.length();
+        while (i < len) {
+            char c = t.charAt(i);
+            if (isWordChar(c)) {
+                i++;
+            } else if (allowJoiners && isWordJoiner(c) && i > start && i + 1 < len && isWordChar(t.charAt(i + 1))) {
+                i++;
+            } else {
+                break;
+            }
+        }
+        return i;
     }
 
     public void startEmojiSearch() {
@@ -432,7 +483,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                     keyboard.getLayoutMode() == QwertyLayoutModel.Mode.SYMBOLS
                             ? QwertyLayoutModel.Mode.SYMBOLS_ALT : QwertyLayoutModel.Mode.SYMBOLS);
             case QwertyLayoutModel.KEYCODE_GLISS -> {
-                if (bar != null) bar.toggleShortcutsBar();
+                selectLastWord(ic);
             }
             case QwertyLayoutModel.KEYCODE_BACKSPACE -> backspace(ic);
             case QwertyLayoutModel.KEYCODE_DELETE_WORD -> deleteWordBefore(ic);
@@ -495,6 +546,70 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                 refreshTapPredictions();
             }
         }
+    }
+
+    /**
+     * Selects the last written word (or the word around the cursor) so the user can delete it
+     * with Backspace or pick another swipe/completion candidate from the bar.
+     */
+    private void selectLastWord(InputConnection ic) {
+        if (passwordMode) return;
+        if (hasSelection(ic)) {
+            CharSequence sel = ic.getSelectedText(0);
+            if (sel != null && sel.length() > 0) {
+                String word = sel.toString().trim();
+                if (!word.isEmpty()) {
+                    cursorWord = word;
+                    showWordSuggestions(word);
+                }
+            }
+            return;
+        }
+        int cursor = selStart;
+        if (cursor < 0) {
+            android.view.inputmethod.ExtractedText et = ic.getExtractedText(
+                    new android.view.inputmethod.ExtractedTextRequest(), 0);
+            if (et != null && et.selectionStart >= 0) {
+                cursor = et.selectionStart;
+            }
+        }
+        if (cursor <= 0) {
+            CharSequence afterOnly = ic.getTextAfterCursor(48, 0);
+            if (cursor < 0 || afterOnly == null || afterOnly.length() == 0) return;
+        }
+        CharSequence before = ic.getTextBeforeCursor(64, 0);
+        CharSequence after = ic.getTextAfterCursor(48, 0);
+        if (before == null) before = "";
+        int endInBefore = before.length();
+        boolean skippedTrailing = false;
+        while (endInBefore > 0 && !isWordChar(before.charAt(endInBefore - 1))) {
+            endInBefore--;
+            skippedTrailing = true;
+        }
+        int afterLen = (!skippedTrailing && after != null) ? wordEndIn(after, 0, true) : 0;
+        if (endInBefore == 0 && afterLen == 0) return;
+        int startInBefore = wordStartIn(before, endInBefore, true);
+        String word = before.subSequence(startInBefore, endInBefore).toString()
+                + (afterLen > 0 ? after.subSequence(0, afterLen).toString() : "");
+        if (word.isEmpty()) return;
+
+        int wordStart = cursor - (before.length() - startInBefore);
+        int wordEnd = cursor - (before.length() - endInBefore) + afterLen;
+        if (wordStart < 0 || wordEnd <= wordStart) return;
+
+        editing++;
+        try {
+            ic.setSelection(wordStart, wordEnd);
+        } finally {
+            editing--;
+        }
+        selStart = wordStart;
+        selEnd = wordEnd;
+        autoSpace = false;
+        tapPrefix.setLength(0);
+        cursorWord = word;
+        forgetSwipe();
+        showWordSuggestions(word);
     }
 
     /** Backspace held: the word before the cursor goes at once, with the spaces after it. */
@@ -766,7 +881,18 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
     }
 
     private void dropAutoSpace(InputConnection ic, char ch) {
-        if (autoSpace && ".,!?;:)…\u060C\u061F\u061B".indexOf(ch) >= 0) {
+        boolean shouldDrop = ".,!?;:)…\u060C\u061F\u061B»”".indexOf(ch) >= 0;
+        if (!shouldDrop && ch == '"' && autoSpace) {
+            CharSequence ctx = ic.getTextBeforeCursor(48, 0);
+            if (ctx != null) {
+                int quotes = 0;
+                for (int i = 0; i < ctx.length(); i++) {
+                    if (ctx.charAt(i) == '"') quotes++;
+                }
+                shouldDrop = (quotes % 2) == 1;
+            }
+        }
+        if (autoSpace && shouldDrop) {
             CharSequence before = ic.getTextBeforeCursor(1, 0);
             if (before != null && before.length() == 1 && before.charAt(0) == ' ') {
                 editing++;
@@ -940,11 +1066,12 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         if (tapPrefix.length() < 2) return;
         String word = tapPrefix.toString();
         CharSequence before = ic.getTextBeforeCursor(48 + word.length(), 0);
-        String prev = "";
+        String[] pair = {"", ""};
         if (before != null && before.length() >= word.length()) {
-            prev = SwipeCommitHelper.contextWord(before.subSequence(0, before.length() - word.length()));
+            pair = SwipeCommitHelper.contextPair(before.subSequence(0, before.length() - word.length()));
         }
-        history.accept(prev, word, UserHistory.TYPED);
+        String prev = pair[1];
+        history.accept(pair[0], prev, word, UserHistory.TYPED);
         resolveErasedLogs(prev, word);  // erased a swipe, then typed the word by hand
     }
 
@@ -1213,10 +1340,11 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
             swipeText = toCommit;
             swipeWord = items.get(0).word;
             recentSwipes.put(formatted.toLowerCase(Locale.ROOT), new ArrayList<>(items));
-            swipePrev = SwipeCommitHelper.contextWord(before);
+            String[] swipePair = SwipeCommitHelper.contextPair(before);
+            swipePrev = swipePair[1];
             startLog(engine, items, swipePrev);
             swipeEnd = cursorBefore >= 0 ? cursorBefore + toCommit.length() : -1;
-            history.accept(swipePrev, swipeWord, UserHistory.KEPT_SWIPE);
+            history.accept(swipePair[0], swipePrev, swipeWord, UserHistory.KEPT_SWIPE);
 
             if (wasShifted && !wasCaps) {
                 keyboard.setShifted(false);
@@ -1303,12 +1431,26 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                     if (swipeEnd >= 0) swipeEnd = swipeEnd - wordLen + cased.length();
                 }
             } else if (tapPrefix.length() > 0 || !cursorWord.isEmpty()) {
-                // The word being typed, or an earlier word the cursor was put on: replace all of it
-                // (the letters before the cursor and those after), whatever was typed since.
-                String beforePart = wordBeforeCursor(ic);
-                String afterPart = wordAfterCursor(ic);
-                String old = beforePart + afterPart;
-                ic.deleteSurroundingText(beforePart.length(), afterPart.length());
+                // The word being typed, or an earlier word the cursor was put on (or selected via Gliss):
+                // replace all of it, whatever was typed since.
+                String old;
+                if (hasSelection(ic)) {
+                    CharSequence sel = ic.getSelectedText(0);
+                    old = sel != null && sel.length() > 0 ? sel.toString() : cursorWord;
+                } else {
+                    boolean joiners = cursorWord.indexOf('\'') >= 0
+                            || cursorWord.indexOf('’') >= 0
+                            || cursorWord.indexOf('-') >= 0;
+                    String beforePart = wordBeforeCursor(ic, joiners);
+                    String afterPart = wordAfterCursor(ic, joiners);
+                    old = beforePart + afterPart;
+                    ic.deleteSurroundingText(beforePart.length(), afterPart.length());
+                }
+                List<SwipeEngine.CandidateItem> alts = !old.isEmpty()
+                        ? recentSwipes.get(old.toLowerCase(Locale.ROOT)) : null;
+                if (alts != null) {
+                    recentSwipes.put(word.toLowerCase(Locale.ROOT), alts);
+                }
                 String cased = !old.isEmpty() && Character.isUpperCase(old.charAt(0))
                         ? Character.toUpperCase(word.charAt(0)) + word.substring(1) : word;
                 CharSequence before = ic.getTextBeforeCursor(48, 0);
@@ -1334,11 +1476,23 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                 autoSpace = added;
                 offerAdd = word.equals(offered);
             } else {
-                // Next-word suggestion.
+                // Next-word (or multi-word phrase) suggestion.
                 CharSequence before = ic.getTextBeforeCursor(48, 0);
                 String cased = SwipeCommitHelper.applyCasing(word, false, keyboard.isCapsLock(), prefs.isAutoCap(), before);
                 boolean lead = SwipeCommitHelper.needsLeadingSpace(before, true);
-                history.accept(SwipeCommitHelper.contextWord(before), word, UserHistory.PICKED);
+                String[] pair = SwipeCommitHelper.contextPair(before);
+                String p2 = pair[0], p1 = pair[1];
+                if (word.indexOf(' ') >= 0) {
+                    for (String part : word.split(" ")) {
+                        if (!part.isEmpty()) {
+                            history.accept(p2, p1, part, UserHistory.PICKED);
+                            p2 = p1.isEmpty() ? "<s>" : p1;
+                            p1 = part.toLowerCase(Locale.ROOT);
+                        }
+                    }
+                } else {
+                    history.accept(p2, p1, word, UserHistory.PICKED);
+                }
                 ic.commitText((lead ? " " : "") + cased + " ", 1);
                 forgetSwipe();
                 showNext = true;
@@ -1371,7 +1525,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         SwipeEngine engine = host.engine();
         InputConnection ic = host.inputConnection();
         if (engine == null || ic == null) return;
-        engine.setContext(SwipeCommitHelper.contextWord(ic.getTextBeforeCursor(48, 0)));
+        engine.setContext(SwipeCommitHelper.contextSpec(ic.getTextBeforeCursor(48, 0)));
     }
 
     /** Suggestions for the next word, shown when nothing is being typed (after a space). */
@@ -1409,7 +1563,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         InputConnection ic = host.inputConnection();
         CharSequence before = ic != null ? ic.getTextBeforeCursor(48 + prefix.length(), 0) : null;
         if (before != null && before.length() >= prefix.length()) {
-            engine.setContext(SwipeCommitHelper.contextWord(before.subSequence(0, before.length() - prefix.length())));
+            engine.setContext(SwipeCommitHelper.contextSpec(before.subSequence(0, before.length() - prefix.length())));
         }
         if (prefix.isEmpty()) {
             if (bar != null) bar.setCandidateItems(null);
