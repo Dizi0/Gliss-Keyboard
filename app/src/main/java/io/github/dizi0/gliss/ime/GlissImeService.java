@@ -117,7 +117,7 @@ public final class GlissImeService extends InputMethodService
             if (typing != null) typing.toggleDictation();
         });
         root.addView(candidatesBar, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, Math.round(42f * density)));
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         keyboardView = new GlissKeyboardView(ui);
         keyboardView.setLayoutMode(prefs.getDefaultLayout());

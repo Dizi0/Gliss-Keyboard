@@ -51,6 +51,16 @@ public final class CandidatesBarView extends LinearLayout {
 
     private static final int MAX_VISIBLE = 3;  // as on Swype: three words, easy to hit
 
+    private final LinearLayout mainRow;
+    private final LinearLayout emojiSearchPanel;
+    private final HorizontalScrollView emojiSearchScroll;
+    private final LinearLayout emojiSearchRow1;
+    private final LinearLayout emojiSearchRow2;
+    private final TextView emojiSearchQueryLabel;
+    private final View emojiSearchMagIcon;
+    private final TextView emojiSearchCloseBtn;
+    private Runnable onEmojiSearchClose;
+
     private final TextView settingsButton;
     private final FrameLayout centerSlot;
     private final TextView livePreviewLabel;
@@ -77,9 +87,67 @@ public final class CandidatesBarView extends LinearLayout {
 
     public CandidatesBarView(Context context) {
         super(context);
-        setOrientation(HORIZONTAL);
-        setGravity(Gravity.CENTER_VERTICAL);
+        setOrientation(VERTICAL);
         setBackgroundColor(barBgColor);
+
+        emojiSearchPanel = new LinearLayout(context);
+        emojiSearchPanel.setOrientation(VERTICAL);
+        emojiSearchPanel.setVisibility(GONE);
+
+        emojiSearchScroll = new HorizontalScrollView(context);
+        emojiSearchScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout rowsWrap = new LinearLayout(context);
+        rowsWrap.setOrientation(VERTICAL);
+        rowsWrap.setPadding(dp(6), dp(4), dp(6), dp(2));
+        emojiSearchRow1 = new LinearLayout(context);
+        emojiSearchRow1.setOrientation(HORIZONTAL);
+        emojiSearchRow2 = new LinearLayout(context);
+        emojiSearchRow2.setOrientation(HORIZONTAL);
+        rowsWrap.addView(emojiSearchRow1, new LayoutParams(LayoutParams.WRAP_CONTENT, dp(38)));
+        rowsWrap.addView(emojiSearchRow2, new LayoutParams(LayoutParams.WRAP_CONTENT, dp(38)));
+        emojiSearchScroll.addView(rowsWrap, new HorizontalScrollView.LayoutParams(
+                LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
+        emojiSearchPanel.addView(emojiSearchScroll, new LayoutParams(
+                LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+
+        LinearLayout searchInputRow = new LinearLayout(context);
+        searchInputRow.setOrientation(HORIZONTAL);
+        searchInputRow.setGravity(Gravity.CENTER_VERTICAL);
+        searchInputRow.setPadding(dp(6), dp(2), dp(8), dp(6));
+
+        emojiSearchCloseBtn = iconButton(context, "←", 18);
+        emojiSearchCloseBtn.setOnClickListener(v -> {
+            if (onEmojiSearchClose != null) onEmojiSearchClose.run();
+        });
+        searchInputRow.addView(emojiSearchCloseBtn, new LayoutParams(dp(38), dp(34)));
+
+        LinearLayout queryPill = new LinearLayout(context);
+        queryPill.setOrientation(HORIZONTAL);
+        queryPill.setGravity(Gravity.CENTER_VERTICAL);
+        queryPill.setPadding(dp(10), dp(4), dp(12), dp(4));
+        GradientDrawable pillBg = new GradientDrawable();
+        pillBg.setColor(pillBgColor);
+        pillBg.setCornerRadius(dp(16));
+        queryPill.setBackground(pillBg);
+
+        emojiSearchMagIcon = new SearchGlyph(context);
+        queryPill.addView(emojiSearchMagIcon, new LayoutParams(dp(18), dp(18)));
+
+        emojiSearchQueryLabel = new TextView(context);
+        emojiSearchQueryLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        emojiSearchQueryLabel.setSingleLine(true);
+        emojiSearchQueryLabel.setEllipsize(TextUtils.TruncateAt.END);
+        emojiSearchQueryLabel.setPadding(dp(8), 0, 0, 0);
+        queryPill.addView(emojiSearchQueryLabel, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
+        searchInputRow.addView(queryPill, new LayoutParams(0, dp(34), 1f));
+        emojiSearchPanel.addView(searchInputRow, new LayoutParams(
+                LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        addView(emojiSearchPanel, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+
+        mainRow = new LinearLayout(context);
+        mainRow.setOrientation(HORIZONTAL);
+        mainRow.setGravity(Gravity.CENTER_VERTICAL);
+        addView(mainRow, new LayoutParams(LayoutParams.MATCH_PARENT, dp(42)));
 
         settingsButton = iconButton(context, "⚙", 18);
         settingsButton.setContentDescription(getContext().getString(R.string.bar_settings));
@@ -88,13 +156,13 @@ public final class CandidatesBarView extends LinearLayout {
                 onSettingsClick.run();
             }
         });
-        addView(settingsButton, new LayoutParams(dp(44), LayoutParams.MATCH_PARENT));
+        mainRow.addView(settingsButton, new LayoutParams(dp(44), LayoutParams.MATCH_PARENT));
         // Settings open with a long press on the Gliss key, as on the original Swype: the bar keeps
         // its room for suggestions. The button only shows if a host still asks for it.
         settingsButton.setVisibility(GONE);
 
         centerSlot = new FrameLayout(context);
-        addView(centerSlot, new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f));
+        mainRow.addView(centerSlot, new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f));
 
         livePreviewLabel = new TextView(context);
         livePreviewLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
@@ -125,14 +193,14 @@ public final class CandidatesBarView extends LinearLayout {
                 onEmojiClick.run();
             }
         });
-        addView(emojiBtn, new LayoutParams(dp(40), LayoutParams.MATCH_PARENT));
+        mainRow.addView(emojiBtn, new LayoutParams(dp(40), LayoutParams.MATCH_PARENT));
         // Emoji: from the 123 key held (with ABC, 123 and symbols), the button only takes room here.
         emojiBtn.setVisibility(GONE);
 
         shortcutsToggleBtn = iconButton(context, "✂", 16);
         shortcutsToggleBtn.setContentDescription(getContext().getString(R.string.bar_quick_edit));
         shortcutsToggleBtn.setOnClickListener(v -> toggleShortcutsBar());
-        addView(shortcutsToggleBtn, new LayoutParams(dp(40), LayoutParams.MATCH_PARENT));
+        mainRow.addView(shortcutsToggleBtn, new LayoutParams(dp(40), LayoutParams.MATCH_PARENT));
         shortcutsToggleBtn.setVisibility(GONE);
 
         micBtn = new MicIcon(context);
@@ -143,7 +211,35 @@ public final class CandidatesBarView extends LinearLayout {
                 onMicClick.run();
             }
         });
-        addView(micBtn, new LayoutParams(dp(42), LayoutParams.MATCH_PARENT));
+        mainRow.addView(micBtn, new LayoutParams(dp(42), LayoutParams.MATCH_PARENT));
+    }
+
+    /** Monochrome magnifying glass pictogram for the inline emoji search bar. */
+    private static final class SearchGlyph extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        SearchGlyph(Context context) {
+            super(context);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+        }
+
+        void setColor(int color) {
+            paint.setColor(color);
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            float d = getResources().getDisplayMetrics().density;
+            float cx = getWidth() * 0.44f;
+            float cy = getHeight() * 0.44f;
+            float r = 4.8f * d;
+            paint.setStrokeWidth(1.6f * d);
+            c.drawCircle(cx, cy, r, paint);
+            float off = r * 0.72f;
+            c.drawLine(cx + off, cy + off, cx + off + 3.6f * d, cy + off + 3.6f * d, paint);
+        }
     }
 
     /** Microphone outline, drawn so it takes the theme colour like the other icons. */
@@ -229,7 +325,53 @@ public final class CandidatesBarView extends LinearLayout {
         emojiBtn.setTextColor(hintColor);
         micBtn.setColor(micActive ? primaryColor : hintColor);
         shortcutsToggleBtn.setTextColor(showingShortcuts ? primaryColor : hintColor);
+        emojiSearchCloseBtn.setTextColor(hintColor);
+        ((SearchGlyph) emojiSearchMagIcon).setColor(hintColor);
+        emojiSearchQueryLabel.setTextColor(textColor);
+        emojiSearchQueryLabel.setHintTextColor(hintColor);
+        if (emojiSearchQueryLabel.getParent() instanceof View) {
+            GradientDrawable pillBg = new GradientDrawable();
+            pillBg.setColor(pillBgColor);
+            pillBg.setCornerRadius(dp(16));
+            ((View) emojiSearchQueryLabel.getParent()).setBackground(pillBg);
+        }
         stylePreviewPill();
+    }
+
+    /** Shows the 2-row horizontally scrollable emoji search panel above the keyboard. */
+    public void showEmojiSearch(String query, List<String> emojis, Runnable onClose) {
+        this.onEmojiSearchClose = onClose;
+        removeCallbacks(hideFlash);
+        mainRow.setVisibility(GONE);
+        emojiSearchPanel.setVisibility(VISIBLE);
+        emojiSearchQueryLabel.setHint(getContext().getString(R.string.emoji_search_hint));
+        emojiSearchQueryLabel.setText(query != null ? query : "");
+        emojiSearchRow1.removeAllViews();
+        emojiSearchRow2.removeAllViews();
+        if (emojis != null) {
+            for (int i = 0; i < emojis.size(); i++) {
+                String e = emojis.get(i);
+                TextView tv = new TextView(getContext());
+                tv.setText(e);
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 23);
+                tv.setGravity(Gravity.CENTER);
+                tv.setOnClickListener(v -> {
+                    if (listener != null) listener.onCandidateSelected(0, e);
+                });
+                LayoutParams lp = new LayoutParams(dp(42), LayoutParams.MATCH_PARENT);
+                if (i % 2 == 0) {
+                    emojiSearchRow1.addView(tv, lp);
+                } else {
+                    emojiSearchRow2.addView(tv, lp);
+                }
+            }
+        }
+        emojiSearchScroll.scrollTo(0, 0);
+    }
+
+    public void hideEmojiSearch() {
+        emojiSearchPanel.setVisibility(GONE);
+        mainRow.setVisibility(VISIBLE);
     }
 
     private void stylePreviewPill() {
@@ -323,6 +465,7 @@ public final class CandidatesBarView extends LinearLayout {
         scrollView.setVisibility(View.VISIBLE);
         container.removeAllViews();
         if (list == null || list.isEmpty()) {
+            showIdleToolbar();
             return;
         }
         int count = Math.min(list.size(), MAX_VISIBLE);
@@ -337,6 +480,140 @@ public final class CandidatesBarView extends LinearLayout {
             addCandidateChip(idx, list.get(idx).word, count);
         }
         scrollView.scrollTo(0, 0);
+    }
+
+    /** Shows clean monochrome module pictograms (Settings, Clipboard, Emoji, Cursor Edit) when idle. */
+    private void showIdleToolbar() {
+        addIdleToolView(new GearGlyph(getContext()), getContext().getString(R.string.bar_settings), () -> {
+            if (onSettingsClick != null) onSettingsClick.run();
+        });
+        addIdleToolView(new ClipboardGlyph(getContext()), getContext().getString(R.string.chip_clipboard), () -> {
+            if (shortcutListener != null) shortcutListener.onShortcutAction(ShortcutAction.CLIPBOARD);
+        });
+        addIdleToolView(new SmileyGlyph(getContext()), getContext().getString(R.string.bar_emoji), () -> {
+            if (onEmojiClick != null) onEmojiClick.run();
+        });
+        addIdleToolView(new EditPadGlyph(getContext()), getContext().getString(R.string.chip_edit), () -> {
+            if (shortcutListener != null) shortcutListener.onShortcutAction(ShortcutAction.EDIT);
+        });
+    }
+
+    private void addIdleToolView(View v, String desc, Runnable action) {
+        v.setContentDescription(desc);
+        v.setOnClickListener(view -> action.run());
+        container.addView(v, new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f));
+    }
+
+    /** Monochrome gear pictogram for Settings. */
+    private final class GearGlyph extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        GearGlyph(Context context) {
+            super(context);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            float d = getResources().getDisplayMetrics().density;
+            float cx = getWidth() * 0.5f;
+            float cy = getHeight() * 0.5f;
+            paint.setColor(hintColor);
+            paint.setStrokeWidth(1.5f * d);
+            c.drawCircle(cx, cy, 3.0f * d, paint);
+            c.drawCircle(cx, cy, 6.2f * d, paint);
+            for (int i = 0; i < 8; i++) {
+                double a = i * Math.PI / 4.0;
+                float cos = (float) Math.cos(a);
+                float sin = (float) Math.sin(a);
+                c.drawLine(cx + cos * 6.4f * d, cy + sin * 6.4f * d,
+                        cx + cos * 8.4f * d, cy + sin * 8.4f * d, paint);
+            }
+        }
+    }
+
+    /** Monochrome smiley pictogram for Emoji panel. */
+    private final class SmileyGlyph extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF r = new RectF();
+
+        SmileyGlyph(Context context) {
+            super(context);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            float d = getResources().getDisplayMetrics().density;
+            float cx = getWidth() * 0.5f;
+            float cy = getHeight() * 0.5f;
+            paint.setColor(hintColor);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(1.5f * d);
+            c.drawCircle(cx, cy, 7.6f * d, paint);
+            r.set(cx - 4.0f * d, cy - 2.0f * d, cx + 4.0f * d, cy + 4.2f * d);
+            c.drawArc(r, 15f, 150f, false, paint);
+            paint.setStyle(Paint.Style.FILL);
+            c.drawCircle(cx - 2.6f * d, cy - 2.2f * d, 1.1f * d, paint);
+            c.drawCircle(cx + 2.6f * d, cy - 2.2f * d, 1.1f * d, paint);
+        }
+    }
+
+    /** Monochrome cursor/text-edit pictogram (I-beam with left/right arrows) for Edit pad. */
+    private final class EditPadGlyph extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        EditPadGlyph(Context context) {
+            super(context);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeJoin(Paint.Join.ROUND);
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            float d = getResources().getDisplayMetrics().density;
+            float cx = getWidth() * 0.5f;
+            float cy = getHeight() * 0.5f;
+            paint.setColor(hintColor);
+            paint.setStrokeWidth(1.6f * d);
+            // Center I-beam
+            c.drawLine(cx, cy - 7.0f * d, cx, cy + 7.0f * d, paint);
+            c.drawLine(cx - 2.5f * d, cy - 7.0f * d, cx + 2.5f * d, cy - 7.0f * d, paint);
+            c.drawLine(cx - 2.5f * d, cy + 7.0f * d, cx + 2.5f * d, cy + 7.0f * d, paint);
+            // Left arrow <
+            c.drawLine(cx - 5.0f * d, cy - 2.8f * d, cx - 8.2f * d, cy, paint);
+            c.drawLine(cx - 8.2f * d, cy, cx - 5.0f * d, cy + 2.8f * d, paint);
+            // Right arrow >
+            c.drawLine(cx + 5.0f * d, cy - 2.8f * d, cx + 8.2f * d, cy, paint);
+            c.drawLine(cx + 8.2f * d, cy, cx + 5.0f * d, cy + 2.8f * d, paint);
+        }
+    }
+
+    /** Monochrome clipboard pictogram for the idle toolbar. */
+    private final class ClipboardGlyph extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF r = new RectF();
+
+        ClipboardGlyph(Context context) {
+            super(context);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            float d = getResources().getDisplayMetrics().density;
+            float cx = getWidth() * 0.5f;
+            float cy = getHeight() * 0.5f;
+            paint.setColor(hintColor);
+            paint.setStrokeWidth(1.5f * d);
+            r.set(cx - 5.5f * d, cy - 6.5f * d, cx + 5.5f * d, cy + 7.5f * d);
+            c.drawRoundRect(r, 1.5f * d, 1.5f * d, paint);
+            r.set(cx - 2.8f * d, cy - 8.2f * d, cx + 2.8f * d, cy - 5.2f * d);
+            c.drawRoundRect(r, 1f * d, 1f * d, paint);
+        }
     }
 
     private void addDivider() {

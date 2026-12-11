@@ -169,14 +169,14 @@
     <string name="chip_cut">Cut</string>
     <string name="chip_paste">Paste</string>
     <string name="chip_undo">↶ Undo</string>
-    <string name="chip_edit">✎ Edit</string>
-    <string name="chip_clipboard">📋 Clips</string>
+    <string name="chip_edit">Edit</string>
+    <string name="chip_clipboard">Clips</string>
     <string name="edit_select">Select</string>
     <string name="clip_title">Clipboard</string>
     <string name="clip_clear">Clear</string>
     <string name="clip_abc">ABC</string>
     <string name="clip_empty">Copied texts will appear here. Pin snippets you reuse often.</string>
-    <string name="emoji_search_hint">🔍 Type or swipe to search emoji…</string>
+    <string name="emoji_search_hint">Type a keyword</string>
     <string name="shortcuts_title">Text shortcuts</string>
     <string name="shortcuts_sub">Type or swipe a short trigger to expand it in the suggestion bar.</string>
     <string name="shortcuts_trigger_hint">Trigger (e.g. @@)</string>

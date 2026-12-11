@@ -43,6 +43,8 @@ public final class ClipboardStore {
 
     private final SharedPreferences prefs;
     private final List<Entry> entries = new ArrayList<>();
+    private String pendingClipText;
+    private String consumedClipText;
 
     public static synchronized ClipboardStore get(Context context) {
         if (instance == null) {
@@ -70,6 +72,11 @@ public final class ClipboardStore {
     public synchronized void recordClip(String rawText) {
         if (rawText == null || rawText.trim().isEmpty()) return;
         String text = rawText.length() > MAX_ITEM_CHARS ? rawText.substring(0, MAX_ITEM_CHARS) : rawText;
+        boolean alreadyTop = !entries.isEmpty() && entries.get(0).text.equals(text);
+        if (!text.equals(consumedClipText)) {
+            pendingClipText = text;
+        }
+        if (alreadyTop) return;
         boolean wasPinned = false;
         for (int i = entries.size() - 1; i >= 0; i--) {
             if (entries.get(i).text.equals(text)) {
@@ -80,6 +87,19 @@ public final class ClipboardStore {
         entries.add(0, new Entry(UUID.randomUUID().toString(), text, wasPinned, System.currentTimeMillis()));
         trimUnpinned();
         save();
+    }
+
+    /** Returns the latest copied text if it hasn't been pasted/dismissed from the bar yet. */
+    public synchronized String getPendingClip() {
+        return pendingClipText;
+    }
+
+    /** Marks {@code text} as pasted/dismissed so its bar chip disappears until a new clip arrives. */
+    public synchronized void consumePendingClip(String text) {
+        consumedClipText = text;
+        if (text != null && text.equals(pendingClipText)) {
+            pendingClipText = null;
+        }
     }
 
     public synchronized void togglePin(String id) {

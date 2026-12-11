@@ -106,7 +106,7 @@ public final class GlissKeyboardView extends View {
                 ? "\u25CC" + v : v;
     }
 
-    private static final String EMOJI_CHOICE = "☺︎";
+    private static final String EMOJI_CHOICE = "😊";
     private static final String SEND_CHOICE = "➤";
     /** Choices of the held 123 / ABC key; see {@link KeyActionListener#onModeRequested(int)}. */
     private static final String[] MODE_CHOICES = {"ABC", "123", "=\\*", EMOJI_CHOICE};

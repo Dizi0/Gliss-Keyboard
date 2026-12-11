@@ -4,7 +4,10 @@ import io.github.dizi0.gliss.R;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
@@ -44,7 +47,7 @@ public final class EmojiPanelView extends LinearLayout {
     private static final String PREFS = "gliss_emoji";
     private static final String KEY_RECENTS = "recents";
     private static final int MAX_RECENTS = 32;
-    private static final String RECENTS_ICON = "🕘";
+    private static final String RECENTS_ICON = "";
 
     private static final class Category {
         final String icon;
@@ -68,9 +71,10 @@ public final class EmojiPanelView extends LinearLayout {
     private final EmojiAdapter adapter = new EmojiAdapter();
     private final TextView categoryLabel;
     private final TextView abcButton;
-    private final TextView searchButton;
+    private final SearchIcon searchButton;
     private final TextView spaceButton;
     private final TextView backspaceButton;
+    private ClockIcon recentsTabIcon;
 
     private Listener listener;
     private KeyboardTheme theme = KeyboardTheme.OBSIDIAN_BLUE;
@@ -98,20 +102,31 @@ public final class EmojiPanelView extends LinearLayout {
         addView(tabs, new LayoutParams(LayoutParams.MATCH_PARENT, dp(40)));
         for (int i = 0; i < categories.size(); i++) {
             final int idx = i;
-            TextView tab = new TextView(context);
-            tab.setText(categories.get(i).icon);
-            tab.setContentDescription(categoryName(categories.get(i).label));
-            tab.setGravity(Gravity.CENTER);
-            tab.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+            View tab;
+            if (i == 0) {
+                recentsTabIcon = new ClockIcon(context);
+                recentsTabIcon.setContentDescription(categoryName(categories.get(i).label));
+                tab = recentsTabIcon;
+            } else {
+                TextView tv = new TextView(context);
+                tv.setText(categories.get(i).icon);
+                tv.setContentDescription(categoryName(categories.get(i).label));
+                tv.setGravity(Gravity.CENTER);
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+                tab = tv;
+            }
             tab.setOnClickListener(v -> selectCategory(idx));
             tabs.addView(tab, new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f));
         }
 
         FrameLayout gridFrame = new FrameLayout(context);
         grid = new GridView(context);
-        grid.setColumnWidth(dp(46));
+        grid.setColumnWidth(dp(35));
         grid.setNumColumns(GridView.AUTO_FIT);
         grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
+        grid.setHorizontalSpacing(dp(1));
+        grid.setVerticalSpacing(dp(1));
+        grid.setPadding(dp(2), dp(2), dp(2), dp(2));
         grid.setVerticalScrollBarEnabled(false);
         grid.setSelector(new GradientDrawable());
         grid.setAdapter(adapter);
@@ -137,7 +152,8 @@ public final class EmojiPanelView extends LinearLayout {
         abcButton.setOnClickListener(v -> {
             if (listener != null) listener.onEmojiClose();
         });
-        searchButton = bottomKey(context, "🔍", 16);
+        searchButton = new SearchIcon(context);
+        searchButton.setContentDescription(getContext().getString(R.string.emoji_search_hint));
         searchButton.setOnClickListener(v -> {
             if (listener != null) listener.onEmojiSearchRequested();
         });
@@ -190,12 +206,18 @@ public final class EmojiPanelView extends LinearLayout {
         setBackgroundColor(t.boardBgColor);
         tabs.setBackgroundColor(t.barBgColor);
         categoryLabel.setTextColor(t.hintTextColor);
-        for (TextView b : new TextView[]{abcButton, searchButton, spaceButton, backspaceButton}) {
-            b.setTextColor(t.keyTextColor);
+        for (View b : new View[]{abcButton, searchButton, spaceButton, backspaceButton}) {
+            if (b instanceof TextView) {
+                ((TextView) b).setTextColor(t.keyTextColor);
+            }
             GradientDrawable bg = new GradientDrawable();
             bg.setColor(b == spaceButton ? t.keyBgColor : t.fnKeyBgColor);
             bg.setCornerRadius(dp(8));
             b.setBackground(bg);
+        }
+        searchButton.setColor(t.keyTextColor);
+        if (recentsTabIcon != null) {
+            recentsTabIcon.setColor(t.keyTextColor);
         }
         refreshTabs();
     }
@@ -341,9 +363,9 @@ public final class EmojiPanelView extends LinearLayout {
             if (tv == null) {
                 tv = new TextView(getContext());
                 tv.setGravity(Gravity.CENTER);
-                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
                 tv.setLayoutParams(new AbsListView.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
+                        ViewGroup.LayoutParams.MATCH_PARENT, dp(40)));
             }
             tv.setText(items.get(position));
             return tv;
@@ -359,5 +381,61 @@ public final class EmojiPanelView extends LinearLayout {
 
     private int dp(int v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    /** Monochrome clock pictogram for the Recent emojis tab. */
+    private static final class ClockIcon extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        ClockIcon(Context context) {
+            super(context);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+        }
+
+        void setColor(int color) {
+            paint.setColor(color);
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            float d = getResources().getDisplayMetrics().density;
+            float cx = getWidth() * 0.5f;
+            float cy = getHeight() * 0.5f;
+            float r = 7.5f * d;
+            paint.setStrokeWidth(1.6f * d);
+            c.drawCircle(cx, cy, r, paint);
+            c.drawLine(cx, cy, cx, cy - 4.5f * d, paint);
+            c.drawLine(cx, cy, cx + 3.5f * d, cy + 1.8f * d, paint);
+        }
+    }
+
+    /** Monochrome magnifying glass pictogram for Emoji Search. */
+    private static final class SearchIcon extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        SearchIcon(Context context) {
+            super(context);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+        }
+
+        void setColor(int color) {
+            paint.setColor(color);
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            float d = getResources().getDisplayMetrics().density;
+            float cx = getWidth() * 0.5f - 1.5f * d;
+            float cy = getHeight() * 0.5f - 1.5f * d;
+            float r = 5.8f * d;
+            paint.setStrokeWidth(1.8f * d);
+            c.drawCircle(cx, cy, r, paint);
+            float off = r * 0.72f;
+            c.drawLine(cx + off, cy + off, cx + off + 4.5f * d, cy + off + 4.5f * d, paint);
+        }
     }
 }

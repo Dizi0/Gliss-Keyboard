@@ -76,6 +76,22 @@ public final class SwipeCommitHelper {
                 || last == '»' || last == '”' || last == '›';
     }
 
+    /** True when the text before the cursor ends with sentence-ending punctuation (ignoring spaces). */
+    public static boolean endsWithSentencePunctuation(CharSequence beforeCursor) {
+        if (beforeCursor == null) {
+            return false;
+        }
+        int i = beforeCursor.length() - 1;
+        while (i >= 0 && (beforeCursor.charAt(i) == ' ' || beforeCursor.charAt(i) == '\t')) {
+            i--;
+        }
+        if (i < 0) {
+            return false;
+        }
+        char c = beforeCursor.charAt(i);
+        return c == '.' || c == '!' || c == '?' || c == '…' || c == '¿' || c == '¡';
+    }
+
     /**
      * The word right before the cursor, lower-cased, for the context model; "" at the start of a
      * sentence (empty field, new line, after . ! ?). "j'ai " gives "j'ai", "Bonjour, " gives "bonjour".

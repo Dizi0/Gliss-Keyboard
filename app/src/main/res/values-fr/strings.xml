@@ -166,14 +166,14 @@
     <string name="chip_cut">Couper</string>
     <string name="chip_paste">Coller</string>
     <string name="chip_undo">↶ Annuler</string>
-    <string name="chip_edit">✎ Édition</string>
-    <string name="chip_clipboard">📋 Clips</string>
+    <string name="chip_edit">Édition</string>
+    <string name="chip_clipboard">Clips</string>
     <string name="edit_select">Sélect.</string>
     <string name="clip_title">Presse-papiers</string>
     <string name="clip_clear">Effacer</string>
     <string name="clip_abc">ABC</string>
     <string name="clip_empty">Vos textes copiés apparaîtront ici. Épinglez ceux que vous réutilisez souvent.</string>
-    <string name="emoji_search_hint">🔍 Tapez ou glissez un mot-clé…</string>
+    <string name="emoji_search_hint">Taper un mot-clé</string>
     <string name="shortcuts_title">Raccourcis texte</string>
     <string name="shortcuts_sub">Tapez ou glissez un mot-clé court pour l\'étendre dans la barre de suggestions.</string>
     <string name="shortcuts_trigger_hint">Raccourci (ex: @@)</string>

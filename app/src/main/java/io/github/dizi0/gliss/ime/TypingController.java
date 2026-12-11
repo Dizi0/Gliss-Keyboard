@@ -10,6 +10,7 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import io.github.dizi0.gliss.engine.SwipeEngine;
 import io.github.dizi0.gliss.input.AsyncCandidatesDispatcher;
+import io.github.dizi0.gliss.prefs.ClipboardStore;
 import io.github.dizi0.gliss.prefs.GestureLog;
 import io.github.dizi0.gliss.prefs.KeyboardPreferences;
 import io.github.dizi0.gliss.prefs.TextShortcutsStore;
@@ -204,6 +205,9 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         return false;
     }
 
+    private String pendingClipLabel;
+    private String pendingClipFullText;
+
     public void onStartInput(int initialSelStart, int initialSelEnd) {
         flushErasedLogs();
         selStart = initialSelStart;
@@ -211,6 +215,16 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         reset();
         refreshContext();
         updateAutoShift();
+        android.content.Context ctx = keyboard.getContext();
+        if (ctx != null && !passwordMode) {
+            ClipboardStore.get(ctx).captureFromSystem(ctx, false);
+            SwipeEngine.CandidateItem clip = buildClipboardCandidate();
+            if (clip != null && bar != null) {
+                List<SwipeEngine.CandidateItem> one = new ArrayList<>(1);
+                one.add(clip);
+                bar.setCandidateItems(one);
+            }
+        }
     }
 
     /** The editor's selection changed (typing, tap elsewhere, "Select all"...). */
@@ -366,9 +380,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         reset();
         emojiSearchMode = true;
         emojiSearchQuery.setLength(0);
-        if (bar != null && keyboard.getContext() != null) {
-            bar.setLivePreviewText(keyboard.getContext().getString(io.github.dizi0.gliss.R.string.emoji_search_hint));
-        }
+        updateEmojiSearchBar();
     }
 
     public void stopEmojiSearch() {
@@ -376,28 +388,49 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         emojiSearchMode = false;
         emojiSearchQuery.setLength(0);
         if (bar != null) {
+            bar.hideEmojiSearch();
             bar.setLivePreviewText(null);
             bar.setCandidateItems(null);
         }
     }
 
+    private static final String[] POPULAR_EMOJIS = {
+            "😂", "❤️", "😍", "🤣", "😊", "🙏", "😭", "😘", "👍", "🔥",
+            "🎉", "😅", "🥺", "✨", "💀", "😁", "👏", "😎", "🤔", "🙄",
+            "🥰", "🥳", "🤩", "😤", "😴", "🫶", "💯", "👀", "🙌", "😉",
+            "😢", "😡", "🤗", "🤭", "🤫", "🫡", "🤝", "👌", "🤞", "🫶"
+    };
+
+    private List<String> defaultEmojiSearchList() {
+        List<String> out = new ArrayList<>(40);
+        java.util.LinkedHashSet<String> seen = new java.util.LinkedHashSet<>();
+        android.content.Context ctx = keyboard.getContext();
+        if (ctx != null) {
+            String recents = ctx.getSharedPreferences("gliss_emoji", android.content.Context.MODE_PRIVATE)
+                    .getString("recents", "");
+            if (!recents.isEmpty()) {
+                for (String e : recents.split(" ")) {
+                    if (!e.isEmpty() && seen.add(e)) {
+                        out.add(e);
+                        if (out.size() >= 40) return out;
+                    }
+                }
+            }
+        }
+        for (String e : POPULAR_EMOJIS) {
+            if (seen.add(e)) {
+                out.add(e);
+                if (out.size() >= 40) break;
+            }
+        }
+        return out;
+    }
+
     private void updateEmojiSearchBar() {
         if (bar == null) return;
         String q = emojiSearchQuery.toString();
-        if (q.isEmpty()) {
-            if (keyboard.getContext() != null) {
-                bar.setLivePreviewText(keyboard.getContext().getString(io.github.dizi0.gliss.R.string.emoji_search_hint));
-            }
-            return;
-        }
-        List<String> hits = EmojiSearch.search(q, 10);
-        if (hits.isEmpty()) {
-            bar.setLivePreviewText("🔍 " + q);
-            return;
-        }
-        List<SwipeEngine.CandidateItem> items = new ArrayList<>(hits.size());
-        for (String e : hits) items.add(new SwipeEngine.CandidateItem(e, 1f));
-        bar.setCandidateItems(items);
+        List<String> hits = q.isEmpty() ? defaultEmojiSearchList() : EmojiSearch.search(q, 40);
+        bar.showEmojiSearch(q, hits, this::stopEmojiSearch);
     }
 
     /** Clears the word in progress (field changed, panel switched...). */
@@ -405,6 +438,9 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         stopDictation();
         emojiSearchMode = false;
         emojiSearchQuery.setLength(0);
+        if (bar != null) {
+            bar.hideEmojiSearch();
+        }
         expandedShortcutActive = false;
         autoSpace = false;
         tapPrefix.setLength(0);
@@ -914,15 +950,43 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
      * Swype and Gboard. False when the text does not end with a word and one space.
      */
     private boolean periodFromDoubleSpace(InputConnection ic) {
-        CharSequence before = ic.getTextBeforeCursor(2, 0);
-        if (before == null || before.length() < 2 || before.charAt(1) != ' ') return false;
-        char c = before.charAt(0);
+        CharSequence ctx = ic.getTextBeforeCursor(80, 0);
+        if (ctx == null || ctx.length() < 2 || ctx.charAt(ctx.length() - 1) != ' ') return false;
+        char c = ctx.charAt(ctx.length() - 2);
         if (!Character.isLetterOrDigit(c) && c != ')' && c != '"' && c != '»') return false;
+        String closing = ". ";
+        int openChev = 0, closeChev = 0, straightQuotes = 0, openCurly = 0, closeCurly = 0;
+        boolean spaceAfterOpenChev = false;
+        for (int i = ctx.length() - 2; i >= 0; i--) {
+            char ch = ctx.charAt(i);
+            if (ch == '\n' || ch == '\r' || ch == '.' || ch == '!' || ch == '?') break;
+            if (ch == '«') {
+                openChev++;
+                if (openChev > closeChev && i + 1 < ctx.length() && ctx.charAt(i + 1) == ' ') {
+                    spaceAfterOpenChev = true;
+                }
+            } else if (ch == '»') {
+                closeChev++;
+            } else if (ch == '"') {
+                straightQuotes++;
+            } else if (ch == '“') {
+                openCurly++;
+            } else if (ch == '”') {
+                closeCurly++;
+            }
+        }
+        if (openChev > closeChev) {
+            closing = spaceAfterOpenChev ? " » " : "» ";
+        } else if ((straightQuotes % 2) == 1) {
+            closing = "\" ";
+        } else if (openCurly > closeCurly) {
+            closing = "” ";
+        }
         editing++;
         try {
             ic.beginBatchEdit();
             ic.deleteSurroundingText(1, 0);
-            ic.commitText(". ", 1);
+            ic.commitText(closing, 1);
             ic.endBatchEdit();
         } finally {
             editing--;
@@ -1364,7 +1428,24 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         }
         if (emojiSearchMode) {
             ic.commitText(word, 1);
-            stopEmojiSearch();
+            return;
+        }
+        if (pendingClipLabel != null && word.equals(pendingClipLabel) && pendingClipFullText != null) {
+            String clipText = pendingClipFullText;
+            android.content.Context ctx = keyboard.getContext();
+            if (ctx != null) {
+                ClipboardStore.get(ctx).consumePendingClip(clipText);
+            }
+            pendingClipLabel = null;
+            pendingClipFullText = null;
+            editing++;
+            try {
+                ic.commitText(clipText, 1);
+            } finally {
+                editing--;
+            }
+            reset();
+            updateAutoShift();
             return;
         }
         if (isSingleEmojiCandidate(word)) {
@@ -1528,22 +1609,74 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         engine.setContext(SwipeCommitHelper.contextSpec(ic.getTextBeforeCursor(48, 0)));
     }
 
+    private SwipeEngine.CandidateItem buildClipboardCandidate() {
+        android.content.Context ctx = keyboard.getContext();
+        if (ctx == null || passwordMode) {
+            pendingClipLabel = null;
+            pendingClipFullText = null;
+            return null;
+        }
+        String clip = ClipboardStore.get(ctx).getPendingClip();
+        if (clip == null || clip.trim().isEmpty()) {
+            pendingClipLabel = null;
+            pendingClipFullText = null;
+            return null;
+        }
+        String flat = clip.replace('\r', ' ').replace('\n', ' ').replace('\t', ' ').trim();
+        if (flat.isEmpty()) {
+            pendingClipLabel = null;
+            pendingClipFullText = null;
+            return null;
+        }
+        final int maxPreview = 16;
+        String preview = flat.length() > maxPreview ? flat.substring(0, maxPreview) + "…" : flat;
+        String label = "Coller \"" + preview + "\"";
+        pendingClipLabel = label;
+        pendingClipFullText = clip;
+        return new SwipeEngine.CandidateItem(label, 0.5f);
+    }
+
     /** Suggestions for the next word, shown when nothing is being typed (after a space). */
     public void showNextWords() {
         if (passwordMode) return;
         SwipeEngine engine = host.engine();
         if (engine == null || bar == null) return;
+        InputConnection curIc = host.inputConnection();
+        CharSequence curBefore = curIc != null ? curIc.getTextBeforeCursor(24, 0) : null;
+        if (SwipeCommitHelper.endsWithSentencePunctuation(curBefore)) {
+            SwipeEngine.CandidateItem clip = buildClipboardCandidate();
+            if (clip != null) {
+                List<SwipeEngine.CandidateItem> one = new ArrayList<>(1);
+                one.add(clip);
+                bar.setCandidateItems(one);
+            } else {
+                bar.setCandidateItems(null);
+            }
+            return;
+        }
         refreshContext();
         dispatcher.buildNextWords(engine, 5, (items, p) -> {
             if (tapPrefix.length() > 0 || swipeText != null) return;
             InputConnection ic = host.inputConnection();
             CharSequence before = ic != null ? ic.getTextBeforeCursor(24, 0) : null;
+            if (SwipeCommitHelper.endsWithSentencePunctuation(before)) {
+                bar.setCandidateItems(null);
+                return;
+            }
             boolean capitalize = SwipeCommitHelper.shouldAutoCapitalize(before, prefs.isAutoCap());
             List<SwipeEngine.CandidateItem> shown = new ArrayList<>();
             for (SwipeEngine.CandidateItem it : items) {
                 String w = capitalize && !it.word.isEmpty()
                         ? Character.toUpperCase(it.word.charAt(0)) + it.word.substring(1) : it.word;
                 shown.add(new SwipeEngine.CandidateItem(w, it.score));
+            }
+            SwipeEngine.CandidateItem clip = buildClipboardCandidate();
+            if (clip != null) {
+                if (shown.size() >= 2) {
+                    shown.add(2, clip);
+                } else {
+                    shown.add(clip);
+                }
             }
             bar.setCandidateItems(shown);
         });

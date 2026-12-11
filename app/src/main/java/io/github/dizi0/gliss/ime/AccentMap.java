@@ -28,9 +28,10 @@ public final class AccentMap {
             case 'r': base = "4"; break;
             case 't': base = "5"; break;
             case 'p': base = "0"; break;
-            case '.': base = ",?!:;…¡¿"; break;
-            case ',': base = "'\"-"; break;
-            case '?': base = "'!¿¡"; break;
+            case '.': base = ",?!:;…¡¿«»"; break;
+            case ',': base = "'\"-«»"; break;
+            case '?': base = "'!¿¡«»"; break;
+            case '"': base = "«»“”"; break;
             // Arabic: hamza seats (the harakat are on the punctuation key, QwertyLayoutModel.HARAKAT).
             case 'ا': base = "أإآٱ"; break;
             case 'ى': base = "ئ"; break;

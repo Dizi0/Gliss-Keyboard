@@ -83,7 +83,7 @@ public final class EditPanelView extends LinearLayout {
             if (listener != null) listener.onEditClose();
         });
         r3.addView(closeBtn, lp(1.2f));
-        r3.addView(actionBtn("📋", CandidatesBarView.ShortcutAction.CLIPBOARD, true), lp(1.2f));
+        r3.addView(actionBtn(context.getString(R.string.chip_clipboard), CandidatesBarView.ShortcutAction.CLIPBOARD, true), lp(1.2f));
         r3.addView(actionBtn(context.getString(R.string.chip_undo), CandidatesBarView.ShortcutAction.UNDO, true), lp(1.6f));
         addView(r3, rowLp());
 

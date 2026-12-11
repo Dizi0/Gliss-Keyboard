@@ -1236,41 +1236,7 @@ std::vector<CandidateResult> DtwDecoder::predictNext(const std::string& context,
     std::string prev2, prev1;
     splitContext(context, prev2, prev1);
     const std::string eff1 = prev1.empty() ? std::string("<s>") : prev1;
-    std::vector<CandidateResult> singles = bestSingleNext(prev2, eff1, max_results);
-    if (singles.empty()) return singles;
-
-    // Dynamic multi-word phrase anticipation: follow high-confidence transitions (corpus or
-    // user-learned) up to 3 words total, without any hardcoded phrases.
-    std::string phrase;
-    float phrase_score = 0.0f;
-    if (max_results >= 2 && singles[0].score >= 0.72f) {
-        const std::string& w1 = singles[0].word;
-        auto step2 = bestSingleNext(eff1, w1, 2);
-        if (!step2.empty() && step2[0].score >= 0.78f
-                && step2[0].word != w1 && step2[0].word != eff1) {
-            const std::string& w2 = step2[0].word;
-            phrase = w1 + " " + w2;
-            phrase_score = std::min(singles[0].score, step2[0].score);
-            auto step3 = bestSingleNext(w1, w2, 2);
-            if (!step3.empty() && step3[0].score >= 0.78f
-                    && step3[0].word != w2 && step3[0].word != w1) {
-                phrase += " " + step3[0].word;
-            }
-        }
-    }
-
-    if (phrase.empty()) return singles;
-
-    // Place single-word #1 in center (index 0), multi-word phrase at #2 (index 1), and remaining
-    // single words after so the user can pick either the next word or the full phrase.
-    std::vector<CandidateResult> out;
-    out.reserve(static_cast<size_t>(max_results));
-    out.push_back(singles[0]);
-    out.push_back(CandidateResult{phrase, phrase_score});
-    for (size_t i = 1; i < singles.size() && static_cast<int>(out.size()) < max_results; ++i) {
-        out.push_back(singles[i]);
-    }
-    return out;
+    return bestSingleNext(prev2, eff1, max_results);
 }
 
 float DtwDecoder::subCost(char typed, char wanted) const {
