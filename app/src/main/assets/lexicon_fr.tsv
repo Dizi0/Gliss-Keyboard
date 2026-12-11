@@ -649,7 +649,7 @@ durant	0.6200
 faisait	0.6200
 lol	0.6200
 objet	0.6200	ld
-oh	0.6200	ld
+oh	0.6200
 partout	0.6200
 plupart	0.6200
 problèmes	0.6200
@@ -730,7 +730,7 @@ compagnie	0.6120
 entrée	0.6120	ld
 mains	0.6120
 moyenne	0.6120
-ok	0.6120	ldq
+ok	0.6120
 pied	0.6120
 presse	0.6120
 prise	0.6120
@@ -1843,7 +1843,7 @@ secours	0.5530
 sommet	0.5530
 sont-ce	0.5530
 systèmes	0.5530
-us	0.5530	ld
+us	0.5530
 électrique	0.5530	ld
 acheté	0.5520
 acteur	0.5520	ld
@@ -2177,7 +2177,7 @@ maintenir	0.5410
 modèles	0.5410
 naturelle	0.5410
 objectifs	0.5410	ld
-of	0.5410	ld
+of	0.5410
 papa	0.5410
 passion	0.5410
 pourront	0.5410
@@ -3696,7 +3696,7 @@ volant	0.5020
 ère	0.5020	ld
 éditeur	0.5020	ld
 accessible	0.5000	ld
-al	0.5000	ld
+al	0.5000
 ambassadeur	0.5000	ld
 autorisé	0.5000	ld
 caché	0.5000
@@ -4032,7 +4032,7 @@ napoléon	0.4940
 noires	0.4940
 observation	0.4940	ld
 ondes	0.4940	ld
-opinions	0.4940	ldnsmtq
+opinions	0.4940	d
 pacifique	0.4940
 parent	0.4940
 patience	0.4940
@@ -6421,7 +6421,7 @@ timide	0.4560
 touchant	0.4560
 traitant	0.4560
 tribu	0.4560
-up	0.4560	ld
+up	0.4560
 urbanisme	0.4560	ld
 va-vite	0.4560
 valentin	0.4560
@@ -7508,7 +7508,7 @@ individuels	0.4410	ld
 intelligents	0.4410	ld
 interdits	0.4410	ld
 inévitable	0.4410	ld
-is	0.4410	ld
+is	0.4410
 israélien	0.4410	ld
 itinéraire	0.4410	ld
 jugée	0.4410
@@ -8453,7 +8453,7 @@ naît	0.4300
 news	0.4300
 occupant	0.4300	ldnsmt
 oeuf	0.4300	ld
-op	0.4300	ld
+op	0.4300
 opère	0.4300	ljnsmtq
 parade	0.4300
 payée	0.4300
@@ -10230,7 +10230,7 @@ drones	0.4120
 débutant	0.4120
 déroulée	0.4120
 détester	0.4120
-ed	0.4120	ld
+ed	0.4120
 endormi	0.4120	ld
 entendez	0.4120	lnsmtq
 entre-manger	0.4120
@@ -11820,7 +11820,7 @@ zoom	0.3980
 éventail	0.3980	ld
 évoquent	0.3980	lnsmtq
 Toronto	0.3970
-aa	0.3970	ld
+aa	0.3970
 acquisitions	0.3970	ld
 actrices	0.3970	ld
 affectation	0.3970	ld
@@ -12341,7 +12341,7 @@ votants	0.3940
 Arabie	0.3920	ld
 Ukraine	0.3920	ld
 abat	0.3920	ldnsmtq
-ac	0.3920	ld
+ac	0.3920
 adjoints	0.3920	ld
 ajuster	0.3920	ldnsmt
 aligner	0.3920	ldnsmt
@@ -12365,7 +12365,7 @@ arrêtons	0.3920	lnsmtq
 assassiner	0.3920	ldnsmt
 astronomie	0.3920	ld
 attirant	0.3920	ldnsmt
-av	0.3920	ld
+av	0.3920
 barbare	0.3920
 baromètre	0.3920
 barreaux	0.3920
@@ -15535,7 +15535,7 @@ vulgarisation	0.3700
 wifi	0.3700
 ève	0.3700	ld
 ébullition	0.3700	ld
-éd	0.3700	ld
+éd	0.3700
 éducative	0.3700	ld
 élaborée	0.3700	ld
 éolienne	0.3700	ld
@@ -16940,7 +16940,7 @@ grasses	0.3590
 heurter	0.3590	ldnsmt
 holocauste	0.3590	ld
 hégémonie	0.3590	ld
-ie	0.3590	ld
+ie	0.3590
 imaginons	0.3590	lnsmtq
 imminent	0.3590	ld
 implicitement	0.3590	ldq
@@ -16974,7 +16974,7 @@ nulles	0.3590
 obéit	0.3590	lnsmtq
 offense	0.3590	ldjnsmtq
 olives	0.3590	ld
-om	0.3590	ld
+om	0.3590
 omelette	0.3590	ld
 orteils	0.3590	ld
 paniquer	0.3590
@@ -17140,7 +17140,7 @@ empoisonné	0.3580
 encadrée	0.3580
 entrailles	0.3580	ld
 entretenue	0.3580	ld
-er	0.3580	ld
+er	0.3580
 excentrique	0.3580	ld
 excluant	0.3580	lnsmt
 expérimentations	0.3580	ld
@@ -17797,7 +17797,7 @@ détecte	0.3530
 détenues	0.3530
 détruisant	0.3530
 effervescence	0.3530	ld
-ei	0.3530	ld
+ei	0.3530
 essences	0.3530	ld
 evidemment	0.3530	ld
 excursions	0.3530	ld
@@ -18428,7 +18428,7 @@ tropicales	0.3500
 turbines	0.3500
 ultimatum	0.3500	ld
 underground	0.3500	ld
-ut	0.3500	ld
+ut	0.3500
 vacant	0.3500
 vendredis	0.3500
 violoncelle	0.3500
@@ -18704,7 +18704,7 @@ annulés	0.3470	ld
 apparues	0.3470
 appoint	0.3470	ld
 aquitaine	0.3470	ld
-ar	0.3470	ld
+ar	0.3470
 architecturale	0.3470	ld
 artificielles	0.3470	ld
 assistés	0.3470	ld
@@ -20078,7 +20078,7 @@ inspecter	0.3390	ldnsmt
 interrogée	0.3390
 introduisant	0.3390	lnsmt
 ios	0.3390	ld
-ip	0.3390	ld
+ip	0.3390
 jacuzzi	0.3390
 javel	0.3390
 joyau	0.3390
@@ -21871,7 +21871,7 @@ vulgarité	0.3300
 éternels	0.3300	ld
 évangiles	0.3300	ld
 Tunis	0.3290
-ab	0.3290	ld
+ab	0.3290
 abstinence	0.3290	ld
 abîmer	0.3290	ldnsmt
 accompagnera	0.3290	lnsmtq
@@ -230359,3 +230359,6 @@ zythums	0.0800
 écartez-vous	0.0800
 éloignez-vous	0.0800
 épargnez-moi	0.0800
+online	0.4200
+gpu	0.3500
+cpu	0.3500
