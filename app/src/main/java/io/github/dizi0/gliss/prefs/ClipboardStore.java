@@ -41,6 +41,7 @@ public final class ClipboardStore {
 
     private static ClipboardStore instance;
 
+    private final Context appContext;
     private final SharedPreferences prefs;
     private final List<Entry> entries = new ArrayList<>();
     private String pendingClipText;
@@ -54,6 +55,7 @@ public final class ClipboardStore {
     }
 
     private ClipboardStore(Context app) {
+        this.appContext = app;
         this.prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         load();
     }
@@ -115,18 +117,55 @@ public final class ClipboardStore {
     public synchronized void remove(String id) {
         for (int i = 0; i < entries.size(); i++) {
             if (entries.get(i).id.equals(id)) {
-                entries.remove(i);
+                String removedText = entries.remove(i).text;
+                if (removedText.equals(pendingClipText)) {
+                    pendingClipText = null;
+                }
+                consumedClipText = removedText;
                 save();
+                wipeSystemClipboardIfMatches(removedText);
                 return;
             }
         }
     }
 
     public synchronized void clearUnpinned() {
+        List<String> removed = new ArrayList<>();
         for (int i = entries.size() - 1; i >= 0; i--) {
-            if (!entries.get(i).pinned) entries.remove(i);
+            if (!entries.get(i).pinned) {
+                removed.add(entries.remove(i).text);
+            }
+        }
+        if (pendingClipText != null && removed.contains(pendingClipText)) {
+            consumedClipText = pendingClipText;
+            pendingClipText = null;
         }
         save();
+        for (String t : removed) {
+            if (wipeSystemClipboardIfMatches(t)) break;
+        }
+    }
+
+    /** Clears Android's primary clip if it still holds {@code text}, preventing re-capture loops. */
+    private boolean wipeSystemClipboardIfMatches(String text) {
+        if (text == null) return false;
+        try {
+            ClipboardManager cm = (ClipboardManager) appContext.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm == null || !cm.hasPrimaryClip()) return false;
+            ClipData clip = cm.getPrimaryClip();
+            if (clip == null || clip.getItemCount() == 0) return false;
+            CharSequence cs = clip.getItemAt(0).coerceToText(appContext);
+            if (cs != null && text.equals(cs.toString())) {
+                if (Build.VERSION.SDK_INT >= 28) {
+                    cm.clearPrimaryClip();
+                } else {
+                    cm.setPrimaryClip(ClipData.newPlainText("", ""));
+                }
+                return true;
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
     }
 
     /** Captures the current primary clip if it is non-sensitive text. */
