@@ -108,6 +108,43 @@ public final class ArabicTashkeel {
         return hit;
     }
 
+    /** Diacritizes every Arabic word in a sentence/phrase sequentially using the preceding word as context. */
+    public String diacritizeSentence(String initialPrev, String text) {
+        if (text == null || text.isEmpty()) return text;
+        if (!loaded) {
+            preload();
+            return text;
+        }
+        StringBuilder out = new StringBuilder(text.length() + 16);
+        String prev = stripHarakat(initialPrev);
+        int i = 0;
+        int n = text.length();
+        while (i < n) {
+            char c = text.charAt(i);
+            if (isArabicLetterOrMark(c)) {
+                int j = i + 1;
+                while (j < n && isArabicLetterOrMark(text.charAt(j))) j++;
+                String tok = text.substring(i, j);
+                String voc = diacritize(prev, tok);
+                out.append(voc);
+                prev = stripHarakat(tok);
+                i = j;
+            } else {
+                out.append(c);
+                if (c == '.' || c == '!' || c == '?' || c == '\u061F' || c == '\n') {
+                    prev = "";
+                }
+                i++;
+            }
+        }
+        return out.toString();
+    }
+
+    private static boolean isArabicLetterOrMark(char c) {
+        return (c >= '\u0621' && c <= '\u064A') || (c >= '\u064B' && c <= '\u065F')
+                || c == '\u0670' || c == '\u0671' || c == '\u06A9' || c == '\u06CC';
+    }
+
     private static boolean hasHarakat(String s) {
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);

@@ -302,7 +302,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                 String w = cap && !it.word.isEmpty() ? Character.toUpperCase(it.word.charAt(0)) + it.word.substring(1) : it.word;
                 shown.add(new SwipeEngine.CandidateItem(w, it.score));
             }
-            bar.setCandidateItems(shown);
+            bar.setCandidateItems(maybeTashkeelItems(null, shown));
             return;
         }
         SwipeEngine engine = host.engine();
@@ -313,8 +313,9 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
             engine.setContext(SwipeCommitHelper.contextSpec(ctx.subSequence(0, ctx.length() - tapPrefix.length())));
         }
         engine.updateTapPrefix(word);
+        CharSequence before = ic != null ? ic.getTextBeforeCursor(48, 0) : null;
         dispatcher.buildItems(engine, false, (items, p) -> {
-            if (bar != null) bar.setCandidateItems(items);
+            if (bar != null) bar.setCandidateItems(maybeTashkeelItems(before, items));
         });
     }
 
@@ -914,6 +915,11 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
             }
             String t = SpokenPunctuation.apply(text.trim(), dictLang, done);
             if (t.isEmpty()) return;
+            if (prefs.isArabicTashkeel() && keyboard.getContext() != null) {
+                CharSequence prevBefore = ic.getTextBeforeCursor(48, 0);
+                t = ArabicTashkeel.get(keyboard.getContext())
+                        .diacritizeSentence(SwipeCommitHelper.contextWord(prevBefore), t);
+            }
             if (dictCap) t = Character.toUpperCase(t.charAt(0)) + t.substring(1);
             if (dictLead && !SpokenPunctuation.startsWithSign(t)) t = " " + t;
             if (done) {
@@ -933,8 +939,12 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         if (ic == null || text == null || text.isEmpty()) {
             return;
         }
-        CharSequence before = ic.getTextBeforeCursor(1, 0);
-        boolean glue = before == null || before.length() == 0 || Character.isWhitespace(before.charAt(0));
+        CharSequence before = ic.getTextBeforeCursor(48, 0);
+        boolean glue = before == null || before.length() == 0 || Character.isWhitespace(before.charAt(before.length() - 1));
+        if (prefs.isArabicTashkeel() && keyboard.getContext() != null) {
+            text = ArabicTashkeel.get(keyboard.getContext())
+                    .diacritizeSentence(SwipeCommitHelper.contextWord(before), text);
+        }
         reset();
         editing++;
         try {
@@ -1739,6 +1749,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                         ? Character.toUpperCase(it.word.charAt(0)) + it.word.substring(1) : it.word;
                 shown.add(new SwipeEngine.CandidateItem(w, it.score));
             }
+            shown = maybeTashkeelItems(before, shown);
             SwipeEngine.CandidateItem clip = buildClipboardCandidate();
             if (clip != null) {
                 if (shown.size() >= 2) {
@@ -1798,7 +1809,10 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
             List<SwipeEngine.CandidateItem> items, String triggerWord) {
         expandedShortcutActive = false;
         if (passwordMode) return items;
-        List<SwipeEngine.CandidateItem> out = items != null ? new ArrayList<>(items) : new ArrayList<>();
+        InputConnection curIc = host.inputConnection();
+        CharSequence beforeCtx = curIc != null ? curIc.getTextBeforeCursor(48, 0) : null;
+        List<SwipeEngine.CandidateItem> out = maybeTashkeelItems(beforeCtx, items);
+        if (out == null) out = new ArrayList<>();
         if (triggerWord != null && !triggerWord.isEmpty() && keyboard.getContext() != null) {
             String exp = TextShortcutsStore.get(keyboard.getContext()).findExpansion(triggerWord);
             if (exp != null) {
@@ -1818,6 +1832,24 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         if (s == null || s.isEmpty() || s.length() > 8) return false;
         int cp = s.codePointAt(0);
         return cp >= 0x2600;
+    }
+
+    private List<SwipeEngine.CandidateItem> maybeTashkeelItems(
+            CharSequence before, List<SwipeEngine.CandidateItem> items) {
+        if (!prefs.isArabicTashkeel() || items == null || items.isEmpty()) return items;
+        android.content.Context ctx = keyboard.getContext();
+        if (ctx == null) return items;
+        ArabicTashkeel engine = ArabicTashkeel.get(ctx);
+        String prev = SwipeCommitHelper.contextWord(before);
+        List<SwipeEngine.CandidateItem> out = new ArrayList<>(items.size());
+        for (SwipeEngine.CandidateItem it : items) {
+            if (it == null || it.word == null || it.word.isEmpty() || isSingleEmojiCandidate(it.word)) {
+                out.add(it);
+            } else {
+                out.add(new SwipeEngine.CandidateItem(engine.diacritize(prev, it.word), it.score));
+            }
+        }
+        return out;
     }
 
     private String maybeTashkeel(CharSequence before, String word) {
