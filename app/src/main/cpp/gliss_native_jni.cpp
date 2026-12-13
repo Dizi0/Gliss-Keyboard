@@ -202,6 +202,13 @@ Java_io_github_dizi0_gliss_engine_NativeDtwBridge_nativeImportTraceMemory(
     decoder->importTraceMemory(s);
 }
 
+JNIEXPORT jint JNICALL
+Java_io_github_dizi0_gliss_engine_NativeDtwBridge_nativeNextCharMask(JNIEnv* env, jclass, jlong handle, jstring prefix) {
+    auto* decoder = reinterpret_cast<DtwDecoder*>(handle);
+    if (!decoder || !prefix) return 0;
+    return static_cast<jint>(decoder->nextValidCharsMask(toStdString(env, prefix)));
+}
+
 JNIEXPORT jboolean JNICALL
 Java_io_github_dizi0_gliss_engine_NativeDtwBridge_nativeHasWord(JNIEnv* env, jclass, jlong handle, jstring word) {
     auto* decoder = reinterpret_cast<DtwDecoder*>(handle);

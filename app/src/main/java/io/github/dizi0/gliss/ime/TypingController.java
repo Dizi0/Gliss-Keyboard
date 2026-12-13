@@ -42,6 +42,7 @@ import java.util.Map;
  */
 public final class TypingController implements GlissKeyboardView.KeyActionListener,
         CandidatesBarView.OnCandidateSelectedListener,
+        CandidatesBarView.OnCandidateLongPressListener,
         CandidatesBarView.OnShortcutActionListener {
 
     /** What differs between the IME and the settings preview. */
@@ -445,6 +446,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         autoSpace = false;
         tapPrefix.setLength(0);
         cursorWord = "";
+        keyboard.setNextValidCharMask(0);
         forgetSwipe();
         SwipeEngine engine = host.engine();
         if (engine != null) {
@@ -518,6 +520,19 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
             case QwertyLayoutModel.KEYCODE_SYMBOLS_PAGE -> keyboard.setLayoutMode(
                     keyboard.getLayoutMode() == QwertyLayoutModel.Mode.SYMBOLS
                             ? QwertyLayoutModel.Mode.SYMBOLS_ALT : QwertyLayoutModel.Mode.SYMBOLS);
+            case QwertyLayoutModel.KEYCODE_HAND_EXPAND -> {
+                prefs.setHandMode(QwertyLayoutModel.HandMode.NORMAL);
+                keyboard.setHandMode(QwertyLayoutModel.HandMode.NORMAL);
+                if (bar != null && keyboard.getContext() != null) {
+                    bar.flashMessage(keyboard.getContext().getString(R.string.hand_mode_normal));
+                }
+            }
+            case QwertyLayoutModel.KEYCODE_HAND_FLIP -> {
+                QwertyLayoutModel.HandMode next = prefs.getHandMode() == QwertyLayoutModel.HandMode.ONE_HAND_LEFT
+                        ? QwertyLayoutModel.HandMode.ONE_HAND_RIGHT : QwertyLayoutModel.HandMode.ONE_HAND_LEFT;
+                prefs.setHandMode(next);
+                keyboard.setHandMode(next);
+            }
             case QwertyLayoutModel.KEYCODE_GLISS -> {
                 selectLastWord(ic);
             }
@@ -539,7 +554,10 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                 updateAutoShift();
             }
             case QwertyLayoutModel.KEYCODE_SPACE -> {
+                pendingAddOnSpace = null;
                 boolean corrected = finishTypedWord(ic);
+                String addOffer = pendingAddOnSpace;
+                pendingAddOnSpace = null;
                 reset();
                 long now = android.os.SystemClock.uptimeMillis();
                 if (!passwordMode && prefs.isDoubleSpacePeriod()
@@ -551,7 +569,14 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                 }
                 if (corrected) autoCorrectedText = autoCorrectedTo + " ";
                 updateAutoShift();
-                showNextWords();
+                if (addOffer != null && bar != null && keyboard.getContext() != null) {
+                    addWord = addOffer;
+                    addLabel = keyboard.getContext().getString(R.string.add_word_chip, addOffer);
+                    bar.setCandidateItems(java.util.Collections.singletonList(
+                            new SwipeEngine.CandidateItem(addLabel, 1f)));
+                } else {
+                    showNextWords();
+                }
             }
             default -> {
                 char ch = (char) keyCode;
@@ -1074,6 +1099,9 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                 tapPrefix.append(cased);
             } else {
                 autoCorrected = false;
+                if (engine != null && isPlainWord(typed) && !engine.isKnownWord(typed)) {
+                    pendingAddOnSpace = typed;
+                }
             }
         }
         keepAsTyped = null;
@@ -1311,6 +1339,27 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                 reset();
                 host.onClipboardRequested();
             }
+            case HAND_MODE -> {
+                QwertyLayoutModel.HandMode cur = prefs.getHandMode();
+                boolean wide = keyboard.getWidth() > keyboard.getHeight() * 1.4f;
+                QwertyLayoutModel.HandMode next = switch (cur) {
+                    case NORMAL -> wide ? QwertyLayoutModel.HandMode.SPLIT : QwertyLayoutModel.HandMode.ONE_HAND_RIGHT;
+                    case SPLIT -> QwertyLayoutModel.HandMode.ONE_HAND_RIGHT;
+                    case ONE_HAND_RIGHT -> QwertyLayoutModel.HandMode.ONE_HAND_LEFT;
+                    case ONE_HAND_LEFT -> QwertyLayoutModel.HandMode.NORMAL;
+                };
+                prefs.setHandMode(next);
+                keyboard.setHandMode(next);
+                if (bar != null && keyboard.getContext() != null) {
+                    int msg = switch (next) {
+                        case SPLIT -> R.string.hand_mode_split;
+                        case ONE_HAND_RIGHT -> R.string.hand_mode_right;
+                        case ONE_HAND_LEFT -> R.string.hand_mode_left;
+                        case NORMAL -> R.string.hand_mode_normal;
+                    };
+                    bar.flashMessage(keyboard.getContext().getString(msg));
+                }
+            }
             case UNDO -> {
                 if (!ic.performContextMenuAction(android.R.id.undo)) {
                     long now = SystemClock.uptimeMillis();
@@ -1465,8 +1514,17 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
             addPickedWord();
             return;
         }
+        if (pendingDeleteLabel != null && word.equals(pendingDeleteLabel) && pendingDeleteWord != null) {
+            String target = pendingDeleteWord;
+            pendingDeleteWord = null;
+            pendingDeleteLabel = null;
+            showDeleteConfirmDialog(target);
+            return;
+        }
         addWord = null;
         addLabel = null;
+        pendingDeleteWord = null;
+        pendingDeleteLabel = null;
         String offered = offerWord;
         offerWord = null;
         boolean offerAdd = false;
@@ -1699,9 +1757,11 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
             engine.setContext(SwipeCommitHelper.contextSpec(before.subSequence(0, before.length() - prefix.length())));
         }
         if (prefix.isEmpty()) {
+            keyboard.setNextValidCharMask(0);
             if (bar != null) bar.setCandidateItems(null);
             return;
         }
+        keyboard.setNextValidCharMask(prefix.length() >= 2 && !emojiSearchMode ? engine.nextCharMask(prefix) : 0);
         dispatcher.buildItems(engine, false, (items, p) -> {
             if (bar == null) return;
             // A word the dictionary doesn't know: offered as typed, first; picking it then offers
@@ -1752,6 +1812,66 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
     private String offerWord;      // unknown word shown as typed in the bar
     private String addWord;        // ...picked: the bar offers to add it (addLabel)
     private String addLabel;
+    private String pendingAddOnSpace;
+    private String pendingDeleteWord;
+    private String pendingDeleteLabel;
+
+    @Override
+    public void onCandidateLongPressed(int index, String word) {
+        if (passwordMode || emojiSearchMode || bar == null || word == null || word.isEmpty()) {
+            return;
+        }
+        if (isSingleEmojiCandidate(word)
+                || word.equals(addLabel)
+                || word.equals(pendingClipLabel)
+                || word.equals(pendingDeleteLabel)) {
+            return;
+        }
+        android.content.Context ctx = keyboard.getContext();
+        if (ctx == null) return;
+        pendingDeleteWord = word;
+        pendingDeleteLabel = ctx.getString(R.string.delete_word_prompt, word);
+        bar.setCandidateItems(java.util.Collections.singletonList(
+                new SwipeEngine.CandidateItem(pendingDeleteLabel, 1f)));
+    }
+
+    private void showDeleteConfirmDialog(String target) {
+        android.content.Context ctx = keyboard.getContext();
+        if (ctx == null || bar == null) return;
+        android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(ctx)
+                .setTitle(R.string.delete_word_confirm_title)
+                .setMessage(ctx.getString(R.string.delete_word_confirm_msg, target))
+                .setPositiveButton(R.string.delete_word_confirm_btn, (d, which) -> deleteWordFromDictionary(target))
+                .setNegativeButton(android.R.string.cancel, (d, which) -> {
+                    if (bar != null) bar.setCandidateItems(null);
+                })
+                .create();
+        android.view.Window win = dlg.getWindow();
+        if (win != null && bar.getWindowToken() != null) {
+            android.view.WindowManager.LayoutParams lp = win.getAttributes();
+            lp.token = bar.getWindowToken();
+            lp.type = android.view.WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG;
+            win.setAttributes(lp);
+        }
+        dlg.show();
+    }
+
+    private void deleteWordFromDictionary(String target) {
+        android.content.Context ctx = keyboard.getContext();
+        if (ctx == null) return;
+        io.github.dizi0.gliss.prefs.UserDictionaryStore store =
+                new io.github.dizi0.gliss.prefs.UserDictionaryStore(ctx);
+        store.removeWord(target);
+        store.blockWord(target);
+        history.reject(target);
+        SwipeEngine engine = host.engine();
+        if (engine != null) {
+            engine.blockWord(target);
+        }
+        if (bar != null) {
+            bar.flashMessage(ctx.getString(R.string.dict_deleted, target));
+        }
+    }
 
     private static boolean isPlainWord(String w) {
         for (int i = 0; i < w.length(); i++) {

@@ -187,6 +187,16 @@
     <string name="word_added">« %1$s » ajouté</string>
     <string name="version">Version %1$s</string>
     <string name="add_word_chip">+ Ajouter « %1$s »</string>
+    <string name="delete_word_prompt">Supprimer « %1$s » du dictionnaire</string>
+    <string name="delete_word_confirm_title">Supprimer le mot</string>
+    <string name="delete_word_confirm_msg">Es-tu sûr de vouloir supprimer « %1$s » du dictionnaire ?</string>
+    <string name="delete_word_confirm_btn">Supprimer</string>
+    <string name="dict_deleted">« %1$s » supprimé</string>
+    <string name="bar_hand_mode">Mode une main / Splitté</string>
+    <string name="hand_mode_normal">Clavier normal</string>
+    <string name="hand_mode_split">Clavier splitté</string>
+    <string name="hand_mode_right">Une main à droite</string>
+    <string name="hand_mode_left">Une main à gauche</string>
     <string name="dict_added">« %1$s » ajouté au dictionnaire</string>
     <string name="dict_already">« %1$s » est déjà dans le dictionnaire</string>
     <string name="theme_custom">Personnalisé</string>

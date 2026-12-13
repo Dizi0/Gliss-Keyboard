@@ -49,6 +49,9 @@ public final class NativeSwipeEngine implements SwipeEngine, UserHistory.Listene
         engine.history = UserHistory.get(context);
         engine.history.addListener(engine);
         engine.history.replayTo(engine);
+        for (String bw : new UserDictionaryStore(context).getBlockedWords()) {
+            engine.onUserBonus("", bw, -100f);
+        }
         engine.traceMemory = new TraceMemoryStore(context);
         synchronized (engine.nativeLock) {
             engine.traceMemory.load(engine.nativeBridge, engine.nativeLock);
@@ -241,6 +244,18 @@ public final class NativeSwipeEngine implements SwipeEngine, UserHistory.Listene
     }
 
     @Override
+    public void blockWord(String word) {
+        if (word == null || word.isEmpty()) return;
+        onUserBonus("", word.toLowerCase(java.util.Locale.ROOT), -100f);
+    }
+
+    @Override
+    public void unblockWord(String word) {
+        if (word == null || word.isEmpty()) return;
+        onUserBonus("", word.toLowerCase(java.util.Locale.ROOT), 0f);
+    }
+
+    @Override
     public void onUserBonus(String prev, String word, float bonus) {
         synchronized (nativeLock) {
             nativeBridge.setUserBonus(prev, word, bonus);
@@ -259,6 +274,13 @@ public final class NativeSwipeEngine implements SwipeEngine, UserHistory.Listene
     public String autoCorrect(String typed, String previousWord) {
         synchronized (nativeLock) {
             return nativeBridge.autoCorrect(typed, previousWord);
+        }
+    }
+
+    @Override
+    public int nextCharMask(String prefix) {
+        synchronized (nativeLock) {
+            return nativeBridge.nextCharMask(prefix);
         }
     }
 

@@ -125,6 +125,7 @@ public final class GlissImeService extends InputMethodService
                 UserHistory.get(this), GestureLog.get(this));
         keyboardView.setKeyActionListener(typing);
         candidatesBar.setOnCandidateSelectedListener(typing);
+        candidatesBar.setOnCandidateLongPressListener(typing);
         candidatesBar.setOnShortcutActionListener(typing);
         attachEngineToKeyboard(swipeEngine);
 

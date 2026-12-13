@@ -190,6 +190,16 @@
     <string name="word_added">“%1$s” added</string>
     <string name="version">Version %1$s</string>
     <string name="add_word_chip">+ Add “%1$s”</string>
+    <string name="delete_word_prompt">Remove “%1$s” from dictionary</string>
+    <string name="delete_word_confirm_title">Remove word</string>
+    <string name="delete_word_confirm_msg">Are you sure you want to remove “%1$s” from the dictionary?</string>
+    <string name="delete_word_confirm_btn">Remove</string>
+    <string name="dict_deleted">Removed “%1$s”</string>
+    <string name="bar_hand_mode">One-handed / Split layout</string>
+    <string name="hand_mode_normal">Full keyboard</string>
+    <string name="hand_mode_split">Split keyboard</string>
+    <string name="hand_mode_right">One-handed right</string>
+    <string name="hand_mode_left">One-handed left</string>
     <string name="dict_added">“%1$s” added to the dictionary</string>
     <string name="dict_already">“%1$s” is already in the dictionary</string>
     <string name="theme_custom">Custom</string>

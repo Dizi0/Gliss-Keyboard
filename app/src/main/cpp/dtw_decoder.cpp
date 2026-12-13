@@ -474,6 +474,91 @@ void DtwDecoder::setUserBonus(const std::string& prev, const std::string& word, 
     }
 }
 
+int DtwDecoder::zoneFor(float x, float y) const {
+    float min_x = 1e9f, max_x = -1e9f, min_y = 1e9f, max_y = -1e9f;
+    for (int k = 0; k < kKeys; ++k) {
+        if (!has_key_[k]) continue;
+        min_x = std::min(min_x, key_x_[k]);
+        max_x = std::max(max_x, key_x_[k]);
+        min_y = std::min(min_y, key_y_[k]);
+        max_y = std::max(max_y, key_y_[k]);
+    }
+    if (max_x <= min_x || max_y <= min_y) return 0;
+    const int col = std::max(0, std::min(2, static_cast<int>(3.0f * (x - min_x) / (max_x - min_x + 1.0f))));
+    const int row = y < (min_y + max_y) * 0.5f ? 0 : 1;
+    return row * 3 + col;
+}
+
+void DtwDecoder::updateZoneBias(float raw_x, float raw_y, int key_idx) {
+    const float max_step = 0.35f * key_width_px_;
+    const float max_bias = 0.22f * key_width_px_;
+    const float dx = std::max(-max_step, std::min(max_step, key_x_[key_idx] - raw_x));
+    const float dy = std::max(-max_step, std::min(max_step, key_y_[key_idx] - raw_y));
+    const int z = zoneFor(key_x_[key_idx], key_y_[key_idx]);
+    const float alpha = 0.08f;
+    bias_x_[z] = std::max(-max_bias, std::min(max_bias, bias_x_[z] * (1.0f - alpha) + dx * alpha));
+    bias_y_[z] = std::max(-max_bias, std::min(max_bias, bias_y_[z] * (1.0f - alpha) + dy * alpha));
+    if (bias_n_[z] < 1000) bias_n_[z]++;
+}
+
+void DtwDecoder::extractPivots() {
+    pivot_count_ = 0;
+    const int step = 3;
+    if (n_ < step * 2 + 3 || key_width_px_ <= 1.0f) return;
+    const float min_seg_sq = (0.35f * key_width_px_) * (0.35f * key_width_px_);
+    int last_i = -step;
+    for (int i = step; i + step < n_; ++i) {
+        const float vx1 = trace_x_[i] - trace_x_[i - step];
+        const float vy1 = trace_y_[i] - trace_y_[i - step];
+        const float vx2 = trace_x_[i + step] - trace_x_[i];
+        const float vy2 = trace_y_[i + step] - trace_y_[i];
+        const float n1 = vx1 * vx1 + vy1 * vy1;
+        const float n2 = vx2 * vx2 + vy2 * vy2;
+        if (n1 < min_seg_sq || n2 < min_seg_sq) continue;
+        const float cos_a = (vx1 * vx2 + vy1 * vy2) / std::sqrt(n1 * n2);
+        if (cos_a < 0.65f && (i - last_i) >= step) {
+            pivot_x_[pivot_count_] = trace_x_[i];
+            pivot_y_[pivot_count_] = trace_y_[i];
+            ++pivot_count_;
+            last_i = i;
+            if (pivot_count_ == kMaxPivots) break;
+        }
+    }
+}
+
+float DtwDecoder::pivotPenalty(int len, float norm_scale) const {
+    if (pivot_count_ == 0 || len < 4) return 0.0f;
+    float pen = 0.0f;
+    int start_c = 1;
+    const float thresh = 0.85f * norm_scale;
+    const float thresh_sq = thresh * thresh;
+    for (int p = 0; p < pivot_count_; ++p) {
+        float best_d2 = 1e9f;
+        int best_c = start_c;
+        for (int c = start_c; c <= len - 2; ++c) {
+            const float dx = pivot_x_[p] - raw_word_x_[c];
+            const float dy = pivot_y_[p] - raw_word_y_[c];
+            const float d2 = dx * dx + dy * dy;
+            if (d2 < best_d2) {
+                best_d2 = d2;
+                best_c = c;
+            }
+        }
+        if (best_d2 > thresh_sq) {
+            const float excess = (std::sqrt(best_d2) - thresh) / norm_scale;
+            pen += 0.18f * excess;
+        } else {
+            start_c = best_c;
+        }
+    }
+    return pen;
+}
+
+bool DtwDecoder::isBlockedWord(uint64_t word_hash) const {
+    auto it = user_word_.find(word_hash);
+    return it != user_word_.end() && it->second <= -50.0f;
+}
+
 float DtwDecoder::userBonus(uint64_t word_hash, uint64_t ctx_hash, uint64_t ctx2_hash) const {
     if (user_word_.empty() && user_pair_.empty() && user_trigram_.empty()) return 0.0f;
     float b = 0.0f;
@@ -676,6 +761,9 @@ void DtwDecoder::scoreCandidate(int entry_idx, int clitic_idx, int point_count,
             ? entry.freq_weight * tuning.elision + kClitics[clitic_idx].weight_delta
             : entry.freq_weight;
     const uint64_t word_hash = clitic_idx >= 0 ? hashWord(kClitics[clitic_idx].display + entry.word) : entry.hash;
+    if (isBlockedWord(word_hash) || (clitic_idx >= 0 && isBlockedWord(entry.hash))) {
+        return;
+    }
     // Grammar: plain words only (an elided form already says what it is: j'aime is a verb).
     const float gram = clitic_idx < 0 ? grammarScore(gram_, entry) : 0.0f;
     const float freq = languageWeight(ctx_, word_hash, unigram, gram) + userBonus(word_hash, ctx_hash_, ctx2_hash_)
@@ -742,15 +830,21 @@ void DtwDecoder::scoreCandidate(int entry_idx, int clitic_idx, int point_count,
     resample(raw_word_x_.data(), raw_word_y_.data(), len, word_x_.data(), word_y_.data(), n_);
 
     // 1) The word as drawn on the keys.
+    const float piv_pen = pivotPenalty(len, norm_scale);
     float final_cost = kInf;
     {
-        const float fixed = start_pen + end_pen + len_pen + temporal_pen - freq_bonus;
+        const float fixed = start_pen + end_pen + len_pen + temporal_pen + piv_pen - freq_bonus;
         const float cutoff = full ? worst - fixed : kInf;
         if (cutoff > 0.0f) {
             const float dtw = computeDtw(norm_scale, cutoff);
-            if (dtw < kInf * 0.5f) final_cost = dtw + fixed;
-            GLISS_DBG("  %-12s keys: dtw=%.3f ends=%.3f+%.3f len=%.3f freq=-%.3f -> %.3f\n", entry.word.c_str(), dtw,
-                      start_pen, end_pen, len_pen, freq_bonus, dtw + fixed);
+            if (dtw < kInf * 0.5f) {
+                // Adaptive Geometry x Language balance: when the trace matches key centres closely
+                // (dtw < 0.30), attenuate unigram dominance so accurate traces aren't overridden.
+                const float geom_clarity = dtw < 0.30f ? (0.82f + 0.18f * (dtw / 0.30f)) : 1.0f;
+                final_cost = dtw + start_pen + end_pen + len_pen + temporal_pen + piv_pen - freq_bonus * geom_clarity;
+            }
+            GLISS_DBG("  %-12s keys: dtw=%.3f ends=%.3f+%.3f len=%.3f piv=%.3f freq=-%.3f -> %.3f\n",
+                      entry.word.c_str(), dtw, start_pen, end_pen, len_pen, piv_pen, freq_bonus, final_cost);
         }
     }
 
@@ -880,6 +974,14 @@ std::vector<CandidateResult> DtwDecoder::decode(const float* raw_x, const float*
 
     n_ = std::max(8, std::min(tuning.samples, static_cast<int>(kMaxSamples)));
     resample(raw_x, raw_y, point_count, trace_x_.data(), trace_y_.data(), n_);
+    for (int i = 0; i < n_; ++i) {
+        const int z = zoneFor(trace_x_[i], trace_y_[i]);
+        if (bias_n_[z] >= 5) {
+            trace_x_[i] += bias_x_[z];
+            trace_y_[i] += bias_y_[z];
+        }
+    }
+    extractPivots();
 
     const float gate = key_width_px_ * 2.6f;
     const float gate_sq = gate * gate;
@@ -1027,11 +1129,33 @@ void DtwDecoder::resolveExample(TraceExample& e) {
     e.entry = findEntry(e.word, &e.clitic);
 }
 
+uint32_t DtwDecoder::nextValidCharsMask(const std::string& raw_prefix) const {
+    const std::string folded = foldToAsciiTraceKey(raw_prefix);
+    if (folded.empty()) return 0u;
+    const int f = keyOf(folded[0]);
+    if (f < 0 || f >= 26) return 0u;
+    uint32_t mask = 0u;
+    const size_t plen = folded.size();
+    for (int idx : first_char_index_[f]) {
+        const auto& entry = lexicon_[idx];
+        if (entry.trace_key.size() <= plen) continue;
+        if (entry.trace_key.compare(0, plen, folded) != 0) continue;
+        if (isBlockedWord(entry.hash)) continue;
+        const int next_k = keyOf(entry.trace_key[plen]);
+        if (next_k >= 0 && next_k < 26) {
+            mask |= (1u << next_k);
+            if (mask == ((1u << 26) - 1u)) break;
+        }
+    }
+    return mask;
+}
+
 bool DtwDecoder::hasWord(const std::string& word) const {
     if (word.empty()) return false;
+    const uint64_t h = hashWord(word);
+    if (isBlockedWord(h)) return false;
     int clitic = -1;
     if (findEntry(word, &clitic) >= 0) return true;
-    const uint64_t h = hashWord(word);
     for (const auto& w : extra_words_) {
         if (hashWord(w) == h) return true;
     }
@@ -1077,6 +1201,15 @@ float DtwDecoder::memoryBonus(uint64_t word_hash) const {
 void DtwDecoder::learnTrace(const float* raw_x, const float* raw_y, int point_count, const std::string& word,
                             bool corrected) {
     if (word.empty()) return;
+    if (point_count >= 2 && key_width_px_ > 1.0f) {
+        const std::string folded = foldToAsciiTraceKey(word);
+        if (folded.size() >= 2) {
+            const int fk = keyOf(folded.front());
+            const int lk = keyOf(folded.back());
+            if (fk >= 0 && has_key_[fk]) updateZoneBias(raw_x[0], raw_y[0], fk);
+            if (lk >= 0 && has_key_[lk]) updateZoneBias(raw_x[point_count - 1], raw_y[point_count - 1], lk);
+        }
+    }
     TraceExample ex;
     if (!normalizeTrace(raw_x, raw_y, point_count, ex.p.data())) return;
     ex.word = word;
@@ -1167,6 +1300,7 @@ std::vector<CandidateResult> DtwDecoder::bestSingleNext(const std::string& prev2
     };
     std::vector<ScoredWord> merged;
     auto addScore = [&](uint64_t wh, const std::string& w, float s) {
+        if (isBlockedWord(wh)) return;
         for (auto& m : merged) {
             if (m.hash == wh) {
                 if (s > m.score) m.score = s;
@@ -1318,6 +1452,7 @@ std::string DtwDecoder::autoCorrect(const std::string& raw, const std::string& c
         const std::string& tk = entry.trace_key;
         const int K = static_cast<int>(tk.size());
         if (K < 2 || std::abs(K - L) > max_len_diff) continue;
+        if (isBlockedWord(entry.hash)) continue;
         if (tk == folded) return std::string();  // a real word (accents aside): keep it
         const int k0 = keyOf(tk[0]);
         if (!((k0 >= 0 && first_ok[k0]) || tk[0] == folded[1] || tk[1] == folded[0])) continue;
@@ -1364,6 +1499,7 @@ std::vector<CandidateResult> DtwDecoder::predictPrefix(const std::string& raw_pr
     const float budget = L < 3 ? 0.0f : (L <= 4 ? 1.0f : (L <= 7 ? 1.6f : 2.2f));
     out.reserve(static_cast<size_t>(max_results) + 1);
     auto consider = [&](const LexiconEntry& entry, float cost) {
+        if (isBlockedWord(entry.hash)) return;
         const float w = languageWeight(ctx, entry.hash, entry.freq_weight, grammarScore(gram, entry))
                         + userBonus(entry.hash, ctx_hash, ctx2_hash) - tuning.typo * cost;
         if (static_cast<int>(out.size()) == max_results && w <= out.back().score) return;

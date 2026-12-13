@@ -142,6 +142,19 @@ public final class GlissKeyboardView extends View {
     private boolean showTrail = true;
     private boolean showHints = true;
     private boolean passwordMode = false;
+    private int nextValidCharMask;
+
+    public void setHandMode(QwertyLayoutModel.HandMode handMode) {
+        layoutModel.setHandMode(handMode);
+        if (keyActionListener != null) {
+            keyActionListener.onKeyboardLayoutChanged(layoutModel);
+        }
+        invalidate();
+    }
+
+    public void setNextValidCharMask(int mask) {
+        this.nextValidCharMask = mask;
+    }
     private boolean prefShowNumberRow = false;
     private boolean hapticEnabled = true;
     private int hapticDurationMs = 14;
@@ -466,6 +479,7 @@ public final class GlissKeyboardView extends View {
         this.showHints = prefs.isShowKeyHints();
         this.hapticEnabled = prefs.isHapticEnabled();
         this.hapticDurationMs = prefs.getHapticDurationMs();
+        layoutModel.setHandMode(prefs.getHandMode());
         setSpaceLabel(prefs.getSpaceLabel());
         java.util.List<KeyboardPreferences.LanguageChoice> langs = prefs.languageMenu();
         String active = prefs.getActiveId();
@@ -1098,6 +1112,7 @@ public final class GlissKeyboardView extends View {
             case UNDO -> getContext().getString(R.string.sc_undo);
             case EDIT -> getContext().getString(R.string.sc_edit);
             case CLIPBOARD -> getContext().getString(R.string.sc_clipboard);
+            case HAND_MODE -> getContext().getString(R.string.bar_hand_mode);
         };
     }
 
@@ -1299,6 +1314,9 @@ public final class GlissKeyboardView extends View {
                     invalidate();
                 }
                 if (movedAsTrace) {
+                    if (!isShifted() && y < -getHeight() * 0.04f) {
+                        setShifted(true);
+                    }
                     if (touchDispatcher != null) {
                         touchDispatcher.onMove(event);
                     }
@@ -1383,7 +1401,7 @@ public final class GlissKeyboardView extends View {
                         keyActionListener.onCommitText(secondaryToSpace(event));
                     } else if (!wasScrubbing && (!movedAsTrace || slidTap(event))) {
                         QwertyLayoutModel.KeySpec key = movedAsTrace
-                                ? downKey : layoutModel.findKeyAt(event.getX(), event.getY());
+                                ? downKey : layoutModel.findKeyAt(event.getX(), event.getY(), nextValidCharMask);
                         if (key != null && key.code == QwertyLayoutModel.KEYCODE_DOMAIN) {
                             keyActionListener.onCommitText(key.label);
                         } else if (key != null) {

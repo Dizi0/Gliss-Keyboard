@@ -38,11 +38,16 @@ public final class CandidatesBarView extends LinearLayout {
         PASTE,
         UNDO,
         EDIT,
-        CLIPBOARD
+        CLIPBOARD,
+        HAND_MODE
     }
 
     public interface OnCandidateSelectedListener {
         void onCandidateSelected(int index, String word);
+    }
+
+    public interface OnCandidateLongPressListener {
+        void onCandidateLongPressed(int index, String word);
     }
 
     public interface OnShortcutActionListener {
@@ -75,6 +80,7 @@ public final class CandidatesBarView extends LinearLayout {
     private final Runnable hideFlash = () -> setLivePreviewText(null);
 
     private OnCandidateSelectedListener listener;
+    private OnCandidateLongPressListener longPressListener;
     private OnShortcutActionListener shortcutListener;
     private Runnable onSettingsClick;
 
@@ -291,6 +297,10 @@ public final class CandidatesBarView extends LinearLayout {
         this.listener = listener;
     }
 
+    public void setOnCandidateLongPressListener(OnCandidateLongPressListener longPressListener) {
+        this.longPressListener = longPressListener;
+    }
+
     public void setOnShortcutActionListener(OnShortcutActionListener shortcutListener) {
         this.shortcutListener = shortcutListener;
     }
@@ -496,6 +506,33 @@ public final class CandidatesBarView extends LinearLayout {
         addIdleToolView(new EditPadGlyph(getContext()), getContext().getString(R.string.chip_edit), () -> {
             if (shortcutListener != null) shortcutListener.onShortcutAction(ShortcutAction.EDIT);
         });
+        addIdleToolView(new HandModeGlyph(getContext()), getContext().getString(R.string.bar_hand_mode), () -> {
+            if (shortcutListener != null) shortcutListener.onShortcutAction(ShortcutAction.HAND_MODE);
+        });
+    }
+
+    /** Monochrome split/one-hand layout pictogram for the idle toolbar. */
+    private final class HandModeGlyph extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF r = new RectF();
+
+        HandModeGlyph(Context context) {
+            super(context);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            float d = getResources().getDisplayMetrics().density;
+            float cx = getWidth() * 0.5f;
+            float cy = getHeight() * 0.5f;
+            paint.setColor(hintColor);
+            paint.setStrokeWidth(1.5f * d);
+            r.set(cx - 8.0f * d, cy - 5.5f * d, cx + 8.0f * d, cy + 5.5f * d);
+            c.drawRoundRect(r, 1.8f * d, 1.8f * d, paint);
+            c.drawLine(cx, cy - 5.5f * d, cx, cy + 5.5f * d, paint);
+        }
     }
 
     private void addIdleToolView(View v, String desc, Runnable action) {
@@ -636,6 +673,13 @@ public final class CandidatesBarView extends LinearLayout {
             if (listener != null) {
                 listener.onCandidateSelected(index, word);
             }
+        });
+        tv.setOnLongClickListener(v -> {
+            if (longPressListener != null) {
+                longPressListener.onCandidateLongPressed(index, word);
+                return true;
+            }
+            return false;
         });
         // Up to 3 suggestions share the bar evenly (Swype style); more become scrollable.
         LayoutParams lp = count <= 3

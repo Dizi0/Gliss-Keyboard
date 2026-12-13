@@ -37,6 +37,7 @@ public final class KeyboardPreferences {
     private static final String KEY_CUSTOM_COLORS = "custom_colors";
     private static final String KEY_BG_IMAGE = "background_image_seq";
     private static final String KEY_BG_DIM = "background_dim";
+    private static final String KEY_HAND_MODE = "hand_mode";
     /** File (in the app's files dir) holding the keyboard background image. */
     public static final String BACKGROUND_FILE = "keyboard_background.jpg";
 
@@ -563,5 +564,18 @@ public final class KeyboardPreferences {
         LanguageChoice next = menu.get((i + 1) % menu.size());
         setActiveId(next.id);
         return next.label;
+    }
+
+    public QwertyLayoutModel.HandMode getHandMode() {
+        String raw = prefs.getString(KEY_HAND_MODE, QwertyLayoutModel.HandMode.NORMAL.name());
+        try {
+            return QwertyLayoutModel.HandMode.valueOf(raw);
+        } catch (IllegalArgumentException e) {
+            return QwertyLayoutModel.HandMode.NORMAL;
+        }
+    }
+
+    public void setHandMode(QwertyLayoutModel.HandMode mode) {
+        prefs.edit().putString(KEY_HAND_MODE, (mode != null ? mode : QwertyLayoutModel.HandMode.NORMAL).name()).apply();
     }
 }

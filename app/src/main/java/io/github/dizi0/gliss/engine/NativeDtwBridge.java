@@ -160,6 +160,11 @@ public final class NativeDtwBridge {
         nativeUpdateLayout(handle, kx, ky, hk, snap[2 * n]);
     }
 
+    public int nextCharMask(String prefix) {
+        if (handle == 0L || prefix == null || prefix.isEmpty()) return 0;
+        return nativeNextCharMask(handle, prefix);
+    }
+
     public boolean hasWord(String word) {
         return handle == 0L || word == null || nativeHasWord(handle, word);
     }
@@ -197,6 +202,8 @@ public final class NativeDtwBridge {
     private static native void nativeClearUserBonuses(long handle);
     private static native void nativeLearnTrace(long handle, float[] rawX, float[] rawY, String word, boolean corrected);
     private static native byte[] nativeExportTraceMemory(long handle);
+    private static native int nativeNextCharMask(long handle, String prefix);
+
     private static native boolean nativeHasWord(long handle, String word);
     private static native void nativeImportTraceMemory(long handle, byte[] utf8);
 }

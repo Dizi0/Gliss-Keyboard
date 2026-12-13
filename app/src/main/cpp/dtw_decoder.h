@@ -148,6 +148,9 @@ public:
     /** Whether the dictionary has `word` (any case), elided forms included (l'ami). */
     bool hasWord(const std::string& word) const;
 
+    /** Bitmask of ASCII letters ('a'..'z' -> bits 0..25) that can follow `prefix` in the lexicon. */
+    uint32_t nextValidCharsMask(const std::string& prefix) const;
+
     size_t lexiconSize() const { return lexicon_.size(); }
     size_t bigramCount() const { return bigrams_.size(); }
 
@@ -240,7 +243,22 @@ private:
     static uint64_t trigramKey(uint64_t prev2, uint64_t prev1, uint64_t word) {
         return pairKey(pairKey(prev2, prev1), word);
     }
+    static constexpr int kMaxPivots = 6;
+    std::array<float, kMaxPivots> pivot_x_{};
+    std::array<float, kMaxPivots> pivot_y_{};
+    int pivot_count_ = 0;
+    void extractPivots();
+    float pivotPenalty(int len, float norm_scale) const;
+
+    // Per-zone motor bias (3 cols x 2 rows) learned from validated gestures ("rodage moteur").
+    std::array<float, 6> bias_x_{};
+    std::array<float, 6> bias_y_{};
+    std::array<int, 6> bias_n_{};
+    int zoneFor(float x, float y) const;
+    void updateZoneBias(float raw_x, float raw_y, int key_idx);
+
     float userBonus(uint64_t word_hash, uint64_t ctx_hash, uint64_t ctx2_hash = 0) const;
+    bool isBlockedWord(uint64_t word_hash) const;
 
     static constexpr int kMemPts = 24;
     static constexpr size_t kMemMax = 400;

@@ -28191,7 +28191,7 @@ au	reste	0.718
 au	maire	0.718
 au	personnel	0.718
 au	bas	0.718
-au	chat	0.718
+au	chat	0.850
 au	total	0.718
 au	shérif	0.718
 au	repos	0.717
@@ -42348,7 +42348,7 @@ bon	état	0.831
 bon	retour	0.830
 bon	très	0.829
 bon	au	0.828
-bon	courage	0.828
+bon	courage	0.850
 bon	début	0.828
 bon	d'être	0.825
 bon	prix	0.824
@@ -58392,7 +58392,7 @@ chercher	où	0.757
 chercher	deux	0.757
 chercher	non	0.757
 chercher	venez	0.757
-chercher	midi	0.757
+chercher	midi	0.850
 chercher	toute	0.753
 chercher	mme	0.753
 chercher	elle	0.748
@@ -78571,7 +78571,7 @@ de	cinéma	0.686
 de	chasse	0.685
 de	l'hôtel	0.685
 de	quelques	0.685
-de	souci	0.685
+de	souci	0.850
 de	petit	0.685
 de	découvrir	0.684
 de	réfléchir	0.684
@@ -78755,7 +78755,7 @@ de	doute	0.657
 de	l'île	0.657
 de	talent	0.657
 de	toucher	0.656
-de	foudre	0.656
+de	foudre	0.850
 de	l'enfant	0.656
 de	poser	0.656
 de	petite	0.656
@@ -83491,7 +83491,7 @@ de	plancher	0.463
 de	passes	0.463
 de	poème	0.463
 de	l'oubli	0.463
-de	barre	0.463
+de	barre	0.850
 de	médicament	0.463
 de	tôle	0.463
 de	nouveauté	0.463
@@ -102350,7 +102350,7 @@ du	moment	0.836
 du	pain	0.836
 du	gouvernement	0.831
 du	coin	0.830
-du	coup	0.829
+du	coup	0.850
 du	père	0.826
 du	même	0.825
 du	conseil	0.825
@@ -112495,7 +112495,7 @@ en	partir	0.561
 en	humain	0.561
 en	langue	0.561
 en	oublier	0.561
-en	patience	0.561
+en	patience	0.850
 en	fumer	0.561
 en	goûter	0.561
 en	écrire	0.561
@@ -172266,7 +172266,7 @@ la	poupe	0.602
 la	pollution	0.602
 la	saint-valentin	0.602
 la	dispute	0.601
-la	goutte	0.601
+la	goutte	0.850
 la	clause	0.601
 la	scie	0.601
 la	ferraille	0.601
@@ -173106,7 +173106,7 @@ la	tester	0.542
 la	glande	0.542
 la	battait	0.542
 la	prunelle	0.542
-la	grasse	0.542
+la	grasse	0.850
 la	flatterie	0.542
 la	débauche	0.542
 la	borne	0.542
@@ -177417,7 +177417,7 @@ le	bain	0.679
 le	verdict	0.679
 le	kung-fu	0.679
 le	saurais	0.679
-le	plat	0.679
+le	plat	0.850
 le	trac	0.679
 le	conseiller	0.678
 le	panneau	0.678
@@ -182524,7 +182524,7 @@ les	flics	0.876
 les	mêmes	0.850
 les	mecs	0.850
 les	cheveux	0.837
-les	pieds	0.834
+les	pieds	0.850
 les	affaires	0.833
 les	garçons	0.826
 les	as	0.824
@@ -182949,7 +182949,7 @@ les	archives	0.692
 les	infirmières	0.691
 les	coudes	0.691
 les	italiens	0.691
-les	pommes	0.691
+les	pommes	0.850
 les	missiles	0.691
 les	endroits	0.691
 les	verres	0.691
@@ -292420,7 +292420,7 @@ sa	fin	0.858
 sa	photo	0.857
 sa	chance	0.855
 sa	tombe	0.852
-sa	langue	0.849
+sa	langue	0.850
 sa	jambe	0.848
 sa	force	0.848
 sa	recherche	0.843
@@ -308439,7 +308439,7 @@ son	expression	0.725
 son	manager	0.725
 son	souvenir	0.725
 son	assassin	0.725
-son	mal	0.724
+son	mal	0.850
 son	supérieur	0.724
 son	trône	0.723
 son	ex-femme	0.723
@@ -339680,7 +339680,7 @@ un	serpent	0.721
 un	terrain	0.721
 un	malade	0.721
 un	mal	0.720
-un	lapin	0.720
+un	lapin	0.850
 un	but	0.720
 un	pistolet	0.720
 un	noir	0.719
@@ -367734,7 +367734,7 @@ zéros	derrière	1.076
 à	l'aise	0.820
 à	moins	0.820
 à	paris	0.819
-à	plus	0.817
+à	plus	0.850
 à	deux	0.817
 à	l'hôtel	0.816
 à	avoir	0.815
@@ -367819,7 +367819,7 @@ zéros	derrière	1.076
 à	regarder	0.749
 à	l'aube	0.748
 à	l'esprit	0.747
-à	bientôt	0.747
+à	bientôt	0.850
 à	suivre	0.744
 à	laquelle	0.744
 à	l'idée	0.744
@@ -367862,8 +367862,8 @@ zéros	derrière	1.076
 à	bien	0.720
 à	gagner	0.719
 à	n'importe	0.719
-à	petit	0.719
-à	vrai	0.719
+à	petit	0.850
+à	vrai	0.850
 à	d'autres	0.719
 à	coups	0.718
 à	l'armée	0.718
@@ -367988,7 +367988,7 @@ zéros	derrière	1.076
 à	cran	0.674
 à	cuire	0.674
 à	gérer	0.674
-à	mesure	0.673
+à	mesure	0.850
 à	eau	0.673
 à	découvrir	0.673
 à	sept	0.672
@@ -369366,7 +369366,7 @@ zéros	derrière	1.076
 à	l'hôtesse	0.511
 à	l'auteur	0.511
 à	l'espoir	0.511
-à	quatorze	0.511
+à	quatorze	0.850
 à	crête	0.511
 à	reprises	0.511
 à	fendre	0.511
@@ -379169,3 +379169,10 @@ zéros	derrière	1.076
 œuvres	d'art	1.108
 œuvres	de	1.094
 œuvres	pour	1.009
+midi	à	0.900
+coûter	les	0.900
+n'y	a	0.900
+tout	à	0.900
+au	fur	0.900
+et	à	0.900
+petit	à	0.900

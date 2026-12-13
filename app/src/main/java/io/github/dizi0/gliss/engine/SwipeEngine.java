@@ -69,6 +69,11 @@ public interface SwipeEngine {
      * A gesture whose word is now known: {@code corrected} when the first suggestion was not it.
      * Feeds the memory of the user's traces. {@code layout} as {@link #layoutSnapshot()}.
      */
+    /** Bitmask of 'a'..'z' (bits 0..25) that can follow {@code prefix} in the dictionary. */
+    default int nextCharMask(String prefix) {
+        return 0;
+    }
+
     /** Whether the dictionary knows {@code word} (true when it cannot tell). */
     default boolean isKnownWord(String word) {
         return true;
@@ -76,6 +81,12 @@ public interface SwipeEngine {
 
     /** The personal dictionary changed: reload (slow, call off the UI thread). */
     default void reloadUserWords(android.content.Context context) {}
+
+    /** Suppresses a word from suggestions (personal or built-in dictionary). */
+    default void blockWord(String word) {}
+
+    /** Restores a previously blocked word in the active decoder. */
+    default void unblockWord(String word) {}
 
     default void learnTrace(float[] layout, float[] xs, float[] ys, String word, boolean corrected) {}
 
