@@ -535,6 +535,7 @@ public final class KeyboardPreferences {
         for (Language l : getEnabledLanguages()) {
             if (l.name.equals(a.name)) same++;
         }
+        if (a == Language.AR_TASHKEEL) return a.fullName();
         return same > 1 ? a.fullName() : a.name;
     }
 
@@ -550,7 +551,12 @@ public final class KeyboardPreferences {
 
     /** Speech recognition language. */
     public String speechTag() {
-        return getActiveLanguage().tag;
+        Language active = getActiveLanguage();
+        return active == Language.AR_TASHKEEL ? "ar-SA" : active.tag;
+    }
+
+    public boolean isArabicTashkeel() {
+        return getActiveLanguage() == Language.AR_TASHKEEL;
     }
 
     /** Next entry of the language menu (quick switch); returns its label. */

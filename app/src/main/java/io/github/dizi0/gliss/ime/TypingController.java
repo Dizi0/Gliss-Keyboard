@@ -217,6 +217,9 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         refreshContext();
         updateAutoShift();
         android.content.Context ctx = keyboard.getContext();
+        if (ctx != null && prefs.isArabicTashkeel()) {
+            ArabicTashkeel.get(ctx).preload();
+        }
         if (ctx != null && !passwordMode) {
             ClipboardStore.get(ctx).captureFromSystem(ctx, false);
             SwipeEngine.CandidateItem clip = buildClipboardCandidate();
@@ -1067,6 +1070,13 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
             String typed = tapPrefix.toString();
             SwipeEngine engine = host.engine();
             String fixed = engine != null ? engine.accentedForm(typed) : null;
+            if ((fixed == null || fixed.equals(typed)) && prefs.isArabicTashkeel() && isPlainWord(typed)) {
+                CharSequence beforeCtx = ic.getTextBeforeCursor(48 + typed.length(), 0);
+                CharSequence prevSeq = beforeCtx != null && beforeCtx.length() >= typed.length()
+                        ? beforeCtx.subSequence(0, beforeCtx.length() - typed.length()) : "";
+                String voc = maybeTashkeel(prevSeq, typed);
+                if (!voc.equals(typed)) fixed = voc;
+            }
             if ((fixed == null || fixed.equals(typed)) && engine != null && prefs.isAutoCorrect()
                     && typed.length() >= 4 && isPlainWord(typed) && !typed.equalsIgnoreCase(keepAsTyped)
                     && !engine.isKnownWord(typed)) {
@@ -1437,6 +1447,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
             cursorWord = "";
             CharSequence before = ic.getTextBeforeCursor(48, 0);
             String formatted = SwipeCommitHelper.applyCasing(items.get(0).word, wasShifted, wasCaps, prefs.isAutoCap(), before);
+            formatted = maybeTashkeel(before, formatted);
             boolean leadSpace = SwipeCommitHelper.needsLeadingSpace(before, prefs.isAutoSpace());
             String toCommit = leadSpace ? (" " + formatted) : formatted;
             int cursorBefore = selStart >= 0 && selStart == selEnd ? selStart : -1;
@@ -1807,6 +1818,13 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         if (s == null || s.isEmpty() || s.length() > 8) return false;
         int cp = s.codePointAt(0);
         return cp >= 0x2600;
+    }
+
+    private String maybeTashkeel(CharSequence before, String word) {
+        if (!prefs.isArabicTashkeel() || word == null || word.isEmpty()) return word;
+        android.content.Context ctx = keyboard.getContext();
+        if (ctx == null) return word;
+        return ArabicTashkeel.get(ctx).diacritize(SwipeCommitHelper.contextWord(before), word);
     }
 
     private String offerWord;      // unknown word shown as typed in the bar

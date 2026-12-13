@@ -20,8 +20,8 @@ android {
         applicationId = "io.github.dizi0.gliss"
         minSdk = 21
         targetSdk = 34
-        versionCode = 4070000
-        versionName = "4.7.0"
+        versionCode = 4080000
+        versionName = "4.8.0"
         ndk {
             abiFilters += listOf("arm64-v8a", "x86_64")
         }

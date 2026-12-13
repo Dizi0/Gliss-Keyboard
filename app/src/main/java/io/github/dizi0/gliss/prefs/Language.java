@@ -16,6 +16,7 @@ public enum Language {
     EN_US("en-US", "English", "US", QwertyLayoutModel.Mode.QWERTY, KeyboardPreferences.Dictionary.EN),
     EN_GB("en-GB", "English", "UK", QwertyLayoutModel.Mode.QWERTY, KeyboardPreferences.Dictionary.EN),
     AR_SA("ar-SA", "العربية", "السعودية", QwertyLayoutModel.Mode.ARABIC, KeyboardPreferences.Dictionary.AR),
+    AR_TASHKEEL("ar-SA-tashkeel", "العربية", "Tashkeel", QwertyLayoutModel.Mode.ARABIC, KeyboardPreferences.Dictionary.AR),
     ES_ES("es-ES", "Español", "España", QwertyLayoutModel.Mode.QWERTY, KeyboardPreferences.Dictionary.ES),
     DE_DE("de-DE", "Deutsch", "Deutschland", QwertyLayoutModel.Mode.QWERTZ, KeyboardPreferences.Dictionary.DE),
     IT_IT("it-IT", "Italiano", "Italia", QwertyLayoutModel.Mode.QWERTY, KeyboardPreferences.Dictionary.IT),
