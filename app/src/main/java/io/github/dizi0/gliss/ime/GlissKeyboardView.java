@@ -1314,9 +1314,6 @@ public final class GlissKeyboardView extends View {
                     invalidate();
                 }
                 if (movedAsTrace) {
-                    if (!isShifted() && y < -getHeight() * 0.04f) {
-                        setShifted(true);
-                    }
                     if (touchDispatcher != null) {
                         touchDispatcher.onMove(event);
                     }
