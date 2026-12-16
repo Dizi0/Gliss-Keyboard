@@ -29925,7 +29925,7 @@ printanière	0.2910
 privatiser	0.2910
 privent	0.2910
 proclamant	0.2910
-prod	0.2910
+prod	0.3800
 prompts	0.2910
 prospères	0.2910
 prostituer	0.2910
@@ -31717,7 +31717,6 @@ tatars	0.2830
 tende	0.2830
 titanic	0.2830
 tontons	0.2830
-tracy	0.2830
 trames	0.2830
 traumatisant	0.2830
 troie	0.2830
@@ -54712,7 +54711,6 @@ environnent	0.2000	lnsmtq
 envolez	0.2000	lnsmtq
 escarres	0.2000	ld
 espionnait	0.2000	lnsmtq
-esr	0.2000
 essayeur	0.2000	ld
 etes-vous	0.2000
 euphrate	0.2000
@@ -57158,7 +57156,6 @@ expansionnistes	0.1910	ld
 exponentielles	0.1910	ld
 faraday	0.1910
 farc	0.1910
-fip	0.1910
 flanque	0.1910
 foetale	0.1910
 fournirent	0.1910
@@ -57323,7 +57320,6 @@ ryzen	0.1910
 sacrificielle	0.1910
 scarlatine	0.1910
 scrutent	0.1910
-sfio	0.1910
 signeront	0.1910
 signets	0.1910
 soho	0.1910
@@ -65717,7 +65713,6 @@ intercalent	0.1550	lnsmtq
 interpella	0.1550	lnsmtq
 invendables	0.1550	ld
 ismaïl	0.1550
-isr	0.1550
 itf	0.1550
 jeb	0.1550
 joakim	0.1550
@@ -68063,7 +68058,6 @@ custer	0.1450
 cyberattaque	0.1450
 dancehall	0.1450
 dardanelles	0.1450
-dass	0.1450
 denon	0.1450
 dermique	0.1450
 diaw	0.1450
@@ -68378,7 +68372,6 @@ tonio	0.1450
 tope	0.1450
 toscanes	0.1450
 tourbillonne	0.1450
-tracey	0.1450
 tranquilité	0.1450
 travailliez	0.1450
 treillage	0.1450
@@ -71571,7 +71564,6 @@ ensevelit	0.1330	lnsmtq
 entreprenne	0.1330	ljnsmtq
 erfurt	0.1330
 errais	0.1330	ljnsmtq
-ert	0.1330
 escamote	0.1330	lnsmtq
 espalier	0.1330	ld
 ettore	0.1330
@@ -72059,7 +72051,6 @@ enveloppants	0.1320	ld
 envols	0.1320	ld
 eph	0.1320
 essoufflent	0.1320	lnsmtq
-ett	0.1320
 eugen	0.1320
 ewen	0.1320
 exaction	0.1320	ld
@@ -72074,7 +72065,6 @@ fardc	0.1320
 faurisson	0.1320
 federica	0.1320
 ffsa	0.1320
-fio	0.1320
 fisk	0.1320
 fonc	0.1320
 fora	0.1320
@@ -76532,7 +76522,6 @@ croiserait	0.1170
 cryo	0.1170
 cupertino	0.1170
 dama	0.1170
-ddass	0.1170
 desbordes	0.1170
 desc	0.1170
 dessaler	0.1170
@@ -77214,7 +77203,7 @@ nkurunziza	0.1150
 nommerons	0.1150
 nori	0.1150
 normalienne	0.1150
-notif	0.1150
+notif	0.3800
 obiang	0.1150
 oblation	0.1150	ld
 offriez	0.1150	lnsmtq
@@ -230356,3 +230345,4 @@ gpu	0.3500
 cpu	0.3500
 game	0.4300
 leak	0.3300
+update	0.3600
