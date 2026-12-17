@@ -222,13 +222,22 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         }
         if (ctx != null && !passwordMode) {
             ClipboardStore.get(ctx).captureFromSystem(ctx, false);
-            SwipeEngine.CandidateItem clip = buildClipboardCandidate();
-            if (clip != null && bar != null) {
-                List<SwipeEngine.CandidateItem> one = new ArrayList<>(1);
-                one.add(clip);
-                bar.setCandidateItems(one);
+            if (isFieldEmpty(host.inputConnection())) {
+                SwipeEngine.CandidateItem clip = buildClipboardCandidate();
+                if (clip != null && bar != null) {
+                    List<SwipeEngine.CandidateItem> one = new ArrayList<>(1);
+                    one.add(clip);
+                    bar.setCandidateItems(one);
+                }
             }
         }
+    }
+
+    private static boolean isFieldEmpty(InputConnection ic) {
+        if (ic == null) return false;
+        CharSequence before = ic.getTextBeforeCursor(1, 0);
+        CharSequence after = ic.getTextAfterCursor(1, 0);
+        return (before == null || before.length() == 0) && (after == null || after.length() == 0);
     }
 
     /** The editor's selection changed (typing, tap elsewhere, "Select all"...). */
@@ -570,16 +579,21 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                 pendingAddOnSpace = null;
                 reset();
                 long now = android.os.SystemClock.uptimeMillis();
+                boolean doubleSpace = now - lastSpaceTap < DOUBLE_SPACE_MS;
+                boolean insertedPeriod = false;
                 if (!passwordMode && prefs.isDoubleSpacePeriod()
-                        && now - lastSpaceTap < DOUBLE_SPACE_MS && periodFromDoubleSpace(ic)) {
+                        && doubleSpace && periodFromDoubleSpace(ic)) {
                     lastSpaceTap = 0;
+                    insertedPeriod = true;
                 } else {
                     ic.commitText(" ", 1);
-                    lastSpaceTap = now;
+                    lastSpaceTap = doubleSpace ? 0 : now;
                 }
                 if (corrected) autoCorrectedText = autoCorrectedTo + " ";
                 updateAutoShift();
-                if (addOffer != null && bar != null && keyboard.getContext() != null) {
+                if (doubleSpace || insertedPeriod) {
+                    if (bar != null) bar.setCandidateItems(null);
+                } else if (addOffer != null && bar != null && keyboard.getContext() != null) {
                     addWord = addOffer;
                     addLabel = keyboard.getContext().getString(R.string.add_word_chip, addOffer);
                     bar.setCandidateItems(java.util.Collections.singletonList(
@@ -758,11 +772,14 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                 tapPrefix.setLength(tapPrefix.length() - 1);
                 refreshTapPredictions();
             } else {
-                // Erased back into a word (or within one): it becomes the word being edited, with
-                // its suggestions; otherwise the next-word suggestions no longer fit.
+                // Erased a space or committed text: return to the idle toolbar instead of
+                // re-populating suggestions for the previous word (double-tap Gliss recalls them).
                 cursorWord = "";
                 tapPrefix.setLength(0);
-                onCursorPlaced();
+                autoSpace = false;
+                SwipeEngine engine = host.engine();
+                if (engine != null) engine.updateTapPrefix("");
+                if (bar != null) bar.setCandidateItems(null);
             }
         }
         updateAutoShift();
@@ -1730,15 +1747,8 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         if (engine == null || bar == null) return;
         InputConnection curIc = host.inputConnection();
         CharSequence curBefore = curIc != null ? curIc.getTextBeforeCursor(24, 0) : null;
-        if (SwipeCommitHelper.endsWithSentencePunctuation(curBefore)) {
-            SwipeEngine.CandidateItem clip = buildClipboardCandidate();
-            if (clip != null) {
-                List<SwipeEngine.CandidateItem> one = new ArrayList<>(1);
-                one.add(clip);
-                bar.setCandidateItems(one);
-            } else {
-                bar.setCandidateItems(null);
-            }
+        if (isIdleContext(curBefore)) {
+            bar.setCandidateItems(null);
             return;
         }
         refreshContext();
@@ -1746,7 +1756,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
             if (tapPrefix.length() > 0 || swipeText != null) return;
             InputConnection ic = host.inputConnection();
             CharSequence before = ic != null ? ic.getTextBeforeCursor(24, 0) : null;
-            if (SwipeCommitHelper.endsWithSentencePunctuation(before)) {
+            if (isIdleContext(before)) {
                 bar.setCandidateItems(null);
                 return;
             }
@@ -1758,16 +1768,13 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                 shown.add(new SwipeEngine.CandidateItem(w, it.score));
             }
             shown = maybeTashkeelItems(before, shown);
-            SwipeEngine.CandidateItem clip = buildClipboardCandidate();
-            if (clip != null) {
-                if (shown.size() >= 2) {
-                    shown.add(2, clip);
-                } else {
-                    shown.add(clip);
-                }
-            }
             bar.setCandidateItems(shown);
         });
+    }
+
+    private static boolean isIdleContext(CharSequence before) {
+        if (SwipeCommitHelper.endsWithSentencePunctuation(before)) return true;
+        return before != null && before.toString().endsWith("  ");
     }
 
     private void refreshTapPredictions() {
