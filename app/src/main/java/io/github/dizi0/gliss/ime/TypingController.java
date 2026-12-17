@@ -538,7 +538,13 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                 keyboard.setHandMode(next);
             }
             case QwertyLayoutModel.KEYCODE_GLISS -> {
-                selectLastWord(ic);
+                long now = android.os.SystemClock.uptimeMillis();
+                if (now - lastGlissTapMs <= DOUBLE_GLISS_MS) {
+                    lastGlissTapMs = 0L;
+                    selectLastWord(ic);
+                } else {
+                    lastGlissTapMs = now;
+                }
             }
             case QwertyLayoutModel.KEYCODE_BACKSPACE -> backspace(ic);
             case QwertyLayoutModel.KEYCODE_DELETE_WORD -> deleteWordBefore(ic);
@@ -981,7 +987,9 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
     }
 
     private static final long DOUBLE_SPACE_MS = 1000;
+    private static final long DOUBLE_GLISS_MS = 450;
     private long lastSpaceTap;
+    private long lastGlissTapMs;
 
     /**
      * Second space in a row right after a word ("mot ␣␣"): the first space becomes ". ", as on

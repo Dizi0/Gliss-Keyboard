@@ -75,9 +75,9 @@ public final class GlissKeyboardView extends View {
      * A "trace" that started and ended on the same letter key without going far is a tap that
      * slid (one letter makes no word: it used to type nothing).
      */
-    private boolean slidTap(MotionEvent up) {
+    private boolean slidTap(float x, float y) {
         if (downKey == null || downKey.code < 'a' || downKey.code > 'z') return false;
-        QwertyLayoutModel.KeySpec upKey = layoutModel.findKeyAt(up.getX(), up.getY());
+        QwertyLayoutModel.KeySpec upKey = layoutModel.findKeyAt(x, y);
         float keyW = downKey.right - downKey.left;
         return upKey == downKey && maxMoveFromDown < keyW * 0.9f;
     }
@@ -87,14 +87,14 @@ public final class GlissKeyboardView extends View {
      * (the small one in its corner: x -> "!", top row -> digits), the original Swype gesture.
      * Null when the touch was something else (a word ending near the space bar wanders more).
      */
-    private String secondaryToSpace(MotionEvent up) {
+    private String secondaryToSpace(float x, float y) {
         if (downKey == null || downKey.code <= 0 || downKey.code == QwertyLayoutModel.KEYCODE_SPACE
                 || downKey.hint == null) {
             return null;
         }
-        QwertyLayoutModel.KeySpec upKey = layoutModel.findKeyAt(up.getX(), up.getY());
+        QwertyLayoutModel.KeySpec upKey = layoutModel.findKeyAt(x, y);
         if (upKey == null || upKey.code != QwertyLayoutModel.KEYCODE_SPACE) return null;
-        float dx = up.getX() - downX, dy = up.getY() - downY;
+        float dx = x - downX, dy = y - downY;
         float straight = (float) Math.sqrt(dx * dx + dy * dy);
         if (straight < maxMoveFromDown * 0.85f) return null;  // went further than where it ended
         return isUppercaseActive() ? downKey.hint.toUpperCase() : downKey.hint;
@@ -143,9 +143,11 @@ public final class GlissKeyboardView extends View {
     private boolean showHints = true;
     private boolean passwordMode = false;
     private int nextValidCharMask;
+    private int activePointerId = MotionEvent.INVALID_POINTER_ID;
 
     public void setHandMode(QwertyLayoutModel.HandMode handMode) {
         layoutModel.setHandMode(handMode);
+        keyCacheDirty = true;
         if (keyActionListener != null) {
             keyActionListener.onKeyboardLayoutChanged(layoutModel);
         }
@@ -1126,61 +1128,36 @@ public final class GlissKeyboardView extends View {
 
         switch (action) {
             case MotionEvent.ACTION_DOWN -> {
-                downX = event.getX();
-                downY = event.getY();
-                movedAsTrace = false;
-                shiftSwipeGesture = false;
-                maxMoveFromDown = 0f;
-                glissShortcutGesture = false;
-                pendingShortcutAction = null;
-                shortcutTargetKey = null;
-                spaceScrubbing = false;
-                spaceLongPressFired = false;
-                spaceCursorMoved = false;
-                spaceTapOnly = false;
-                hoverPopupFired = false;
-                glissLongPressFired = false;
-                lastScrubX = downX;
-                lastPreviewTickMs = 0L;
-                dismissAccentPopup();
-                stopPendingTimers();
-
-                downKey = layoutModel.findKeyAt(downX, downY);
-                pressedKey = downKey;
-                invalidate();
-
-                if (downKey != null) {
-                    triggerHaptic(false);
-                    if (downKey.code == QwertyLayoutModel.KEYCODE_BACKSPACE) {
-                        repeatingBackspace = true;
-                        backspaceRepeats = 0;
-                        postDelayed(backspaceRepeatRunnable, 360L);
-                    } else if ((downKey.code > 0 && downKey.code != QwertyLayoutModel.KEYCODE_SPACE)
-                            || downKey.code == QwertyLayoutModel.KEYCODE_DOMAIN
-                            || downKey.code == QwertyLayoutModel.KEYCODE_SYMBOLS) {
-                        postDelayed(longPressAccentRunnable, 330L);
-                    } else if (downKey.code == QwertyLayoutModel.KEYCODE_SPACE) {
-                        postDelayed(spaceLongPressRunnable, 300L);
-                    } else if (downKey.code == QwertyLayoutModel.KEYCODE_GLISS) {
-                        postDelayed(glissLongPressRunnable, 450L);
+                startPointerTouch(event, event.getActionIndex(), swipeAllowed);
+                return true;
+            }
+            case MotionEvent.ACTION_POINTER_DOWN -> {
+                // Two-thumb fast typing: commit the previous tap cleanly and switch to the new finger
+                // so coordinates never jump across the keyboard and trigger an accidental swipe.
+                if (activePointerId != MotionEvent.INVALID_POINTER_ID
+                        && !movedAsTrace
+                        && !glissShortcutGesture
+                        && !spaceScrubbing
+                        && !spaceLongPressFired
+                        && !hoverPopupFired
+                        && !glissLongPressFired) {
+                    stopPendingTimers();
+                    dismissAccentPopup();
+                    languagePopup = false;
+                    modePopup = false;
+                    if (downKey != null) {
+                        commitTapKey(downKey);
                     }
-                }
-                trailRenderer.reset();
-                if (downKey != null && downKey.code == QwertyLayoutModel.KEYCODE_GLISS) {
-                    trailRenderer.appendPoint(downX, downY);
-                } else if (swipeAllowed && (downKey == null || (downKey.code > 0
-                        && downKey.code != QwertyLayoutModel.KEYCODE_SPACE
-                        && downKey.code != QwertyLayoutModel.KEYCODE_ENTER))) {
-                    trailRenderer.appendPoint(downX, downY);
-                    if (touchDispatcher != null) {
-                        touchDispatcher.onDown(event);
-                    }
+                    startPointerTouch(event, event.getActionIndex(), swipeAllowed);
                 }
                 return true;
             }
             case MotionEvent.ACTION_MOVE -> {
-                float x = event.getX();
-                float y = event.getY();
+                int ptrIdx = activePointerId == MotionEvent.INVALID_POINTER_ID
+                        ? 0 : event.findPointerIndex(activePointerId);
+                if (ptrIdx < 0) return true;
+                float x = event.getX(ptrIdx);
+                float y = event.getY(ptrIdx);
                 if (languagePopup && downKey != null) {
                     float dx = x - downX;
                     if (Math.abs(dx) > spaceScrubStepPx && Math.abs(dx) > Math.abs(y - downY)) {
@@ -1329,96 +1306,181 @@ public final class GlissKeyboardView extends View {
                 }
                 return true;
             }
+            case MotionEvent.ACTION_POINTER_UP -> {
+                int upIdx = event.getActionIndex();
+                if (event.getPointerId(upIdx) != activePointerId) {
+                    return true;
+                }
+                finishPointerTouch(event, upIdx, MotionEvent.ACTION_UP);
+                return true;
+            }
             case MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                stopPendingTimers();
-                pressedKey = null;
-                String selectedVariant = null;
-                int modeChoice = modePopup && action == MotionEvent.ACTION_UP ? activeVariantIndex : -1;
-                int languageChoice = languagePopup && action == MotionEvent.ACTION_UP ? activeVariantIndex : -1;
-                boolean wasLanguagePopup = languagePopup;
-                languagePopup = false;
-                modePopup = false;
-                if (action == MotionEvent.ACTION_UP && activeVariants != null
-                        && activeVariantIndex >= 0 && activeVariantIndex < activeVariants.length) {
-                    selectedVariant = activeVariants[activeVariantIndex];
+                if (activePointerId == MotionEvent.INVALID_POINTER_ID) {
+                    stopPendingTimers();
+                    pressedKey = null;
+                    trailRenderer.reset();
+                    invalidate();
+                    return true;
                 }
-                dismissAccentPopup();
-
-                boolean languageSwitch = spaceLongPressFired && !spaceCursorMoved && !wasLanguagePopup;
-                if (wasLanguagePopup) selectedVariant = null;
-                // Gliss key slid onto the space bar: next language (the original Swype gesture).
-                if (glissShortcutGesture && pendingShortcutAction == null && action == MotionEvent.ACTION_UP) {
-                    QwertyLayoutModel.KeySpec upKey = layoutModel.findKeyAt(event.getX(), event.getY());
-                    languageSwitch = upKey != null && upKey.code == QwertyLayoutModel.KEYCODE_SPACE;
-                }
-                boolean spaceTap = downKey != null && downKey.code == QwertyLayoutModel.KEYCODE_SPACE && !spaceLongPressFired;
-                boolean wasScrubbing = spaceScrubbing || spaceLongPressFired || hoverPopupFired || glissLongPressFired;
-                spaceScrubbing = false;
-                spaceLongPressFired = false;
-                spaceCursorMoved = false;
-                hoverPopupFired = false;
-                glissLongPressFired = false;
-                boolean wasGlissShortcut = glissShortcutGesture;
-                CandidatesBarView.ShortcutAction finalShortcut = pendingShortcutAction;
-                glissShortcutGesture = false;
-                shiftSwipeGesture = false;
-                pendingShortcutAction = null;
-                shortcutTargetKey = null;
-
-                if (movedAsTrace && !wasGlissShortcut && touchDispatcher != null) {
-                    touchDispatcher.onUp(event);
-                }
-                trailRenderer.reset();
-                invalidate();
-
-                if (action == MotionEvent.ACTION_UP && keyActionListener != null) {
-                    if (languageChoice >= 0 && languageChoice < languageModes.length) {
-                        if (languageChoice != currentLanguage) {
-                            keyActionListener.onLanguageChosen(languageModes[languageChoice]);
-                        }
-                    } else if (languageSwitch) {
-                        if (wasGlissShortcut) keyActionListener.onShortcutPreview(null);
-                        keyActionListener.onLanguageSwitchRequested();
-                    } else if (spaceTap) {
-                        keyActionListener.onKeyTap(QwertyLayoutModel.KEYCODE_SPACE);
-                    } else if (modeChoice >= 0 && modeChoice < 3) {
-                        keyActionListener.onModeRequested(modeChoice);
-                    } else if (EMOJI_CHOICE.equals(selectedVariant)) {
-                        keyActionListener.onEmojiRequested();
-                    } else if (SEND_CHOICE.equals(selectedVariant)) {
-                        keyActionListener.onSendRequested();
-                    } else if (selectedVariant != null) {
-                        keyActionListener.onCommitText(selectedVariant);
-                    } else if (wasGlissShortcut) {
-                        keyActionListener.onShortcutPreview(null);
-                        if (finalShortcut != null) {
-                            keyActionListener.onShortcutGesture(finalShortcut);
-                        }
-                    } else if (!wasScrubbing && movedAsTrace && secondaryToSpace(event) != null) {
-                        keyActionListener.onCommitText(secondaryToSpace(event));
-                    } else if (!wasScrubbing && (!movedAsTrace || slidTap(event))) {
-                        QwertyLayoutModel.KeySpec key = movedAsTrace
-                                ? downKey : layoutModel.findKeyAt(event.getX(), event.getY(), nextValidCharMask);
-                        if (key != null && key.code == QwertyLayoutModel.KEYCODE_DOMAIN) {
-                            keyActionListener.onCommitText(key.label);
-                        } else if (key != null) {
-                            int code = key.code;
-                            if (isUppercaseActive() && code >= 'a' && code <= 'z') {
-                                code = Character.toUpperCase(code);
-                            }
-                            keyActionListener.onKeyTap(code);
-                        }
-                    } else if (!wasScrubbing && movedAsTrace) {
-                        keyActionListener.onGestureFinished(true);
-                    }
-                } else if (wasGlissShortcut && keyActionListener != null) {
-                    keyActionListener.onShortcutPreview(null);
-                }
+                int ptrIdx = event.findPointerIndex(activePointerId);
+                if (ptrIdx < 0) ptrIdx = 0;
+                finishPointerTouch(event, ptrIdx, action);
                 return true;
             }
             default -> {
                 return super.onTouchEvent(event);
             }
+        }
+    }
+
+    private void startPointerTouch(MotionEvent event, int pointerIndex, boolean swipeAllowed) {
+        activePointerId = event.getPointerId(pointerIndex);
+        downX = event.getX(pointerIndex);
+        downY = event.getY(pointerIndex);
+        movedAsTrace = false;
+        shiftSwipeGesture = false;
+        maxMoveFromDown = 0f;
+        glissShortcutGesture = false;
+        pendingShortcutAction = null;
+        shortcutTargetKey = null;
+        spaceScrubbing = false;
+        spaceLongPressFired = false;
+        spaceCursorMoved = false;
+        spaceTapOnly = false;
+        hoverPopupFired = false;
+        glissLongPressFired = false;
+        lastScrubX = downX;
+        lastPreviewTickMs = 0L;
+        dismissAccentPopup();
+        stopPendingTimers();
+
+        downKey = layoutModel.findKeyAt(downX, downY);
+        pressedKey = downKey;
+        invalidate();
+
+        if (downKey != null) {
+            triggerHaptic(false);
+            if (downKey.code == QwertyLayoutModel.KEYCODE_BACKSPACE) {
+                repeatingBackspace = true;
+                backspaceRepeats = 0;
+                postDelayed(backspaceRepeatRunnable, 360L);
+            } else if ((downKey.code > 0 && downKey.code != QwertyLayoutModel.KEYCODE_SPACE)
+                    || downKey.code == QwertyLayoutModel.KEYCODE_DOMAIN
+                    || downKey.code == QwertyLayoutModel.KEYCODE_SYMBOLS) {
+                postDelayed(longPressAccentRunnable, 330L);
+            } else if (downKey.code == QwertyLayoutModel.KEYCODE_SPACE) {
+                postDelayed(spaceLongPressRunnable, 300L);
+            } else if (downKey.code == QwertyLayoutModel.KEYCODE_GLISS) {
+                postDelayed(glissLongPressRunnable, 450L);
+            }
+        }
+        trailRenderer.reset();
+        if (downKey != null && downKey.code == QwertyLayoutModel.KEYCODE_GLISS) {
+            trailRenderer.appendPoint(downX, downY);
+        } else if (swipeAllowed && (downKey == null || (downKey.code > 0
+                && downKey.code != QwertyLayoutModel.KEYCODE_SPACE
+                && downKey.code != QwertyLayoutModel.KEYCODE_ENTER))) {
+            trailRenderer.appendPoint(downX, downY);
+            if (touchDispatcher != null) {
+                touchDispatcher.onDown(event);
+            }
+        }
+    }
+
+    private void finishPointerTouch(MotionEvent event, int ptrIdx, int action) {
+        activePointerId = MotionEvent.INVALID_POINTER_ID;
+        stopPendingTimers();
+        pressedKey = null;
+        float upX = event.getX(ptrIdx);
+        float upY = event.getY(ptrIdx);
+        String selectedVariant = null;
+        int modeChoice = modePopup && action == MotionEvent.ACTION_UP ? activeVariantIndex : -1;
+        int languageChoice = languagePopup && action == MotionEvent.ACTION_UP ? activeVariantIndex : -1;
+        boolean wasLanguagePopup = languagePopup;
+        languagePopup = false;
+        modePopup = false;
+        if (action == MotionEvent.ACTION_UP && activeVariants != null
+                && activeVariantIndex >= 0 && activeVariantIndex < activeVariants.length) {
+            selectedVariant = activeVariants[activeVariantIndex];
+        }
+        dismissAccentPopup();
+
+        boolean languageSwitch = spaceLongPressFired && !spaceCursorMoved && !wasLanguagePopup;
+        if (wasLanguagePopup) selectedVariant = null;
+        // Gliss key slid onto the space bar: next language (the original Swype gesture).
+        if (glissShortcutGesture && pendingShortcutAction == null && action == MotionEvent.ACTION_UP) {
+            QwertyLayoutModel.KeySpec upKey = layoutModel.findKeyAt(upX, upY);
+            languageSwitch = upKey != null && upKey.code == QwertyLayoutModel.KEYCODE_SPACE;
+        }
+        boolean spaceTap = downKey != null && downKey.code == QwertyLayoutModel.KEYCODE_SPACE && !spaceLongPressFired;
+        boolean wasScrubbing = spaceScrubbing || spaceLongPressFired || hoverPopupFired || glissLongPressFired;
+        spaceScrubbing = false;
+        spaceLongPressFired = false;
+        spaceCursorMoved = false;
+        hoverPopupFired = false;
+        glissLongPressFired = false;
+        boolean wasGlissShortcut = glissShortcutGesture;
+        CandidatesBarView.ShortcutAction finalShortcut = pendingShortcutAction;
+        glissShortcutGesture = false;
+        shiftSwipeGesture = false;
+        pendingShortcutAction = null;
+        shortcutTargetKey = null;
+
+        if (movedAsTrace && !wasGlissShortcut && touchDispatcher != null) {
+            touchDispatcher.onUp(event);
+        }
+        trailRenderer.reset();
+        invalidate();
+
+        if (action == MotionEvent.ACTION_UP && keyActionListener != null) {
+            if (languageChoice >= 0 && languageChoice < languageModes.length) {
+                if (languageChoice != currentLanguage) {
+                    keyActionListener.onLanguageChosen(languageModes[languageChoice]);
+                }
+            } else if (languageSwitch) {
+                if (wasGlissShortcut) keyActionListener.onShortcutPreview(null);
+                keyActionListener.onLanguageSwitchRequested();
+            } else if (spaceTap) {
+                keyActionListener.onKeyTap(QwertyLayoutModel.KEYCODE_SPACE);
+            } else if (modeChoice >= 0 && modeChoice < 3) {
+                keyActionListener.onModeRequested(modeChoice);
+            } else if (EMOJI_CHOICE.equals(selectedVariant)) {
+                keyActionListener.onEmojiRequested();
+            } else if (SEND_CHOICE.equals(selectedVariant)) {
+                keyActionListener.onSendRequested();
+            } else if (selectedVariant != null) {
+                keyActionListener.onCommitText(selectedVariant);
+            } else if (wasGlissShortcut) {
+                keyActionListener.onShortcutPreview(null);
+                if (finalShortcut != null) {
+                    keyActionListener.onShortcutGesture(finalShortcut);
+                }
+            } else if (!wasScrubbing && movedAsTrace && secondaryToSpace(upX, upY) != null) {
+                keyActionListener.onCommitText(secondaryToSpace(upX, upY));
+            } else if (!wasScrubbing && (!movedAsTrace || slidTap(upX, upY))) {
+                QwertyLayoutModel.KeySpec key = movedAsTrace
+                        ? downKey : layoutModel.findKeyAt(upX, upY, nextValidCharMask);
+                if (key != null) {
+                    commitTapKey(key);
+                }
+            } else if (!wasScrubbing && movedAsTrace) {
+                keyActionListener.onGestureFinished(true);
+            }
+        } else if (wasGlissShortcut && keyActionListener != null) {
+            keyActionListener.onShortcutPreview(null);
+        }
+    }
+
+    private void commitTapKey(QwertyLayoutModel.KeySpec key) {
+        if (keyActionListener == null || key == null) return;
+        if (key.code == QwertyLayoutModel.KEYCODE_DOMAIN) {
+            keyActionListener.onCommitText(key.label);
+        } else {
+            int code = key.code;
+            if (isUppercaseActive() && code >= 'a' && code <= 'z') {
+                code = Character.toUpperCase(code);
+            }
+            keyActionListener.onKeyTap(code);
         }
     }
 
