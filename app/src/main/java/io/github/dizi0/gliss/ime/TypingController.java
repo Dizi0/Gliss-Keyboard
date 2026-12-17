@@ -2034,4 +2034,9 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
     public void onSettingsRequested() {
         host.onSettingsRequested();
     }
+
+    @Override
+    public void onClipboardRequested() {
+        host.onClipboardRequested();
+    }
 }

@@ -66,6 +66,10 @@ public final class GlissKeyboardView extends View {
         /** Long-press on the Gliss key: open the settings app. */
         default void onSettingsRequested() {
         }
+
+        /** Long-press on 123 -> Clipboard icon: open the clipboard panel. */
+        default void onClipboardRequested() {
+        }
     }
 
     /** Largest distance from the touch-down point during this touch (a tired tap slides a little). */
@@ -108,8 +112,9 @@ public final class GlissKeyboardView extends View {
 
     private static final String EMOJI_CHOICE = "😊";
     private static final String SEND_CHOICE = "➤";
+    private static final String CLIPBOARD_CHOICE = "__CLIP__";
     /** Choices of the held 123 / ABC key; see {@link KeyActionListener#onModeRequested(int)}. */
-    private static final String[] MODE_CHOICES = {"ABC", "123", "=\\*", EMOJI_CHOICE};
+    private static final String[] MODE_CHOICES = {"ABC", "123", "=\\*", EMOJI_CHOICE, CLIPBOARD_CHOICE};
     private static final String[] DOMAINS = {".com", ".fr", ".net", ".org", ".be", ".ch", ".eu"};
 
     private final QwertyLayoutModel layoutModel = new QwertyLayoutModel();
@@ -409,11 +414,12 @@ public final class GlissKeyboardView extends View {
             float keyH = downKey.bottom - downKey.top;
             float widest = 0f;
             for (String v : variants) {
-                widest = Math.max(widest, keyTextPaint.measureText(shown(v)));
+                String measured = CLIPBOARD_CHOICE.equals(v) ? "ABC" : shown(v);
+                widest = Math.max(widest, keyTextPaint.measureText(measured));
             }
-            popupCellW = Math.max(Math.max(downKey.right - downKey.left, 44f * density), widest + 16f * density);
+            popupCellW = Math.max(Math.max(downKey.right - downKey.left, 46f * density), widest + 16f * density);
             popupCellH = Math.max(keyH, 48f * density);
-            popupCols = downKey.popup != null && variants.length > 4 ? 3 : variants.length;
+            popupCols = !modes && !enter && variants.length > 4 ? 3 : variants.length;
             popupRows = (variants.length + popupCols - 1) / popupCols;
             float totalW = popupCellW * popupCols;
             float totalH = popupCellH * popupRows;
@@ -1041,6 +1047,10 @@ public final class GlissKeyboardView extends View {
                 drawLanguageRows(canvas, density);
                 return;
             }
+            if (modePopup) {
+                drawModeStrip(canvas, density);
+                return;
+            }
             Paint.FontMetrics fm = keyTextPaint.getFontMetrics();
             float textOffset = (fm.descent + fm.ascent) * 0.5f;
             int n = activeVariants.length;
@@ -1068,6 +1078,84 @@ public final class GlissKeyboardView extends View {
                 }
             }
             keyTextPaint.setTextSize(baseSize);
+        }
+
+        private void drawModeStrip(Canvas canvas, float density) {
+            int n = activeVariants.length;
+            float pad = 4f * density;
+            float gap = 3f * density;
+            float cellH = getHeight() - pad * 2f;
+            float cellW = (getWidth() - pad * 2f - gap * (n - 1)) / (float) n;
+            QwertyLayoutModel.Mode curMode = layoutModel.getMode();
+            int activeModeIdx = curMode == QwertyLayoutModel.Mode.SYMBOLS ? 1
+                    : (curMode == QwertyLayoutModel.Mode.SYMBOLS_ALT ? 2 : 0);
+
+            int prevTextColor = keyTextPaint.getColor();
+            float prevTextSize = keyTextPaint.getTextSize();
+            Typeface prevTf = keyTextPaint.getTypeface();
+            int prevStrokeColor = iconStrokePaint.getColor();
+            float prevStrokeW = iconStrokePaint.getStrokeWidth();
+
+            for (int i = 0; i < n; i++) {
+                float l = pad + i * (cellW + gap);
+                float t = pad;
+                float rEdge = l + cellW;
+                float b = t + cellH;
+                boolean sel = i == activeVariantIndex;
+                r.set(l, t, rEdge, b);
+                if (sel) {
+                    canvas.drawRoundRect(r, 9f * density, 9f * density, popupSelPaint);
+                } else {
+                    keyBgPaint.setAlpha(110);
+                    canvas.drawRoundRect(r, 9f * density, 9f * density, keyBgPaint);
+                    keyBgPaint.setAlpha(255);
+                }
+
+                int fg = sel ? Color.parseColor("#0D1117")
+                        : (i == activeModeIdx ? accentColor : prevTextColor);
+                String item = activeVariants[i];
+                float cx = l + cellW * 0.5f;
+                float cyCenter = t + cellH * 0.5f;
+
+                if (CLIPBOARD_CHOICE.equals(item)) {
+                    drawClipboardPictogram(canvas, cx, cyCenter, density, fg);
+                } else {
+                    boolean isEmoji = EMOJI_CHOICE.equals(item);
+                    keyTextPaint.setTypeface(isEmoji ? prevTf : languageTextPaint.getTypeface());
+                    keyTextPaint.setTextSize(isEmoji ? 19f * density : 14f * density);
+                    keyTextPaint.setColor(fg);
+                    Paint.FontMetrics m = keyTextPaint.getFontMetrics();
+                    float textY = cyCenter - (m.descent + m.ascent) * 0.5f;
+                    canvas.drawText(item, cx, textY, keyTextPaint);
+                    if (i == activeModeIdx && !sel) {
+                        // Subtle dot under the currently active keyboard mode
+                        iconFillPaint.setColor(accentColor);
+                        canvas.drawCircle(cx, b - 5f * density, 2f * density, iconFillPaint);
+                    }
+                }
+            }
+
+            keyTextPaint.setTypeface(prevTf);
+            keyTextPaint.setTextSize(prevTextSize);
+            keyTextPaint.setColor(prevTextColor);
+            iconStrokePaint.setColor(prevStrokeColor);
+            iconStrokePaint.setStrokeWidth(prevStrokeW);
+        }
+
+        private void drawClipboardPictogram(Canvas canvas, float cx, float cy, float density, int color) {
+            iconStrokePaint.setColor(color);
+            iconStrokePaint.setStrokeWidth(1.8f * density);
+            float w = 13f * density;
+            float h = 16f * density;
+            r.set(cx - w * 0.5f, cy - h * 0.5f + 1.5f * density, cx + w * 0.5f, cy + h * 0.5f + 1.5f * density);
+            canvas.drawRoundRect(r, 2.5f * density, 2.5f * density, iconStrokePaint);
+            // Top clip
+            r.set(cx - 3.5f * density, cy - h * 0.5f - 0.5f * density, cx + 3.5f * density, cy - h * 0.5f + 3f * density);
+            canvas.drawRoundRect(r, 1.5f * density, 1.5f * density, iconStrokePaint);
+            // Two lines inside the notepad
+            float lw = 3.5f * density;
+            canvas.drawLine(cx - lw, cy - 0.5f * density, cx + lw, cy - 0.5f * density, iconStrokePaint);
+            canvas.drawLine(cx - lw, cy + 3.5f * density, cx + lw * 0.65f, cy + 3.5f * density, iconStrokePaint);
         }
     }
 
@@ -1446,6 +1534,8 @@ public final class GlissKeyboardView extends View {
                 keyActionListener.onModeRequested(modeChoice);
             } else if (EMOJI_CHOICE.equals(selectedVariant)) {
                 keyActionListener.onEmojiRequested();
+            } else if (CLIPBOARD_CHOICE.equals(selectedVariant)) {
+                keyActionListener.onClipboardRequested();
             } else if (SEND_CHOICE.equals(selectedVariant)) {
                 keyActionListener.onSendRequested();
             } else if (selectedVariant != null) {
