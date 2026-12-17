@@ -13,6 +13,8 @@ import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.view.animation.AccelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
@@ -77,7 +79,7 @@ public final class CandidatesBarView extends LinearLayout {
     private Runnable onMicClick;
     private boolean micActive;
     private Runnable onEmojiClick;
-    private final Runnable hideFlash = () -> setLivePreviewText(null);
+    private final Runnable hideFlash = this::dismissFlashAnimated;
 
     private OnCandidateSelectedListener listener;
     private OnCandidateLongPressListener longPressListener;
@@ -393,12 +395,25 @@ public final class CandidatesBarView extends LinearLayout {
         livePreviewLabel.setTextColor(primaryColor);
     }
 
+    private void resetPillAndScrollAnim() {
+        livePreviewLabel.animate().cancel();
+        livePreviewLabel.setScaleX(1f);
+        livePreviewLabel.setScaleY(1f);
+        livePreviewLabel.setAlpha(1f);
+        scrollView.animate().cancel();
+        scrollView.setAlpha(1f);
+    }
+
     /** Centered real-time word preview (or shortcut preview) while the finger is swiping. */
     public void setLivePreviewText(String text) {
         removeCallbacks(hideFlash);
+        resetPillAndScrollAnim();
         if (text == null || text.isEmpty()) {
             livePreviewLabel.setVisibility(View.GONE);
             scrollView.setVisibility(View.VISIBLE);
+            if (container.getChildCount() == 0 && !showingShortcuts) {
+                showIdleToolbar();
+            }
             return;
         }
         showingShortcuts = false;
@@ -409,11 +424,48 @@ public final class CandidatesBarView extends LinearLayout {
         livePreviewLabel.setVisibility(View.VISIBLE);
     }
 
-    /** Shows a short status message in the center pill (e.g. the new writing language). */
+    /** Shows a short animated status message in the center pill, then restores the idle toolbar. */
     public void flashMessage(String text) {
         container.removeAllViews();
         setLivePreviewText(text);
+        livePreviewLabel.setScaleX(0.72f);
+        livePreviewLabel.setScaleY(1.18f);
+        livePreviewLabel.setAlpha(0f);
+        livePreviewLabel.animate()
+                .scaleX(1f)
+                .scaleY(1f)
+                .alpha(1f)
+                .setDuration(200L)
+                .setInterpolator(new OvershootInterpolator(1.6f))
+                .start();
         postDelayed(hideFlash, 1100L);
+    }
+
+    private void dismissFlashAnimated() {
+        if (livePreviewLabel.getVisibility() != View.VISIBLE) {
+            setLivePreviewText(null);
+            return;
+        }
+        livePreviewLabel.animate().cancel();
+        livePreviewLabel.animate()
+                .scaleX(0.78f)
+                .scaleY(0.84f)
+                .alpha(0f)
+                .setDuration(160L)
+                .setInterpolator(new AccelerateInterpolator())
+                .withEndAction(() -> {
+                    livePreviewLabel.setScaleX(1f);
+                    livePreviewLabel.setScaleY(1f);
+                    livePreviewLabel.setAlpha(1f);
+                    livePreviewLabel.setVisibility(View.GONE);
+                    scrollView.setVisibility(View.VISIBLE);
+                    if (container.getChildCount() == 0 && !showingShortcuts) {
+                        showIdleToolbar();
+                    }
+                    scrollView.setAlpha(0f);
+                    scrollView.animate().alpha(1f).setDuration(120L).start();
+                })
+                .start();
     }
 
     public void toggleShortcutsBar() {
@@ -428,6 +480,7 @@ public final class CandidatesBarView extends LinearLayout {
 
     public void showShortcutsBar() {
         removeCallbacks(hideFlash);
+        resetPillAndScrollAnim();
         showingShortcuts = true;
         livePreviewLabel.setVisibility(View.GONE);
         scrollView.setVisibility(View.VISIBLE);
@@ -469,6 +522,7 @@ public final class CandidatesBarView extends LinearLayout {
 
     public void setCandidateItems(List<SwipeEngine.CandidateItem> list) {
         removeCallbacks(hideFlash);
+        resetPillAndScrollAnim();
         showingShortcuts = false;
         shortcutsToggleBtn.setTextColor(hintColor);
         livePreviewLabel.setVisibility(View.GONE);
