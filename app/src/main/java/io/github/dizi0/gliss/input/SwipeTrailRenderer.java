@@ -77,41 +77,50 @@ public final class SwipeTrailRenderer {
     }
 
     /**
-     * Renders a smooth quadratic Bezier trail in a single drawPath call.
+     * Renders a smooth quadratic Bezier trail that starts thicker and tapers down to strokeWidthPx.
      */
     public void draw(Canvas canvas, float fadeAlpha01, float offsetX, float offsetY) {
         int count = buffer.size();
         if (count < 2 || fadeAlpha01 <= 0f) {
             return;
         }
-        path.rewind();
-        float x0 = buffer.getX(count - 1);
-        float y0 = buffer.getY(count - 1);
-        path.moveTo(x0, y0);
+        paint.setColor(baseColor);
+        paint.setAlpha(Math.min(255, Math.max(0, Math.round(255f * fadeAlpha01))));
 
-        float prevX = x0;
-        float prevY = y0;
-        for (int i = count - 2, n = 1; i >= 0; i--, n++) {
+        // Buffer stores points oldest (0, start of stroke) -> newest (count - 1, current finger).
+        // Start at 1.75x strokeWidthPx and taper smoothly down to 1.0x at the tip.
+        float prevX = buffer.getX(0);
+        float prevY = buffer.getY(0);
+        float segStartX = prevX;
+        float segStartY = prevY;
+        int totalSegs = count - 1;
+
+        for (int i = 1; i < count; i++) {
             float nx = buffer.getX(i);
             float ny = buffer.getY(i);
-            float midX = (prevX + nx) * 0.5f;
-            float midY = (prevY + ny) * 0.5f;
-            if (n == 1) {
-                path.lineTo(midX, midY);
+            float endX = (i == count - 1) ? nx : (prevX + nx) * 0.5f;
+            float endY = (i == count - 1) ? ny : (prevY + ny) * 0.5f;
+
+            path.rewind();
+            path.moveTo(segStartX, segStartY);
+            if (i == 1) {
+                path.lineTo(endX, endY);
             } else {
-                path.quadTo(prevX, prevY, midX, midY);
+                path.quadTo(prevX, prevY, endX, endY);
             }
+            if (offsetX != 0f || offsetY != 0f) {
+                path.offset(offsetX, offsetY);
+            }
+
+            float progress = i / (float) totalSegs;
+            float widthScale = 1.75f - 0.75f * progress;
+            paint.setStrokeWidth(strokeWidthPx * widthScale * fadeAlpha01);
+            canvas.drawPath(path, paint);
+
+            segStartX = endX;
+            segStartY = endY;
             prevX = nx;
             prevY = ny;
         }
-        path.lineTo(prevX, prevY);
-        if (offsetX != 0f || offsetY != 0f) {
-            path.offset(offsetX, offsetY);
-        }
-
-        paint.setColor(baseColor);
-        paint.setAlpha(Math.min(255, Math.max(0, Math.round(255f * fadeAlpha01))));
-        paint.setStrokeWidth(strokeWidthPx * fadeAlpha01);
-        canvas.drawPath(path, paint);
     }
 }

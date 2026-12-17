@@ -149,12 +149,30 @@ public final class GlissKeyboardView extends View {
     private boolean passwordMode = false;
     private int nextValidCharMask;
     private int activePointerId = MotionEvent.INVALID_POINTER_ID;
+    private android.animation.ValueAnimator splitAnimator;
+    private float splitAnimProgress = 1f;
+    private boolean splitAnimOpening;
 
     public void setHandMode(QwertyLayoutModel.HandMode handMode) {
+        QwertyLayoutModel.HandMode prev = layoutModel.getHandMode();
         layoutModel.setHandMode(handMode);
         keyCacheDirty = true;
         if (keyActionListener != null) {
             keyActionListener.onKeyboardLayoutChanged(layoutModel);
+        }
+        if (prev != handMode && (prev == QwertyLayoutModel.HandMode.SPLIT
+                || handMode == QwertyLayoutModel.HandMode.SPLIT) && getWidth() > 0) {
+            if (splitAnimator != null) splitAnimator.cancel();
+            splitAnimOpening = handMode == QwertyLayoutModel.HandMode.SPLIT;
+            splitAnimProgress = 0f;
+            splitAnimator = android.animation.ValueAnimator.ofFloat(0f, 1f);
+            splitAnimator.setDuration(230L);
+            splitAnimator.setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f));
+            splitAnimator.addUpdateListener(anim -> {
+                splitAnimProgress = (float) anim.getAnimatedValue();
+                invalidate();
+            });
+            splitAnimator.start();
         }
         invalidate();
     }
@@ -692,7 +710,24 @@ public final class GlissKeyboardView extends View {
                 redrawKeyCache();
                 keyCacheDirty = false;
             }
-            canvas.drawBitmap(keyCacheBitmap, 0f, 0f, null);
+            if (splitAnimProgress < 1f) {
+                float w = keyCacheBitmap.getWidth();
+                float h = keyCacheBitmap.getHeight();
+                float mid = w * 0.5f;
+                float offset = (1f - splitAnimProgress) * (w * 0.08f) * (splitAnimOpening ? 1f : -1f);
+
+                canvas.save();
+                canvas.clipRect(0f, 0f, mid, h);
+                canvas.drawBitmap(keyCacheBitmap, offset, 0f, null);
+                canvas.restore();
+
+                canvas.save();
+                canvas.clipRect(mid, 0f, w, h);
+                canvas.drawBitmap(keyCacheBitmap, -offset, 0f, null);
+                canvas.restore();
+            } else {
+                canvas.drawBitmap(keyCacheBitmap, 0f, 0f, null);
+            }
         }
         if (pressedKey != null && !movedAsTrace) {
             float r = 7.5f * getResources().getDisplayMetrics().density;

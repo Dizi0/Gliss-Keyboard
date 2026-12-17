@@ -583,9 +583,14 @@ public final class CandidatesBarView extends LinearLayout {
             float cy = getHeight() * 0.5f;
             paint.setColor(hintColor);
             paint.setStrokeWidth(1.5f * d);
-            r.set(cx - 8.0f * d, cy - 5.5f * d, cx + 8.0f * d, cy + 5.5f * d);
+            // Two separated half-keyboard panels showing the split-keyboard action
+            float gap = 2.4f * d;
+            float halfW = 7.2f * d;
+            float halfH = 5.5f * d;
+            r.set(cx - gap * 0.5f - halfW, cy - halfH, cx - gap * 0.5f, cy + halfH);
             c.drawRoundRect(r, 1.8f * d, 1.8f * d, paint);
-            c.drawLine(cx, cy - 5.5f * d, cx, cy + 5.5f * d, paint);
+            r.set(cx + gap * 0.5f, cy - halfH, cx + gap * 0.5f + halfW, cy + halfH);
+            c.drawRoundRect(r, 1.8f * d, 1.8f * d, paint);
         }
     }
 

@@ -1019,6 +1019,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         if (!Character.isLetterOrDigit(c) && c != ')' && c != '"' && c != '»') return false;
         String closing = ". ";
         int openChev = 0, closeChev = 0, straightQuotes = 0, openCurly = 0, closeCurly = 0;
+        int openExcl = 0, openQuest = 0;
         boolean spaceAfterOpenChev = false;
         for (int i = ctx.length() - 2; i >= 0; i--) {
             char ch = ctx.charAt(i);
@@ -1036,6 +1037,10 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                 openCurly++;
             } else if (ch == '”') {
                 closeCurly++;
+            } else if (ch == '¡') {
+                openExcl++;
+            } else if (ch == '¿') {
+                openQuest++;
             }
         }
         if (openChev > closeChev) {
@@ -1044,6 +1049,10 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
             closing = "\" ";
         } else if (openCurly > closeCurly) {
             closing = "” ";
+        } else if (openQuest > 0) {
+            closing = "? ";
+        } else if (openExcl > 0) {
+            closing = "! ";
         }
         editing++;
         try {
