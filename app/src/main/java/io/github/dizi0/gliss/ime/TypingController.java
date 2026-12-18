@@ -59,6 +59,8 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
 
         default void onGamepadRequested() {}
 
+        default void onHandModeApplied(QwertyLayoutModel.HandMode mode) {}
+
         default void onLanguageSwitchRequested() {}
 
         default void onLanguageChosen(String modeName) {}
@@ -527,7 +529,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
             }
         }
         switch (keyCode) {
-            case QwertyLayoutModel.KEYCODE_SHIFT -> keyboard.toggleShiftOrCapsLock();
+            case QwertyLayoutModel.KEYCODE_SHIFT -> handleShiftTap(ic);
             case QwertyLayoutModel.KEYCODE_SYMBOLS -> {
                 reset();
                 QwertyLayoutModel.Mode cur = keyboard.getLayoutMode();
@@ -705,8 +707,11 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
     /** Backspace held: the word before the cursor goes at once, with the spaces after it. */
     private void deleteWordBefore(InputConnection ic) {
         if (hasSelection(ic)) {
+            CharSequence sel = ic.getSelectedText(0);
+            String deleted = sel != null ? sel.toString() : "";
             ic.commitText("", 1);
             reset();
+            offerRestoreDeleted(deleted);
             return;
         }
         CharSequence before = ic.getTextBeforeCursor(64, 0);
@@ -722,6 +727,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         }
         int n = before.length() - i;
         if (n <= 0) n = 1;
+        String deleted = before.subSequence(before.length() - n, before.length()).toString();
         reset();
         editing++;
         try {
@@ -730,6 +736,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
             editing--;
         }
         updateAutoShift();
+        offerRestoreDeleted(deleted);
     }
 
     private void backspace(InputConnection ic) {
@@ -739,8 +746,11 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         }
         if (hasSelection(ic)) {
             // Selection (Gliss+A, or the app's own "Select all"): erase all of it.
+            CharSequence sel = ic.getSelectedText(0);
+            String deleted = sel != null ? sel.toString() : "";
             ic.commitText("", 1);
             reset();
+            offerRestoreDeleted(deleted);
         } else if (swipeText != null && prefs.isSwipeUndoBackspace() && swipeStillBeforeCursor(ic)) {
             // Right after a swipe: erase the word itself, keeping any automatic leading space so
             // the previous word stays separated if the user re-swipes or taps next.
@@ -1406,6 +1416,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                     case SPLIT -> QwertyLayoutModel.HandMode.ONE_HAND_RIGHT;
                     case ONE_HAND_RIGHT -> QwertyLayoutModel.HandMode.ONE_HAND_LEFT;
                     case ONE_HAND_LEFT -> QwertyLayoutModel.HandMode.NORMAL;
+                    case FLOATING -> QwertyLayoutModel.HandMode.NORMAL;
                 };
                 applyHandMode(next);
             }
@@ -1571,6 +1582,44 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
             showDeleteConfirmDialog(target);
             return;
         }
+        if (restoreLabel != null && word.equals(restoreLabel) && lastDeletedText != null) {
+            String restore = lastDeletedText;
+            lastDeletedText = null;
+            restoreLabel = null;
+            editing++;
+            try {
+                ic.commitText(restore, 1);
+            } finally {
+                editing--;
+            }
+            reset();
+            updateAutoShift();
+            return;
+        }
+        if (symbolShortcutTrigger != null && symbolShortcutExpansion != null
+                && word.equals(symbolShortcutExpansion)) {
+            String trig = symbolShortcutTrigger;
+            String exp = symbolShortcutExpansion;
+            symbolShortcutTrigger = null;
+            symbolShortcutExpansion = null;
+            editing++;
+            try {
+                ic.beginBatchEdit();
+                ic.deleteSurroundingText(trig.length(), 0);
+                ic.commitText(exp + " ", 1);
+            } finally {
+                ic.endBatchEdit();
+                editing--;
+            }
+            reset();
+            autoSpace = true;
+            updateAutoShift();
+            return;
+        }
+        lastDeletedText = null;
+        restoreLabel = null;
+        symbolShortcutTrigger = null;
+        symbolShortcutExpansion = null;
         addWord = null;
         addLabel = null;
         pendingDeleteWord = null;
@@ -1799,6 +1848,21 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         }
         if (prefix.isEmpty()) {
             keyboard.setNextValidCharMask(0);
+            symbolShortcutTrigger = null;
+            symbolShortcutExpansion = null;
+            String token = trailingTokenBeforeCursor(before);
+            if (token != null && !token.isEmpty() && keyboard.getContext() != null) {
+                String exp = TextShortcutsStore.get(keyboard.getContext()).findExpansion(token);
+                if (exp != null) {
+                    symbolShortcutTrigger = token;
+                    symbolShortcutExpansion = exp;
+                    if (bar != null) {
+                        bar.setCandidateItems(java.util.Collections.singletonList(
+                                new SwipeEngine.CandidateItem(exp, 2.0f)));
+                    }
+                    return;
+                }
+            }
             if (bar != null) bar.setCandidateItems(null);
             return;
         }
@@ -1884,6 +1948,105 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
     private String pendingAddOnSpace;
     private String pendingDeleteWord;
     private String pendingDeleteLabel;
+    private String lastDeletedText;
+    private String restoreLabel;
+    private String symbolShortcutTrigger;
+    private String symbolShortcutExpansion;
+
+    private void handleShiftTap(InputConnection ic) {
+        if (!passwordMode && hasSelection(ic)) {
+            CharSequence sel = ic.getSelectedText(0);
+            if (sel != null && sel.length() > 0 && hasLetters(sel)) {
+                String next = cycleCase(sel.toString());
+                int start = selStart >= 0 && selEnd > selStart ? selStart : -1;
+                editing++;
+                try {
+                    ic.beginBatchEdit();
+                    ic.commitText(next, 1);
+                    if (start >= 0) {
+                        ic.setSelection(start, start + next.length());
+                    }
+                } finally {
+                    ic.endBatchEdit();
+                    editing--;
+                }
+                return;
+            }
+        }
+        keyboard.toggleShiftOrCapsLock();
+    }
+
+    private static boolean hasLetters(CharSequence s) {
+        for (int i = 0; i < s.length(); i++) {
+            if (Character.isLetter(s.charAt(i))) return true;
+        }
+        return false;
+    }
+
+    private static String cycleCase(String s) {
+        boolean anyLower = false;
+        boolean anyUpper = false;
+        boolean isTitle = true;
+        boolean atWordStart = true;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (Character.isLetter(c)) {
+                boolean up = Character.isUpperCase(c);
+                if (up) anyUpper = true;
+                else anyLower = true;
+                if (atWordStart ? !up : up) isTitle = false;
+                atWordStart = false;
+            } else {
+                atWordStart = true;
+            }
+        }
+        if (!anyUpper || (!isTitle && anyLower)) {
+            // lowercase or mixed -> Title Case
+            StringBuilder sb = new StringBuilder(s.length());
+            boolean cap = true;
+            for (int i = 0; i < s.length(); i++) {
+                char c = s.charAt(i);
+                if (Character.isLetter(c)) {
+                    sb.append(cap ? Character.toUpperCase(c) : Character.toLowerCase(c));
+                    cap = false;
+                } else {
+                    sb.append(c);
+                    cap = true;
+                }
+            }
+            return sb.toString();
+        }
+        if (isTitle && anyLower) {
+            return s.toUpperCase(Locale.ROOT);
+        }
+        return s.toLowerCase(Locale.ROOT);
+    }
+
+    private void offerRestoreDeleted(String deleted) {
+        if (passwordMode || deleted == null || deleted.trim().length() < 2
+                || bar == null || keyboard.getContext() == null) {
+            lastDeletedText = null;
+            restoreLabel = null;
+            return;
+        }
+        lastDeletedText = deleted;
+        String flat = deleted.replace('\n', ' ').trim();
+        String preview = flat.length() > 14 ? flat.substring(0, 14) + "…" : flat;
+        restoreLabel = keyboard.getContext().getString(R.string.restore_deleted_chip, preview);
+        bar.setCandidateItems(java.util.Collections.singletonList(
+                new SwipeEngine.CandidateItem(restoreLabel, 1f)));
+    }
+
+    private static String trailingTokenBeforeCursor(CharSequence before) {
+        if (before == null || before.length() == 0) return null;
+        int end = before.length();
+        int start = end;
+        while (start > 0 && !Character.isWhitespace(before.charAt(start - 1))) {
+            start--;
+        }
+        if (start == end) return null;
+        return before.subSequence(start, end).toString();
+    }
 
     @Override
     public void onCandidateLongPressed(int index, String word) {
@@ -1892,6 +2055,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         }
         if (isSingleEmojiCandidate(word)
                 || word.equals(addLabel)
+                || word.equals(restoreLabel)
                 || word.equals(pendingClipLabel)
                 || word.equals(pendingDeleteLabel)) {
             return;
@@ -2052,6 +2216,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
     private void applyHandMode(QwertyLayoutModel.HandMode next) {
         prefs.setHandMode(next);
         keyboard.setHandMode(next);
+        host.onHandModeApplied(next);
         if (bar != null) {
             bar.setCurrentHandMode(next);
             if (keyboard.getContext() != null) {
@@ -2059,6 +2224,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                     case SPLIT -> R.string.hand_mode_split;
                     case ONE_HAND_RIGHT -> R.string.hand_mode_right;
                     case ONE_HAND_LEFT -> R.string.hand_mode_left;
+                    case FLOATING -> R.string.hand_mode_floating;
                     case NORMAL -> R.string.hand_mode_normal;
                 };
                 bar.flashMessage(keyboard.getContext().getString(msg));

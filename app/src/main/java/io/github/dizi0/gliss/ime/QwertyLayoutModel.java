@@ -32,7 +32,8 @@ public final class QwertyLayoutModel {
         NORMAL,
         ONE_HAND_LEFT,
         ONE_HAND_RIGHT,
-        SPLIT
+        SPLIT,
+        FLOATING
     }
 
     public static final int KEYCODE_HAND_EXPAND = -12;

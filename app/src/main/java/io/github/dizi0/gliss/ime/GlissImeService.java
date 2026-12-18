@@ -62,6 +62,12 @@ public final class GlissImeService extends InputMethodService
     private EditPanelView editPanel;
     private ClipboardPanelView clipboardPanel;
     private GamepadPanelView gamepadPanel;
+    private android.widget.FrameLayout imeWrapper;
+    private android.widget.LinearLayout rootCard;
+    private android.view.View dragHandleBar;
+    private android.view.View dragHandlePill;
+    private int floatingLeftPx = -1;
+    private int floatingBottomPx = -1;
     private ClipboardManager clipboardManager;
     private ClipboardManager.OnPrimaryClipChangedListener clipListener;
     private boolean currentPasswordField;
@@ -109,8 +115,10 @@ public final class GlissImeService extends InputMethodService
         float density = getResources().getDisplayMetrics().density;
         viewsAppLanguage = AppLocale.get(this);
         Context ui = AppLocale.localized(this);
-        LinearLayout root = new LinearLayout(ui);
-        root.setOrientation(LinearLayout.VERTICAL);
+        imeWrapper = new android.widget.FrameLayout(ui);
+        rootCard = new LinearLayout(ui);
+        rootCard.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout root = rootCard;
 
         candidatesBar = new CandidatesBarView(ui);
         candidatesBar.setOnSettingsClickListener(this::openSettingsApp);
@@ -158,8 +166,117 @@ public final class GlissImeService extends InputMethodService
         root.addView(keysArea, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, heightPx));
 
+        dragHandleBar = buildFloatingDragBar(ui, density);
+        dragHandleBar.setVisibility(View.GONE);
+        root.addView(dragHandleBar, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, Math.round(24f * density)));
+
+        imeWrapper.addView(rootCard, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.Gravity.BOTTOM));
+
         applyPrefsToViews();
-        return root;
+        return imeWrapper;
+    }
+
+    private View buildFloatingDragBar(Context ui, float density) {
+        android.widget.FrameLayout bar = new android.widget.FrameLayout(ui);
+        dragHandlePill = new View(ui);
+        android.widget.FrameLayout.LayoutParams pillLp = new android.widget.FrameLayout.LayoutParams(
+                Math.round(48f * density), Math.round(4f * density), android.view.Gravity.CENTER);
+        bar.addView(dragHandlePill, pillLp);
+
+        final float[] downRaw = new float[2];
+        final int[] downMargin = new int[2];
+        bar.setOnTouchListener((v, event) -> {
+            if (rootCard == null || imeWrapper == null) return false;
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) rootCard.getLayoutParams();
+            switch (event.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN -> {
+                    downRaw[0] = event.getRawX();
+                    downRaw[1] = event.getRawY();
+                    downMargin[0] = lp.leftMargin;
+                    downMargin[1] = lp.bottomMargin;
+                    return true;
+                }
+                case android.view.MotionEvent.ACTION_MOVE -> {
+                    int dx = Math.round(event.getRawX() - downRaw[0]);
+                    int dy = Math.round(event.getRawY() - downRaw[1]);
+                    int maxL = Math.max(0, imeWrapper.getWidth() - rootCard.getWidth());
+                    int maxB = Math.max(0, imeWrapper.getHeight() - rootCard.getHeight());
+                    floatingLeftPx = Math.max(0, Math.min(maxL, downMargin[0] + dx));
+                    floatingBottomPx = Math.max(0, Math.min(maxB, downMargin[1] - dy));
+                    lp.leftMargin = floatingLeftPx;
+                    lp.bottomMargin = floatingBottomPx;
+                    rootCard.setLayoutParams(lp);
+                    return true;
+                }
+            }
+            return false;
+        });
+        return bar;
+    }
+
+    private void applyFloatingContainerLayout(QwertyLayoutModel.HandMode mode) {
+        if (rootCard == null || prefs == null) return;
+        float density = getResources().getDisplayMetrics().density;
+        boolean floating = mode == QwertyLayoutModel.HandMode.FLOATING;
+        if (dragHandleBar != null) {
+            dragHandleBar.setVisibility(floating ? View.VISIBLE : View.GONE);
+        }
+        if (floating) {
+            int screenW = getResources().getDisplayMetrics().widthPixels;
+            int cardW = Math.min(Math.round(316f * density), screenW - Math.round(24f * density));
+            if (floatingLeftPx < 0) {
+                floatingLeftPx = Math.max(0, (screenW - cardW) / 2);
+            }
+            if (floatingBottomPx < 0) {
+                floatingBottomPx = Math.round(18f * density);
+            }
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                    cardW, ViewGroup.LayoutParams.WRAP_CONTENT,
+                    android.view.Gravity.BOTTOM | android.view.Gravity.START);
+            lp.leftMargin = floatingLeftPx;
+            lp.bottomMargin = floatingBottomPx;
+            rootCard.setLayoutParams(lp);
+            android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
+            gd.setColor(prefs.getTheme().boardBgColor);
+            gd.setCornerRadius(14f * density);
+            gd.setStroke(Math.round(1f * density), prefs.getTheme().hintTextColor);
+            rootCard.setBackground(gd);
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+                rootCard.setElevation(10f * density);
+            }
+        } else {
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                    android.view.Gravity.BOTTOM);
+            rootCard.setLayoutParams(lp);
+            rootCard.setBackground(null);
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+                rootCard.setElevation(0f);
+            }
+        }
+        if (dragHandlePill != null) {
+            android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
+            pill.setColor(prefs.getTheme().hintTextColor);
+            pill.setCornerRadius(4f * density);
+            dragHandlePill.setBackground(pill);
+        }
+    }
+
+    @Override
+    public void onComputeInsets(Insets outInsets) {
+        super.onComputeInsets(outInsets);
+        if (prefs != null && prefs.getHandMode() == QwertyLayoutModel.HandMode.FLOATING
+                && imeWrapper != null && rootCard != null && imeWrapper.getHeight() > 0) {
+            outInsets.contentTopInsets = imeWrapper.getHeight();
+            outInsets.visibleTopInsets = imeWrapper.getHeight();
+            outInsets.touchableInsets = Insets.TOUCHABLE_INSETS_REGION;
+            outInsets.touchableRegion.set(
+                    rootCard.getLeft(), rootCard.getTop(),
+                    rootCard.getRight(), rootCard.getBottom());
+        }
     }
 
     private void applyPrefsToViews() {
@@ -199,6 +316,7 @@ public final class GlissImeService extends InputMethodService
         if (gamepadPanel != null) {
             gamepadPanel.applyTheme(theme, trailColor);
         }
+        applyFloatingContainerLayout(prefs.getHandMode());
         if (nativeSwipeEngine != null) {
             NativeSwipeEngine engine = nativeSwipeEngine;
             initExecutor.execute(() -> engine.reloadFromAssets(getApplicationContext()));
@@ -362,6 +480,11 @@ public final class GlissImeService extends InputMethodService
     @Override
     public void onGamepadRequested() {
         showPanel(Panel.GAMEPAD);
+    }
+
+    @Override
+    public void onHandModeApplied(QwertyLayoutModel.HandMode mode) {
+        applyFloatingContainerLayout(mode);
     }
 
     @Override

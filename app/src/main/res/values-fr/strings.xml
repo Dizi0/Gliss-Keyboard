@@ -197,6 +197,14 @@
     <string name="hand_mode_split">Clavier splitté</string>
     <string name="hand_mode_right">Une main à droite</string>
     <string name="hand_mode_left">Une main à gauche</string>
+    <string name="hand_mode_floating">Clavier flottant</string>
+    <string name="restore_deleted_chip">↶ Rétablir « %1$s »</string>
+    <string name="snippets_title">Raccourcis de texte (snippets)</string>
+    <string name="snippets_sub">%1$d raccourci(s) — ex. taper @@ pour insérer un e-mail</string>
+    <string name="snippets_add">Ajouter</string>
+    <string name="snippets_trigger_hint">Mot-clé (ex. @@, tel)</string>
+    <string name="snippets_text_hint">Texte complet à insérer</string>
+    <string name="snippets_empty">Aucun raccourci pour le moment.</string>
     <string name="dict_added">« %1$s » ajouté au dictionnaire</string>
     <string name="dict_already">« %1$s » est déjà dans le dictionnaire</string>
     <string name="theme_custom">Personnalisé</string>

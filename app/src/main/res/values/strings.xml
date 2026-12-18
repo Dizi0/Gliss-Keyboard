@@ -200,6 +200,14 @@
     <string name="hand_mode_split">Split keyboard</string>
     <string name="hand_mode_right">One-handed right</string>
     <string name="hand_mode_left">One-handed left</string>
+    <string name="hand_mode_floating">Floating keyboard</string>
+    <string name="restore_deleted_chip">↶ Restore “%1$s”</string>
+    <string name="snippets_title">Text shortcuts (snippets)</string>
+    <string name="snippets_sub">%1$d shortcut(s) — e.g. type @@ to insert an email</string>
+    <string name="snippets_add">Add</string>
+    <string name="snippets_trigger_hint">Trigger (e.g. @@, tel)</string>
+    <string name="snippets_text_hint">Full text to insert</string>
+    <string name="snippets_empty">No shortcuts yet. Add one below.</string>
     <string name="dict_added">“%1$s” added to the dictionary</string>
     <string name="dict_already">“%1$s” is already in the dictionary</string>
     <string name="theme_custom">Custom</string>

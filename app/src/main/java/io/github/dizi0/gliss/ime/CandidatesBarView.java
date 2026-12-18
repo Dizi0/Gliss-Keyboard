@@ -607,7 +607,7 @@ public final class CandidatesBarView extends LinearLayout {
                         v.getLocationInWindow(loc);
                         float winX = loc[0] + event.getX();
                         float rel = winX - handModePopupLeft;
-                        int idx = Math.max(0, Math.min(4, (int) (rel / (handModePopupWidth / 5f))));
+                        int idx = Math.max(0, Math.min(5, (int) (rel / (handModePopupWidth / 6f))));
                         if (idx != handModeSelectedIdx) {
                             handModeSelectedIdx = idx;
                             v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
@@ -627,7 +627,8 @@ public final class CandidatesBarView extends LinearLayout {
                                 case 1 -> shortcutListener.onHandModeSelected(QwertyLayoutModel.HandMode.SPLIT);
                                 case 2 -> shortcutListener.onHandModeSelected(QwertyLayoutModel.HandMode.ONE_HAND_LEFT);
                                 case 3 -> shortcutListener.onHandModeSelected(QwertyLayoutModel.HandMode.ONE_HAND_RIGHT);
-                                case 4 -> shortcutListener.onGamepadRequested();
+                                case 4 -> shortcutListener.onHandModeSelected(QwertyLayoutModel.HandMode.FLOATING);
+                                case 5 -> shortcutListener.onGamepadRequested();
                             }
                         }
                     } else {
@@ -648,7 +649,7 @@ public final class CandidatesBarView extends LinearLayout {
     private void showHandModePopup(View anchor) {
         if (getWindowToken() == null) return;
         float d = getResources().getDisplayMetrics().density;
-        handModePopupWidth = Math.round(256f * d);
+        handModePopupWidth = Math.round(296f * d);
         int heightPx = Math.round(48f * d);
         if (handModePopupWindow == null) {
             handModePopupView = new HandModePopupView(getContext());
@@ -725,14 +726,15 @@ public final class CandidatesBarView extends LinearLayout {
                 case SPLIT -> 1;
                 case ONE_HAND_LEFT -> 2;
                 case ONE_HAND_RIGHT -> 3;
+                case FLOATING -> 4;
             };
 
             float pad = 4f * d;
             float gap = 3f * d;
-            float cellW = (getWidth() - pad * 2f - gap * 4f) / 5f;
+            float cellW = (getWidth() - pad * 2f - gap * 5f) / 6f;
             float cellH = getHeight() - pad * 2f;
 
-            for (int i = 0; i < 5; i++) {
+            for (int i = 0; i < 6; i++) {
                 float l = pad + i * (cellW + gap);
                 boolean sel = i == handModeSelectedIdx;
                 r.set(l, pad, l + cellW, pad + cellH);
@@ -772,7 +774,15 @@ public final class CandidatesBarView extends LinearLayout {
                         r.set(cx - 2f * d, cy - 5.5f * d, cx + 9f * d, cy + 5.5f * d);
                         c.drawRoundRect(r, 1.8f * d, 1.8f * d, strokePaint);
                     }
-                    case 4 -> { // Gamepad (D-pad cross + A/B dots)
+                    case 4 -> { // Floating keyboard
+                        r.set(cx - 9f * d, cy - 5.5f * d, cx + 9f * d, cy + 5.5f * d);
+                        strokePaint.setAlpha(85);
+                        c.drawRoundRect(r, 1.8f * d, 1.8f * d, strokePaint);
+                        strokePaint.setAlpha(255);
+                        r.set(cx - 5.5f * d, cy - 3.5f * d, cx + 5.5f * d, cy + 3.5f * d);
+                        c.drawRoundRect(r, 1.6f * d, 1.6f * d, strokePaint);
+                    }
+                    case 5 -> { // Gamepad (D-pad cross + A/B dots)
                         c.drawLine(cx - 7.5f * d, cy, cx - 2.5f * d, cy, strokePaint);
                         c.drawLine(cx - 5f * d, cy - 2.5f * d, cx - 5f * d, cy + 2.5f * d, strokePaint);
                         c.drawCircle(cx + 3.5f * d, cy + 1.8f * d, 1.5f * d, fillPaint);
