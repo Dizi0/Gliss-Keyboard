@@ -107,7 +107,7 @@ public final class GestureLog {
         }
 
         private static String clean(String s) {
-            return s == null ? "" : s.replace('\t', ' ').replace('\n', ' ');
+            return s == null ? "" : s.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ');
         }
     }
 

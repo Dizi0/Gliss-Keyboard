@@ -946,10 +946,18 @@ public final class SettingsActivity extends Activity {
         return card;
     }
 
+    private void runOnUiIfAlive(Runnable action) {
+        runOnUiThread(() -> {
+            if (!isFinishing() && !isDestroyed()) {
+                action.run();
+            }
+        });
+    }
+
     /** Copies the chosen picture into the app (at most 1600 px wide) so the keyboard can read it. */
     private void onBackgroundPicked(android.net.Uri uri) {
         Toast.makeText(this, getString(R.string.look_adding_image), Toast.LENGTH_SHORT).show();
-        new Thread(() -> {
+        previewExec.execute(() -> {
             boolean ok = false;
             try {
                 android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
@@ -966,16 +974,20 @@ public final class SettingsActivity extends Activity {
                     bmp = android.graphics.BitmapFactory.decodeStream(in, null, o2);
                 }
                 if (bmp != null) {
-                    java.io.File f = new java.io.File(getFilesDir(), KeyboardPreferences.BACKGROUND_FILE);
-                    try (java.io.FileOutputStream out = new java.io.FileOutputStream(f)) {
-                        ok = bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, out);
+                    try {
+                        java.io.File f = new java.io.File(getFilesDir(), KeyboardPreferences.BACKGROUND_FILE);
+                        try (java.io.FileOutputStream out = new java.io.FileOutputStream(f)) {
+                            ok = bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, out);
+                        }
+                    } finally {
+                        bmp.recycle();
                     }
                 }
             } catch (Exception | OutOfMemoryError e) {
                 ok = false;
             }
             final boolean done = ok;
-            runOnUiThread(() -> {
+            runOnUiIfAlive(() -> {
                 if (done) {
                     int seq = (int) (System.currentTimeMillis() / 1000L) & 0x7FFFFFFF;
                     prefs.setBackgroundImageSeq(seq == 0 ? 1 : seq);
@@ -984,7 +996,7 @@ public final class SettingsActivity extends Activity {
                     Toast.makeText(this, getString(R.string.look_bad_image), Toast.LENGTH_SHORT).show();
                 }
             });
-        }, "GlissBackground").start();
+        });
     }
 
     private View themeTile(KeyboardTheme t) {
@@ -1404,7 +1416,7 @@ public final class SettingsActivity extends Activity {
         }
         if (requestCode == REQ_EXPORT_PROFILE && resultCode == RESULT_OK && data != null && data.getData() != null) {
             android.net.Uri uri = data.getData();
-            new Thread(() -> {
+            previewExec.execute(() -> {
                 String msg;
                 try (java.io.OutputStream out = getContentResolver().openOutputStream(uri)) {
                     if (out == null) throw new java.io.IOException("no stream");
@@ -1414,13 +1426,13 @@ public final class SettingsActivity extends Activity {
                     msg = getString(R.string.export_failed);
                 }
                 final String m = msg;
-                runOnUiThread(() -> Toast.makeText(this, m, Toast.LENGTH_SHORT).show());
-            }, "GlissProfileExport").start();
+                runOnUiIfAlive(() -> Toast.makeText(this, m, Toast.LENGTH_SHORT).show());
+            });
             return;
         }
         if (requestCode == REQ_IMPORT_PROFILE && resultCode == RESULT_OK && data != null && data.getData() != null) {
             android.net.Uri uri = data.getData();
-            new Thread(() -> {
+            previewExec.execute(() -> {
                 String msg;
                 boolean ok = false;
                 try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
@@ -1433,18 +1445,18 @@ public final class SettingsActivity extends Activity {
                 }
                 final String m = msg;
                 final boolean imported = ok;
-                runOnUiThread(() -> {
+                runOnUiIfAlive(() -> {
                     Toast.makeText(this, m, Toast.LENGTH_SHORT).show();
                     if (imported) recreate();
                 });
-            }, "GlissProfileImport").start();
+            });
             return;
         }
         if (requestCode != REQ_EXPORT_LOG || resultCode != RESULT_OK || data == null || data.getData() == null) {
             return;
         }
         android.net.Uri uri = data.getData();
-        new Thread(() -> {
+        previewExec.execute(() -> {
             String msg;
             try (java.io.OutputStream out = getContentResolver().openOutputStream(uri)) {
                 if (out == null) throw new java.io.IOException("no stream");
@@ -1454,8 +1466,8 @@ public final class SettingsActivity extends Activity {
                 msg = getString(R.string.export_failed);
             }
             final String m = msg;
-            runOnUiThread(() -> Toast.makeText(this, m, Toast.LENGTH_SHORT).show());
-        }, "GlissLogExport").start();
+            runOnUiIfAlive(() -> Toast.makeText(this, m, Toast.LENGTH_SHORT).show());
+        });
     }
 
     private View buildTextShortcutsCard() {

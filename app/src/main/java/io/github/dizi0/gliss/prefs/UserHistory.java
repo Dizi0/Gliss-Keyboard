@@ -96,7 +96,9 @@ public final class UserHistory {
     }
 
     private static String norm(String w) {
-        return w == null ? "" : w.trim().replace('’', '\'').toLowerCase(Locale.ROOT);
+        if (w == null) return "";
+        return w.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ')
+                .trim().replace('’', '\'').toLowerCase(Locale.ROOT);
     }
 
     public void addListener(Listener l) {
