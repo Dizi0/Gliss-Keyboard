@@ -439,8 +439,8 @@ public final class GlissKeyboardView extends View {
                 popupCellW = Math.max(Math.max(downKey.right - downKey.left, 46f * density), widest + 16f * density);
                 popupCellH = Math.max(keyH, 48f * density);
             } else {
-                popupCellW = Math.max(Math.max((downKey.right - downKey.left) * 0.90f, 35f * density), widest + 11f * density);
-                popupCellH = Math.max(keyH * 0.84f, 38f * density);
+                popupCellW = Math.max(Math.max((downKey.right - downKey.left) * 1.08f, 42f * density), widest + 14f * density);
+                popupCellH = Math.max(keyH * 1.0f, 45.6f * density);
             }
             popupCols = !modes && !enter && variants.length > 4 ? 3 : variants.length;
             popupRows = (variants.length + popupCols - 1) / popupCols;
@@ -1098,7 +1098,7 @@ public final class GlissKeyboardView extends View {
             int rows = (n + cols - 1) / cols;
             float cellH = getHeight() / (float) rows;
             final float baseSize = keyTextPaint.getTextSize();
-            final float popupTextSize = 17.5f * density;
+            final float popupTextSize = 19.5f * density;
             float pad = 3f * density;
             float gap = 2.5f * density;
             float cellW = (getWidth() - pad * 2f - gap * (cols - 1)) / (float) cols;
