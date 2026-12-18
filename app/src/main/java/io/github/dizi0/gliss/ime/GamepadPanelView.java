@@ -39,10 +39,10 @@ public final class GamepadPanelView extends LinearLayout {
         super(context);
         setOrientation(HORIZONTAL);
         setGravity(Gravity.CENTER_VERTICAL);
-        int p = dp(10);
+        int p = dp(8);
         setPadding(p, p, p, p);
 
-        // Left: 3x3 cross D-pad
+        // Left: 3x3 responsive cross D-pad (fills column cleanly without clipping)
         LinearLayout dpadCol = new LinearLayout(context);
         dpadCol.setOrientation(VERTICAL);
         dpadCol.setGravity(Gravity.CENTER);
@@ -65,41 +65,41 @@ public final class GamepadPanelView extends LinearLayout {
         botRow.addView(spacer(), cellLp());
         dpadCol.addView(botRow, rowLp());
 
-        addView(dpadCol, new LayoutParams(0, LayoutParams.MATCH_PARENT, 1.35f));
+        addView(dpadCol, new LayoutParams(0, LayoutParams.MATCH_PARENT, 1.45f));
 
-        // Center: ABC return button
+        // Center: compact ABC return button
         LinearLayout centerCol = new LinearLayout(context);
         centerCol.setOrientation(VERTICAL);
         centerCol.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        closeBtn = makeBtn("ABC", 14f);
+        closeBtn = makeBtn("ABC", 13f);
         closeBtn.setOnClickListener(v -> {
             if (listener != null) listener.onGamepadClose();
         });
-        LayoutParams closeLp = new LayoutParams(dp(64), dp(42));
+        LayoutParams closeLp = new LayoutParams(dp(50), dp(36));
         closeLp.bottomMargin = dp(4);
         centerCol.addView(closeBtn, closeLp);
-        addView(centerCol, new LayoutParams(0, LayoutParams.MATCH_PARENT, 0.65f));
+        addView(centerCol, new LayoutParams(0, LayoutParams.MATCH_PARENT, 0.50f));
 
-        // Right: B & A controller buttons (diagonal stagger like a classic gamepad)
+        // Right: B & A controller buttons sized cleanly inside equal halves
         LinearLayout abCol = new LinearLayout(context);
         abCol.setOrientation(HORIZONTAL);
         abCol.setGravity(Gravity.CENTER);
 
         LinearLayout bWrap = new LinearLayout(context);
-        bWrap.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        bWrap.setPadding(0, dp(28), dp(6), 0);
+        bWrap.setGravity(Gravity.CENTER);
+        bWrap.setPadding(0, dp(22), dp(2), 0);
         btnB = actionPadBtn("B", KeyEvent.KEYCODE_BUTTON_B);
-        bWrap.addView(btnB, new LayoutParams(dp(66), dp(66)));
+        bWrap.addView(btnB, new LayoutParams(dp(54), dp(54)));
 
         LinearLayout aWrap = new LinearLayout(context);
-        aWrap.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-        aWrap.setPadding(dp(6), 0, 0, dp(28));
+        aWrap.setGravity(Gravity.CENTER);
+        aWrap.setPadding(dp(2), 0, 0, dp(22));
         btnA = actionPadBtn("A", KeyEvent.KEYCODE_BUTTON_A);
-        aWrap.addView(btnA, new LayoutParams(dp(66), dp(66)));
+        aWrap.addView(btnA, new LayoutParams(dp(54), dp(54)));
 
-        abCol.addView(bWrap, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
-        abCol.addView(aWrap, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
-        addView(abCol, new LayoutParams(0, LayoutParams.MATCH_PARENT, 1.25f));
+        abCol.addView(bWrap, new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f));
+        abCol.addView(aWrap, new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f));
+        addView(abCol, new LayoutParams(0, LayoutParams.MATCH_PARENT, 1.35f));
 
         applyTheme(theme, accent);
     }
@@ -117,8 +117,8 @@ public final class GamepadPanelView extends LinearLayout {
             styleRounded(tv, theme.keyBgColor, theme.keyTextColor, dp(12), false);
         }
         styleRounded(closeBtn, theme.fnKeyBgColor, theme.keyTextColor, dp(12), false);
-        styleRounded(btnA, accentColor, Color.parseColor("#0D1117"), dp(33), true);
-        styleRounded(btnB, theme.fnKeyBgColor, accentColor, dp(33), true);
+        styleRounded(btnA, accentColor, Color.parseColor("#0D1117"), dp(27), true);
+        styleRounded(btnB, theme.fnKeyBgColor, accentColor, dp(27), true);
     }
 
     private void styleRounded(TextView tv, int bg, int fg, int radiusPx, boolean boldBorder) {
@@ -184,11 +184,11 @@ public final class GamepadPanelView extends LinearLayout {
     }
 
     private LayoutParams rowLp() {
-        return new LayoutParams(LayoutParams.WRAP_CONTENT, 0, 1f);
+        return new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f);
     }
 
     private LayoutParams cellLp() {
-        LayoutParams lp = new LayoutParams(dp(48), LayoutParams.MATCH_PARENT);
+        LayoutParams lp = new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f);
         int m = dp(2);
         lp.setMargins(m, m, m, m);
         return lp;
