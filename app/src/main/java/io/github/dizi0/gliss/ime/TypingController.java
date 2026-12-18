@@ -57,6 +57,8 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
 
         default void onClipboardRequested() {}
 
+        default void onGamepadRequested() {}
+
         default void onLanguageSwitchRequested() {}
 
         default void onLanguageChosen(String modeName) {}
@@ -219,6 +221,9 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         android.content.Context ctx = keyboard.getContext();
         if (ctx != null && prefs.isArabicTashkeel()) {
             ArabicTashkeel.get(ctx).preload();
+        }
+        if (bar != null) {
+            bar.setCurrentHandMode(prefs.getHandMode());
         }
         if (ctx != null && !passwordMode) {
             ClipboardStore.get(ctx).captureFromSystem(ctx, false);
@@ -1402,17 +1407,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                     case ONE_HAND_RIGHT -> QwertyLayoutModel.HandMode.ONE_HAND_LEFT;
                     case ONE_HAND_LEFT -> QwertyLayoutModel.HandMode.NORMAL;
                 };
-                prefs.setHandMode(next);
-                keyboard.setHandMode(next);
-                if (bar != null && keyboard.getContext() != null) {
-                    int msg = switch (next) {
-                        case SPLIT -> R.string.hand_mode_split;
-                        case ONE_HAND_RIGHT -> R.string.hand_mode_right;
-                        case ONE_HAND_LEFT -> R.string.hand_mode_left;
-                        case NORMAL -> R.string.hand_mode_normal;
-                    };
-                    bar.flashMessage(keyboard.getContext().getString(msg));
-                }
+                applyHandMode(next);
             }
             case UNDO -> {
                 if (!ic.performContextMenuAction(android.R.id.undo)) {
@@ -2042,6 +2037,33 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
     @Override
     public void onSettingsRequested() {
         host.onSettingsRequested();
+    }
+
+    @Override
+    public void onHandModeSelected(QwertyLayoutModel.HandMode mode) {
+        applyHandMode(mode);
+    }
+
+    @Override
+    public void onGamepadRequested() {
+        host.onGamepadRequested();
+    }
+
+    private void applyHandMode(QwertyLayoutModel.HandMode next) {
+        prefs.setHandMode(next);
+        keyboard.setHandMode(next);
+        if (bar != null) {
+            bar.setCurrentHandMode(next);
+            if (keyboard.getContext() != null) {
+                int msg = switch (next) {
+                    case SPLIT -> R.string.hand_mode_split;
+                    case ONE_HAND_RIGHT -> R.string.hand_mode_right;
+                    case ONE_HAND_LEFT -> R.string.hand_mode_left;
+                    case NORMAL -> R.string.hand_mode_normal;
+                };
+                bar.flashMessage(keyboard.getContext().getString(msg));
+            }
+        }
     }
 
     @Override

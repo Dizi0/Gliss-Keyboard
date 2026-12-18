@@ -40,7 +40,8 @@ public final class GlissImeService extends InputMethodService
         implements TypingController.Host,
         EmojiPanelView.Listener,
         EditPanelView.Listener,
-        ClipboardPanelView.Listener {
+        ClipboardPanelView.Listener,
+        GamepadPanelView.Listener {
 
     private static final String TAG = "GlissIME";
 
@@ -60,6 +61,7 @@ public final class GlissImeService extends InputMethodService
     private EmojiPanelView emojiPanel;
     private EditPanelView editPanel;
     private ClipboardPanelView clipboardPanel;
+    private GamepadPanelView gamepadPanel;
     private ClipboardManager clipboardManager;
     private ClipboardManager.OnPrimaryClipChangedListener clipListener;
     private boolean currentPasswordField;
@@ -148,6 +150,11 @@ public final class GlissImeService extends InputMethodService
         clipboardPanel.setVisibility(View.GONE);
         keysArea.addView(clipboardPanel, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        gamepadPanel = new GamepadPanelView(ui);
+        gamepadPanel.setListener(this);
+        gamepadPanel.setVisibility(View.GONE);
+        keysArea.addView(gamepadPanel, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         root.addView(keysArea, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, heightPx));
 
@@ -188,6 +195,9 @@ public final class GlissImeService extends InputMethodService
         }
         if (clipboardPanel != null) {
             clipboardPanel.applyTheme(theme, trailColor);
+        }
+        if (gamepadPanel != null) {
+            gamepadPanel.applyTheme(theme, trailColor);
         }
         if (nativeSwipeEngine != null) {
             NativeSwipeEngine engine = nativeSwipeEngine;
@@ -350,6 +360,11 @@ public final class GlissImeService extends InputMethodService
     }
 
     @Override
+    public void onGamepadRequested() {
+        showPanel(Panel.GAMEPAD);
+    }
+
+    @Override
     public void onMicPermissionNeeded() {
         Intent intent = new Intent(this, SettingsActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -400,7 +415,7 @@ public final class GlissImeService extends InputMethodService
     // Overlay panels (Emoji, Edit pad, Clipboard)
     // ------------------------------------------------------------------------------------------
 
-    private enum Panel { NONE, EMOJI, EDIT, CLIPBOARD }
+    private enum Panel { NONE, EMOJI, EDIT, CLIPBOARD, GAMEPAD }
 
     private void toggleEmojiPanel() {
         boolean isEmoji = emojiPanel != null && emojiPanel.getVisibility() == View.VISIBLE;
@@ -418,6 +433,7 @@ public final class GlissImeService extends InputMethodService
         if (emojiPanel != null) emojiPanel.setVisibility(panel == Panel.EMOJI ? View.VISIBLE : View.GONE);
         if (editPanel != null) editPanel.setVisibility(panel == Panel.EDIT ? View.VISIBLE : View.GONE);
         if (clipboardPanel != null) clipboardPanel.setVisibility(panel == Panel.CLIPBOARD ? View.VISIBLE : View.GONE);
+        if (gamepadPanel != null) gamepadPanel.setVisibility(panel == Panel.GAMEPAD ? View.VISIBLE : View.GONE);
         keyboardView.setVisibility(overlay ? View.INVISIBLE : View.VISIBLE);
 
         View keysArea = (View) keyboardView.getParent();
@@ -484,6 +500,20 @@ public final class GlissImeService extends InputMethodService
 
     @Override
     public void onEditClose() {
+        showPanel(Panel.NONE);
+        if (typing != null) typing.updateAutoShift();
+    }
+
+    @Override
+    public void onGamepadKeyEvent(int keyCode, int action) {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        long now = SystemClock.uptimeMillis();
+        ic.sendKeyEvent(new KeyEvent(now, now, action, keyCode, 0));
+    }
+
+    @Override
+    public void onGamepadClose() {
         showPanel(Panel.NONE);
         if (typing != null) typing.updateAutoShift();
     }

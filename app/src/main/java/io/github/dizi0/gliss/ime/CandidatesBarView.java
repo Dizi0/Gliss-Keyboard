@@ -54,6 +54,14 @@ public final class CandidatesBarView extends LinearLayout {
 
     public interface OnShortcutActionListener {
         void onShortcutAction(ShortcutAction action);
+        default void onHandModeSelected(QwertyLayoutModel.HandMode mode) {}
+        default void onGamepadRequested() {}
+    }
+
+    private QwertyLayoutModel.HandMode currentHandMode = QwertyLayoutModel.HandMode.NORMAL;
+
+    public void setCurrentHandMode(QwertyLayoutModel.HandMode mode) {
+        this.currentHandMode = mode != null ? mode : QwertyLayoutModel.HandMode.NORMAL;
     }
 
     private static final int MAX_VISIBLE = 3;  // as on Swype: three words, easy to hit
@@ -560,9 +568,217 @@ public final class CandidatesBarView extends LinearLayout {
         addIdleToolView(new EditPadGlyph(getContext()), getContext().getString(R.string.chip_edit), () -> {
             if (shortcutListener != null) shortcutListener.onShortcutAction(ShortcutAction.EDIT);
         });
-        addIdleToolView(new HandModeGlyph(getContext()), getContext().getString(R.string.bar_hand_mode), () -> {
-            if (shortcutListener != null) shortcutListener.onShortcutAction(ShortcutAction.HAND_MODE);
+        HandModeGlyph handBtn = new HandModeGlyph(getContext());
+        handBtn.setContentDescription(getContext().getString(R.string.bar_hand_mode));
+        attachHandModeTouch(handBtn);
+        container.addView(handBtn, new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f));
+    }
+
+    private android.widget.PopupWindow handModePopupWindow;
+    private HandModePopupView handModePopupView;
+    private int handModePopupLeft;
+    private int handModePopupWidth;
+    private int handModeSelectedIdx = -1;
+
+    private void attachHandModeTouch(View anchor) {
+        final boolean[] longPressed = {false};
+        final Runnable showPopup = () -> {
+            longPressed[0] = true;
+            anchor.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+            showHandModePopup(anchor);
+        };
+        anchor.setOnTouchListener((v, event) -> {
+            switch (event.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN -> {
+                    longPressed[0] = false;
+                    handModeSelectedIdx = -1;
+                    v.postDelayed(showPopup, 250L);
+                    return true;
+                }
+                case android.view.MotionEvent.ACTION_MOVE -> {
+                    if (longPressed[0] && handModePopupWindow != null && handModePopupWindow.isShowing()) {
+                        int[] loc = new int[2];
+                        v.getLocationInWindow(loc);
+                        float winX = loc[0] + event.getX();
+                        float rel = winX - handModePopupLeft;
+                        int idx = Math.max(0, Math.min(4, (int) (rel / (handModePopupWidth / 5f))));
+                        if (idx != handModeSelectedIdx) {
+                            handModeSelectedIdx = idx;
+                            v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+                            if (handModePopupView != null) handModePopupView.invalidate();
+                        }
+                    }
+                    return true;
+                }
+                case android.view.MotionEvent.ACTION_UP -> {
+                    v.removeCallbacks(showPopup);
+                    if (longPressed[0]) {
+                        int chosen = handModeSelectedIdx;
+                        dismissHandModePopup();
+                        if (shortcutListener != null) {
+                            switch (chosen) {
+                                case 0 -> shortcutListener.onHandModeSelected(QwertyLayoutModel.HandMode.NORMAL);
+                                case 1 -> shortcutListener.onHandModeSelected(QwertyLayoutModel.HandMode.SPLIT);
+                                case 2 -> shortcutListener.onHandModeSelected(QwertyLayoutModel.HandMode.ONE_HAND_LEFT);
+                                case 3 -> shortcutListener.onHandModeSelected(QwertyLayoutModel.HandMode.ONE_HAND_RIGHT);
+                                case 4 -> shortcutListener.onGamepadRequested();
+                            }
+                        }
+                    } else {
+                        if (shortcutListener != null) shortcutListener.onShortcutAction(ShortcutAction.HAND_MODE);
+                    }
+                    return true;
+                }
+                case android.view.MotionEvent.ACTION_CANCEL -> {
+                    v.removeCallbacks(showPopup);
+                    dismissHandModePopup();
+                    return true;
+                }
+            }
+            return false;
         });
+    }
+
+    private void showHandModePopup(View anchor) {
+        if (getWindowToken() == null) return;
+        float d = getResources().getDisplayMetrics().density;
+        handModePopupWidth = Math.round(256f * d);
+        int heightPx = Math.round(48f * d);
+        if (handModePopupWindow == null) {
+            handModePopupView = new HandModePopupView(getContext());
+            handModePopupWindow = new android.widget.PopupWindow(handModePopupView, handModePopupWidth, heightPx, false);
+            handModePopupWindow.setClippingEnabled(false);
+            handModePopupWindow.setTouchable(false);
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+                handModePopupWindow.setElevation(14f * d);
+            }
+        } else {
+            handModePopupWindow.setWidth(handModePopupWidth);
+            handModePopupWindow.setHeight(heightPx);
+        }
+        int[] loc = new int[2];
+        anchor.getLocationInWindow(loc);
+        int screenW = getResources().getDisplayMetrics().widthPixels;
+        handModePopupLeft = Math.max(Math.round(6f * d),
+                Math.min(screenW - handModePopupWidth - Math.round(6f * d),
+                        loc[0] + anchor.getWidth() / 2 - handModePopupWidth / 2));
+        int screenY = loc[1] + anchor.getHeight() + Math.round(4f * d);
+        handModePopupView.invalidate();
+        if (handModePopupWindow.isShowing()) {
+            handModePopupWindow.update(handModePopupLeft, screenY, handModePopupWidth, heightPx);
+        } else {
+            handModePopupWindow.showAtLocation(this, Gravity.NO_GRAVITY, handModePopupLeft, screenY);
+        }
+    }
+
+    private void dismissHandModePopup() {
+        handModeSelectedIdx = -1;
+        if (handModePopupWindow != null && handModePopupWindow.isShowing()) {
+            try {
+                handModePopupWindow.dismiss();
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    /** Hover menu for keyboard layout modes: Normal, Split, One-hand Left, One-hand Right, Gamepad. */
+    private final class HandModePopupView extends View {
+        private final Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint cardPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint selPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF r = new RectF();
+
+        HandModePopupView(Context context) {
+            super(context);
+            strokePaint.setStyle(Paint.Style.STROKE);
+            strokePaint.setStrokeCap(Paint.Cap.ROUND);
+            strokePaint.setStrokeJoin(Paint.Join.ROUND);
+            fillPaint.setStyle(Paint.Style.FILL);
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            float d = getResources().getDisplayMetrics().density;
+            bgPaint.setColor(pillBgColor);
+            cardPaint.setColor(Color.argb(90, 255, 255, 255));
+            selPaint.setColor(primaryColor);
+
+            float rad = 12f * d;
+            r.set(1f, 1f, getWidth() - 1f, getHeight() - 1f);
+            c.drawRoundRect(r, rad, rad, bgPaint);
+            strokePaint.setColor(primaryColor);
+            strokePaint.setAlpha(140);
+            strokePaint.setStrokeWidth(1.2f * d);
+            c.drawRoundRect(r, rad, rad, strokePaint);
+            strokePaint.setAlpha(255);
+
+            int activeIdx = switch (currentHandMode) {
+                case NORMAL -> 0;
+                case SPLIT -> 1;
+                case ONE_HAND_LEFT -> 2;
+                case ONE_HAND_RIGHT -> 3;
+            };
+
+            float pad = 4f * d;
+            float gap = 3f * d;
+            float cellW = (getWidth() - pad * 2f - gap * 4f) / 5f;
+            float cellH = getHeight() - pad * 2f;
+
+            for (int i = 0; i < 5; i++) {
+                float l = pad + i * (cellW + gap);
+                boolean sel = i == handModeSelectedIdx;
+                r.set(l, pad, l + cellW, pad + cellH);
+                c.drawRoundRect(r, 9f * d, 9f * d, sel ? selPaint : cardPaint);
+
+                int fg = sel ? Color.parseColor("#0D1117") : (i == activeIdx ? primaryColor : textColor);
+                float cx = l + cellW * 0.5f;
+                float cy = pad + cellH * 0.5f;
+                strokePaint.setColor(fg);
+                strokePaint.setStrokeWidth(1.6f * d);
+                fillPaint.setColor(fg);
+
+                switch (i) {
+                    case 0 -> { // Normal full keyboard
+                        r.set(cx - 9f * d, cy - 5.5f * d, cx + 9f * d, cy + 5.5f * d);
+                        c.drawRoundRect(r, 1.8f * d, 1.8f * d, strokePaint);
+                    }
+                    case 1 -> { // Split keyboard
+                        r.set(cx - 9.5f * d, cy - 5.5f * d, cx - 2f * d, cy + 5.5f * d);
+                        c.drawRoundRect(r, 1.5f * d, 1.5f * d, strokePaint);
+                        r.set(cx + 2f * d, cy - 5.5f * d, cx + 9.5f * d, cy + 5.5f * d);
+                        c.drawRoundRect(r, 1.5f * d, 1.5f * d, strokePaint);
+                    }
+                    case 2 -> { // One-hand left
+                        r.set(cx - 9f * d, cy - 5.5f * d, cx + 9f * d, cy + 5.5f * d);
+                        strokePaint.setAlpha(95);
+                        c.drawRoundRect(r, 1.8f * d, 1.8f * d, strokePaint);
+                        strokePaint.setAlpha(255);
+                        r.set(cx - 9f * d, cy - 5.5f * d, cx + 2f * d, cy + 5.5f * d);
+                        c.drawRoundRect(r, 1.8f * d, 1.8f * d, strokePaint);
+                    }
+                    case 3 -> { // One-hand right
+                        r.set(cx - 9f * d, cy - 5.5f * d, cx + 9f * d, cy + 5.5f * d);
+                        strokePaint.setAlpha(95);
+                        c.drawRoundRect(r, 1.8f * d, 1.8f * d, strokePaint);
+                        strokePaint.setAlpha(255);
+                        r.set(cx - 2f * d, cy - 5.5f * d, cx + 9f * d, cy + 5.5f * d);
+                        c.drawRoundRect(r, 1.8f * d, 1.8f * d, strokePaint);
+                    }
+                    case 4 -> { // Gamepad (D-pad cross + A/B dots)
+                        c.drawLine(cx - 7.5f * d, cy, cx - 2.5f * d, cy, strokePaint);
+                        c.drawLine(cx - 5f * d, cy - 2.5f * d, cx - 5f * d, cy + 2.5f * d, strokePaint);
+                        c.drawCircle(cx + 3.5f * d, cy + 1.8f * d, 1.5f * d, fillPaint);
+                        c.drawCircle(cx + 6.8f * d, cy - 1.5f * d, 1.5f * d, fillPaint);
+                    }
+                }
+                if (i == activeIdx && !sel) {
+                    fillPaint.setColor(primaryColor);
+                    c.drawCircle(cx, pad + cellH - 4.5f * d, 2f * d, fillPaint);
+                }
+            }
+        }
     }
 
     /** Monochrome split/one-hand layout pictogram for the idle toolbar. */

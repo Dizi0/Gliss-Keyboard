@@ -1093,23 +1093,30 @@ public final class GlissKeyboardView extends View {
             int rows = (n + cols - 1) / cols;
             float cellH = getHeight() / (float) rows;
             final float baseSize = keyTextPaint.getTextSize();
+            float pad = 4f * density;
+            float gap = 3f * density;
+            float cellW = (getWidth() - pad * 2f - gap * (cols - 1)) / (float) cols;
+            float rowH = (getHeight() - pad * 2f - gap * (rows - 1)) / (float) rows;
             for (int i = 0; i < n; i++) {
-                float l = (i % cols) * popupCellW;
-                float top = (rows - 1 - i / cols) * cellH;  // first items on the bottom row
+                float l = pad + (i % cols) * (cellW + gap);
+                float top = pad + (rows - 1 - i / cols) * (rowH + gap);  // first items on the bottom row
+                r.set(l, top, l + cellW, top + rowH);
                 // Harakat are small marks: drawn half as big again to be told apart.
                 boolean mark = !shown(activeVariants[i]).equals(activeVariants[i]);
                 keyTextPaint.setTextSize(mark ? baseSize * 1.5f : baseSize);
                 Paint.FontMetrics m = keyTextPaint.getFontMetrics();
-                float cy = top + cellH * 0.5f - (m.descent + m.ascent) * 0.5f;
+                float cy = top + rowH * 0.5f - (m.descent + m.ascent) * 0.5f;
                 if (i == activeVariantIndex) {
-                    r.set(l + 3f * density, top + 3f * density, l + popupCellW - 3f * density, top + cellH - 3f * density);
                     canvas.drawRoundRect(r, 9f * density, 9f * density, popupSelPaint);
                     int prev = keyTextPaint.getColor();
                     keyTextPaint.setColor(Color.parseColor("#0D1117"));
-                    canvas.drawText(shown(activeVariants[i]), l + popupCellW * 0.5f, cy, keyTextPaint);
+                    canvas.drawText(shown(activeVariants[i]), l + cellW * 0.5f, cy, keyTextPaint);
                     keyTextPaint.setColor(prev);
                 } else {
-                    canvas.drawText(shown(activeVariants[i]), l + popupCellW * 0.5f, cy, keyTextPaint);
+                    keyBgPaint.setAlpha(110);
+                    canvas.drawRoundRect(r, 9f * density, 9f * density, keyBgPaint);
+                    keyBgPaint.setAlpha(255);
+                    canvas.drawText(shown(activeVariants[i]), l + cellW * 0.5f, cy, keyTextPaint);
                 }
             }
             keyTextPaint.setTextSize(baseSize);
