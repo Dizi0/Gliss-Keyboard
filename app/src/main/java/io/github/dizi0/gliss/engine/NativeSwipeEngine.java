@@ -324,6 +324,9 @@ public final class NativeSwipeEngine implements SwipeEngine, UserHistory.Listene
             traceCount = 0;
             completedCount = 0;
         }
+        if (traceMemory != null) {
+            traceMemory.flush(nativeBridge, nativeLock);
+        }
         synchronized (nativeLock) {
             nativeBridge.destroy();
         }

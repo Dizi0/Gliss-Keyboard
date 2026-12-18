@@ -282,6 +282,18 @@ public final class UserHistory {
         }
     }
 
+    /** Discards any pending save and reloads learned history from disk (e.g. after profile import). */
+    public synchronized void reload() {
+        if (pendingSave != null) {
+            pendingSave.cancel(false);
+            pendingSave = null;
+        }
+        words.clear();
+        pairs.clear();
+        trigrams.clear();
+        load();
+    }
+
     private void save() {
         StringBuilder sb = new StringBuilder();
         synchronized (this) {

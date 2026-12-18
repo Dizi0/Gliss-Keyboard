@@ -108,6 +108,18 @@ final class TraceMemoryStore {
         }, SAVE_DELAY_MS, TimeUnit.MILLISECONDS);
     }
 
+    synchronized void flush(NativeDtwBridge bridge, Object lock) {
+        if (pendingSave != null && !pendingSave.isDone()) {
+            pendingSave.cancel(false);
+            pendingSave = null;
+            byte[] data;
+            synchronized (lock) {
+                data = bridge.exportTraceMemory();
+            }
+            write(data);
+        }
+    }
+
     void clear(NativeDtwBridge bridge) {
         bridge.importTraceMemory(new byte[0]);
         io.execute(() -> write(new byte[0]));

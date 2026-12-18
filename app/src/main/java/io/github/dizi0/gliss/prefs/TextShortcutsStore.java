@@ -95,6 +95,10 @@ public final class TextShortcutsStore {
         return new ArrayList<>(byKey.values());
     }
 
+    public synchronized void reload() {
+        load();
+    }
+
     private void load() {
         byKey.clear();
         String raw = prefs.getString(KEY_LIST, null);

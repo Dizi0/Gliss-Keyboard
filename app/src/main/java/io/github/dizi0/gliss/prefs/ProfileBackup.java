@@ -27,7 +27,9 @@ import org.json.JSONObject;
 public final class ProfileBackup {
 
     private static final String ENTRY_PREFS = "prefs.json";
+    private static final String ENTRY_SHORTCUTS = "shortcuts.json";
     private static final String[] DATA_FILES = {"user_history.tsv", "trace_memory.tsv"};
+    private static final int MAX_JSON_ENTRY_BYTES = 2 * 1024 * 1024;
 
     private ProfileBackup() {
     }
@@ -66,9 +68,15 @@ public final class ProfileBackup {
         }
 
         File dir = app.getFilesDir();
+        String shortcutsJson = app.getSharedPreferences("gliss_text_shortcuts", Context.MODE_PRIVATE)
+                .getString("shortcuts", "[]");
         try (ZipOutputStream zos = new ZipOutputStream(out)) {
             zos.putNextEntry(new ZipEntry(ENTRY_PREFS));
             zos.write(root.toString().getBytes(StandardCharsets.UTF_8));
+            zos.closeEntry();
+
+            zos.putNextEntry(new ZipEntry(ENTRY_SHORTCUTS));
+            zos.write((shortcutsJson != null ? shortcutsJson : "[]").getBytes(StandardCharsets.UTF_8));
             zos.closeEntry();
 
             byte[] buf = new byte[16 * 1024];
@@ -97,6 +105,12 @@ public final class ProfileBackup {
                     byte[] bytes = readEntryBytes(zis);
                     restorePrefs(app, new String(bytes, StandardCharsets.UTF_8));
                     sawPrefs = true;
+                } else if (ENTRY_SHORTCUTS.equals(name)) {
+                    byte[] bytes = readEntryBytes(zis);
+                    app.getSharedPreferences("gliss_text_shortcuts", Context.MODE_PRIVATE)
+                            .edit()
+                            .putString("shortcuts", new String(bytes, StandardCharsets.UTF_8))
+                            .commit();
                 } else {
                     for (String allowed : DATA_FILES) {
                         if (allowed.equals(name)) {
@@ -108,7 +122,8 @@ public final class ProfileBackup {
                                 while ((n = zis.read(buf)) > 0) fos.write(buf, 0, n);
                             }
                             if (!tmp.renameTo(target)) {
-                                // Fallback copy if rename fails
+                                copyFile(tmp, target);
+                                //noinspection ResultOfMethodCallIgnored
                                 tmp.delete();
                             }
                             break;
@@ -120,6 +135,19 @@ public final class ProfileBackup {
         }
         if (!sawPrefs) {
             throw new IOException("Invalid Gliss profile archive");
+        }
+        UserHistory.get(app).reload();
+        TextShortcutsStore.get(app).reload();
+    }
+
+    private static void copyFile(File src, File dst) throws IOException {
+        try (FileInputStream fis = new FileInputStream(src);
+             FileOutputStream fos = new FileOutputStream(dst, false)) {
+            byte[] buf = new byte[16 * 1024];
+            int n;
+            while ((n = fis.read(buf)) > 0) {
+                fos.write(buf, 0, n);
+            }
         }
     }
 
@@ -161,8 +189,15 @@ public final class ProfileBackup {
     private static byte[] readEntryBytes(InputStream in) throws IOException {
         ByteArrayOutputStream bos = new ByteArrayOutputStream(4096);
         byte[] buf = new byte[4096];
+        int total = 0;
         int n;
-        while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
+        while ((n = in.read(buf)) > 0) {
+            total += n;
+            if (total > MAX_JSON_ENTRY_BYTES) {
+                throw new IOException("Profile entry too large");
+            }
+            bos.write(buf, 0, n);
+        }
         return bos.toByteArray();
     }
 }
