@@ -71,6 +71,7 @@ public final class GlissImeService extends InputMethodService
     private ClipboardManager clipboardManager;
     private ClipboardManager.OnPrimaryClipChangedListener clipListener;
     private boolean currentPasswordField;
+    private boolean currentIncognitoField;
     private TypingController typing;
     private volatile SwipeEngine swipeEngine;
     private volatile NativeSwipeEngine nativeSwipeEngine;
@@ -83,7 +84,7 @@ public final class GlissImeService extends InputMethodService
         candidatesDispatcher = AsyncCandidatesDispatcher.forSwipeEngine();
         clipboardManager = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         if (clipboardManager != null) {
-            clipListener = () -> ClipboardStore.get(this).captureFromSystem(this, currentPasswordField);
+            clipListener = () -> ClipboardStore.get(this).captureFromSystem(this, currentPasswordField || currentIncognitoField);
             clipboardManager.addPrimaryClipChangedListener(clipListener);
         }
         loadEngineAsync();
@@ -380,6 +381,7 @@ public final class GlissImeService extends InputMethodService
     public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
         currentPasswordField = TypingController.isPasswordInput(info);
+        currentIncognitoField = TypingController.isIncognitoInput(info);
         if (!restarting) {
             showPanel(Panel.NONE);
         }
@@ -416,6 +418,8 @@ public final class GlissImeService extends InputMethodService
     @Override
     public void onFinishInputView(boolean finishingInput) {
         super.onFinishInputView(finishingInput);
+        if (keyboardView != null) keyboardView.dismissPopups();
+        if (candidatesBar != null) candidatesBar.dismissPopups();
         if (typing != null) {
             typing.stopDictation();
         }
@@ -551,7 +555,7 @@ public final class GlissImeService extends InputMethodService
         if (overlay && typing != null) typing.reset();
         if (panel == Panel.EMOJI && emojiPanel != null) emojiPanel.onShown();
         if (panel == Panel.EDIT && editPanel != null) editPanel.onShown();
-        if (panel == Panel.CLIPBOARD && clipboardPanel != null) clipboardPanel.onShown(currentPasswordField);
+        if (panel == Panel.CLIPBOARD && clipboardPanel != null) clipboardPanel.onShown(currentPasswordField || currentIncognitoField);
 
         if (emojiPanel != null) emojiPanel.setVisibility(panel == Panel.EMOJI ? View.VISIBLE : View.GONE);
         if (editPanel != null) editPanel.setVisibility(panel == Panel.EDIT ? View.VISIBLE : View.GONE);

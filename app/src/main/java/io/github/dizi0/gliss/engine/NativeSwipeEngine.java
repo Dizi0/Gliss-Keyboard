@@ -75,12 +75,17 @@ public final class NativeSwipeEngine implements SwipeEngine, UserHistory.Listene
             if (!force && key.equals(loadedKey)) {
                 return;
             }
-            byte[] raw = AssetLexiconLoader.readLanguageBytes(context, mode);
-            if (raw != null) {
-                nativeBridge.loadTsvUtf8(raw, custom);
-                loadedKey = key;
-                loadedLanguage = mode;
+        }
+        // Read asset bytes outside nativeLock so active gesture decodes aren't blocked by I/O.
+        byte[] raw = AssetLexiconLoader.readLanguageBytes(context, mode);
+        if (raw == null) return;
+        synchronized (nativeLock) {
+            if (!force && key.equals(loadedKey)) {
+                return;
             }
+            nativeBridge.loadTsvUtf8(raw, custom);
+            loadedKey = key;
+            loadedLanguage = mode;
         }
     }
 

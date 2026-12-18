@@ -98,9 +98,11 @@ public final class KeyboardPreferences {
     }
 
     private final SharedPreferences prefs;
+    private final Context appContext;
 
     public KeyboardPreferences(Context context) {
-        this.prefs = context.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        this.appContext = context.getApplicationContext();
+        this.prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
     }
 
     public SharedPreferences raw() {
@@ -125,6 +127,8 @@ public final class KeyboardPreferences {
         if (t == KeyboardTheme.CUSTOM) {
             int[] c = getCustomColors();
             t.setCustomColors(c[0], c[1], c[2], c[3]);
+        } else if (t == KeyboardTheme.MATERIAL_YOU) {
+            t.resolveSystemColors(appContext);
         }
         return t;
     }

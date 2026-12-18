@@ -59,9 +59,32 @@ public final class CandidatesBarView extends LinearLayout {
     }
 
     private QwertyLayoutModel.HandMode currentHandMode = QwertyLayoutModel.HandMode.NORMAL;
+    private boolean incognitoMode = false;
+    private static final OvershootInterpolator FLASH_IN_INTERP = new OvershootInterpolator(1.6f);
+    private static final AccelerateInterpolator FLASH_OUT_INTERP = new AccelerateInterpolator();
 
     public void setCurrentHandMode(QwertyLayoutModel.HandMode mode) {
         this.currentHandMode = mode != null ? mode : QwertyLayoutModel.HandMode.NORMAL;
+    }
+
+    public void setIncognitoMode(boolean incognito) {
+        if (this.incognitoMode != incognito) {
+            this.incognitoMode = incognito;
+            if (container.getChildCount() == 0 && !showingShortcuts) {
+                showIdleToolbar();
+            }
+        }
+    }
+
+    public void dismissPopups() {
+        dismissHandModePopup();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        dismissHandModePopup();
+        removeCallbacks(hideFlash);
+        super.onDetachedFromWindow();
     }
 
     private static final int MAX_VISIBLE = 3;  // as on Swype: three words, easy to hit
@@ -444,7 +467,7 @@ public final class CandidatesBarView extends LinearLayout {
                 .scaleY(1f)
                 .alpha(1f)
                 .setDuration(200L)
-                .setInterpolator(new OvershootInterpolator(1.6f))
+                .setInterpolator(FLASH_IN_INTERP)
                 .start();
         postDelayed(hideFlash, 1100L);
     }
@@ -460,7 +483,7 @@ public final class CandidatesBarView extends LinearLayout {
                 .scaleY(0.84f)
                 .alpha(0f)
                 .setDuration(160L)
-                .setInterpolator(new AccelerateInterpolator())
+                .setInterpolator(FLASH_OUT_INTERP)
                 .withEndAction(() -> {
                     livePreviewLabel.setScaleX(1f);
                     livePreviewLabel.setScaleY(1f);
@@ -572,6 +595,15 @@ public final class CandidatesBarView extends LinearLayout {
         handBtn.setContentDescription(getContext().getString(R.string.bar_hand_mode));
         attachHandModeTouch(handBtn);
         container.addView(handBtn, new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f));
+        if (incognitoMode) {
+            TextView badge = new TextView(getContext());
+            badge.setText("🕵");
+            badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+            badge.setGravity(Gravity.CENTER);
+            badge.setPadding(dp(4), 0, dp(4), 0);
+            badge.setContentDescription("Incognito");
+            container.addView(badge, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT));
+        }
     }
 
     private android.widget.PopupWindow handModePopupWindow;

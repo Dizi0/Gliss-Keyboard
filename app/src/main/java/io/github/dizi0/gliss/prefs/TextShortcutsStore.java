@@ -2,7 +2,9 @@ package io.github.dizi0.gliss.prefs;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -32,6 +34,7 @@ public final class TextShortcutsStore {
     private static TextShortcutsStore instance;
 
     private final SharedPreferences prefs;
+    private final Context appContext;
     private final Map<String, Shortcut> byKey = new LinkedHashMap<>();
 
     public static synchronized TextShortcutsStore get(Context context) {
@@ -42,6 +45,7 @@ public final class TextShortcutsStore {
     }
 
     private TextShortcutsStore(Context app) {
+        this.appContext = app;
         this.prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         load();
     }
@@ -66,7 +70,25 @@ public final class TextShortcutsStore {
     public synchronized String findExpansion(String word) {
         if (word == null || word.isEmpty()) return null;
         Shortcut s = byKey.get(word.trim().toLowerCase(Locale.ROOT));
-        return s != null ? s.expansion : null;
+        return s != null ? resolveDynamic(s.expansion) : null;
+    }
+
+    private String resolveDynamic(String text) {
+        if (text == null || text.indexOf('{') < 0) return text;
+        String out = text;
+        if (out.contains("{date}")) {
+            String d = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(new Date());
+            out = out.replace("{date}", d);
+        }
+        if (out.contains("{heure}") || out.contains("{time}")) {
+            String t = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
+            out = out.replace("{heure}", t).replace("{time}", t);
+        }
+        if (out.contains("{clip}")) {
+            String clip = ClipboardStore.get(appContext).getPendingClip();
+            out = out.replace("{clip}", clip != null ? clip : "");
+        }
+        return out;
     }
 
     public synchronized List<Shortcut> getAll() {

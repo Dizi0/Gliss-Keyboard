@@ -110,6 +110,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
     private int enterAction;
     private int rawImeAction;
     private boolean passwordMode;
+    private boolean incognitoMode;
     private boolean numpadMode;
     private boolean emojiSearchMode;
     private final StringBuilder emojiSearchQuery = new StringBuilder();
@@ -174,7 +175,11 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         keyboard.setFieldKind(kind);
 
         passwordMode = isPasswordInput(info);
+        incognitoMode = isIncognitoInput(info);
         keyboard.setPasswordMode(passwordMode);
+        if (bar != null) {
+            bar.setIncognitoMode(incognitoMode);
+        }
         numpadMode = isNumpadInput(info);
         if (numpadMode) {
             keyboard.setLayoutMode(QwertyLayoutModel.Mode.NUMPAD);
@@ -193,6 +198,14 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         return cls == EditorInfo.TYPE_CLASS_NUMBER
                 || cls == EditorInfo.TYPE_CLASS_PHONE
                 || cls == EditorInfo.TYPE_CLASS_DATETIME;
+    }
+
+    static boolean isIncognitoInput(EditorInfo info) {
+        return info != null && (info.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0;
+    }
+
+    private boolean isPrivateSession() {
+        return passwordMode || incognitoMode;
     }
 
     static boolean isPasswordInput(EditorInfo info) {
@@ -227,7 +240,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         if (bar != null) {
             bar.setCurrentHandMode(prefs.getHandMode());
         }
-        if (ctx != null && !passwordMode) {
+        if (ctx != null && !isPrivateSession()) {
             ClipboardStore.get(ctx).captureFromSystem(ctx, false);
             if (isFieldEmpty(host.inputConnection())) {
                 SwipeEngine.CandidateItem clip = buildClipboardCandidate();
@@ -1224,7 +1237,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
 
     /** A word typed key by key and then ended (space, punctuation): learn it. */
     private void learnTypedWord(InputConnection ic) {
-        if (tapPrefix.length() < 2) return;
+        if (isPrivateSession() || tapPrefix.length() < 2) return;
         String word = tapPrefix.toString();
         CharSequence before = ic.getTextBeforeCursor(48 + word.length(), 0);
         String[] pair = {"", ""};
@@ -1274,7 +1287,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
 
     /** A gesture's fate is known: learned from, and written to the journal if it is on. */
     private void emitLog(GestureLog.Record r) {
-        if (r == null) return;
+        if (r == null || isPrivateSession()) return;
         boolean known = "kept".equals(r.outcome) || "picked".equals(r.outcome) || "retry".equals(r.outcome);
         SwipeEngine engine = host.engine();
         if (known && engine != null && r.finalWord != null && !r.finalWord.isEmpty()) {
@@ -1518,7 +1531,9 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
             swipePrev = swipePair[1];
             startLog(engine, items, swipePrev);
             swipeEnd = cursorBefore >= 0 ? cursorBefore + toCommit.length() : -1;
-            history.accept(swipePair[0], swipePrev, swipeWord, UserHistory.KEPT_SWIPE);
+            if (!isPrivateSession()) {
+                history.accept(swipePair[0], swipePrev, swipeWord, UserHistory.KEPT_SWIPE);
+            }
 
             if (wasShifted && !wasCaps) {
                 keyboard.setShifted(false);
@@ -1693,10 +1708,12 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                         ? Character.toUpperCase(word.charAt(0)) + word.substring(1) : word;
                 CharSequence before = ic.getTextBeforeCursor(48, 0);
                 String prev = SwipeCommitHelper.contextWord(before);
-                if (!cursorWord.isEmpty() && !old.isEmpty() && !word.equalsIgnoreCase(old)) {
-                    history.reject(old.toLowerCase(Locale.ROOT));  // an earlier word, corrected
+                if (!isPrivateSession()) {
+                    if (!cursorWord.isEmpty() && !old.isEmpty() && !word.equalsIgnoreCase(old)) {
+                        history.reject(old.toLowerCase(Locale.ROOT));  // an earlier word, corrected
+                    }
+                    history.accept(prev, word, UserHistory.PICKED);
                 }
-                history.accept(prev, word, UserHistory.PICKED);
                 CharSequence after = ic.getTextAfterCursor(1, 0);
                 boolean spaceFollows = after != null && after.length() > 0 && Character.isWhitespace(after.charAt(0));
                 ic.commitText(spaceFollows ? cased : cased + " ", 1);
@@ -1720,16 +1737,18 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                 boolean lead = SwipeCommitHelper.needsLeadingSpace(before, true);
                 String[] pair = SwipeCommitHelper.contextPair(before);
                 String p2 = pair[0], p1 = pair[1];
-                if (word.indexOf(' ') >= 0) {
-                    for (String part : word.split(" ")) {
-                        if (!part.isEmpty()) {
-                            history.accept(p2, p1, part, UserHistory.PICKED);
-                            p2 = p1.isEmpty() ? "<s>" : p1;
-                            p1 = part.toLowerCase(Locale.ROOT);
+                if (!isPrivateSession()) {
+                    if (word.indexOf(' ') >= 0) {
+                        for (String part : word.split(" ")) {
+                            if (!part.isEmpty()) {
+                                history.accept(p2, p1, part, UserHistory.PICKED);
+                                p2 = p1.isEmpty() ? "<s>" : p1;
+                                p1 = part.toLowerCase(Locale.ROOT);
+                            }
                         }
+                    } else {
+                        history.accept(p2, p1, word, UserHistory.PICKED);
                     }
-                } else {
-                    history.accept(p2, p1, word, UserHistory.PICKED);
                 }
                 ic.commitText((lead ? " " : "") + cased + " ", 1);
                 forgetSwipe();
@@ -1880,20 +1899,25 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                     if (!it.word.equalsIgnoreCase(typed)) shown.add(it);
                 }
                 offerWord = typed;
-                bar.setCandidateItems(decorateWithShortcutsAndEmoji(shown, typed));
+                bar.setCandidateItems(decorateWithShortcutsAndEmoji(shown, typed, before));
             } else {
                 String top = (items != null && !items.isEmpty()) ? items.get(0).word : typed;
-                bar.setCandidateItems(decorateWithShortcutsAndEmoji(items, top));
+                bar.setCandidateItems(decorateWithShortcutsAndEmoji(items, top, before));
             }
         });
     }
 
     private List<SwipeEngine.CandidateItem> decorateWithShortcutsAndEmoji(
             List<SwipeEngine.CandidateItem> items, String triggerWord) {
-        expandedShortcutActive = false;
-        if (passwordMode) return items;
         InputConnection curIc = host.inputConnection();
         CharSequence beforeCtx = curIc != null ? curIc.getTextBeforeCursor(48, 0) : null;
+        return decorateWithShortcutsAndEmoji(items, triggerWord, beforeCtx);
+    }
+
+    private List<SwipeEngine.CandidateItem> decorateWithShortcutsAndEmoji(
+            List<SwipeEngine.CandidateItem> items, String triggerWord, CharSequence beforeCtx) {
+        expandedShortcutActive = false;
+        if (passwordMode) return items;
         List<SwipeEngine.CandidateItem> out = maybeTashkeelItems(beforeCtx, items);
         if (out == null) out = new ArrayList<>();
         if (triggerWord != null && !triggerWord.isEmpty() && keyboard.getContext() != null) {

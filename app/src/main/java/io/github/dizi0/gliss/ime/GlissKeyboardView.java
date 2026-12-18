@@ -666,6 +666,10 @@ public final class GlissKeyboardView extends View {
         return layoutModel;
     }
 
+    public void dismissPopups() {
+        dismissAccentPopup();
+    }
+
     @Override
     protected void onDetachedFromWindow() {
         dismissAccentPopup();
@@ -678,11 +682,13 @@ public final class GlissKeyboardView extends View {
         super.onSizeChanged(w, h, oldw, oldh);
         if (w > 0 && h > 0) {
             layoutModel.layout(w, h);
-            if (keyCacheBitmap != null) {
-                keyCacheBitmap.recycle();
+            if (keyCacheBitmap == null || keyCacheBitmap.getWidth() != w || keyCacheBitmap.getHeight() != h) {
+                if (keyCacheBitmap != null) {
+                    keyCacheBitmap.recycle();
+                }
+                keyCacheBitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                keyCacheCanvas = new Canvas(keyCacheBitmap);
             }
-            keyCacheBitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-            keyCacheCanvas = new Canvas(keyCacheBitmap);
             keyCacheDirty = true;
             if (keyActionListener != null) {
                 keyActionListener.onKeyboardLayoutChanged(layoutModel);

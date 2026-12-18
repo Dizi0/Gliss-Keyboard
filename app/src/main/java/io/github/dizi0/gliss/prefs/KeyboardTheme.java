@@ -54,6 +54,16 @@ public enum KeyboardTheme {
             Color.parseColor("#1B1F26"),
             Color.parseColor("#687282"),
             Color.parseColor("#1A73E8")),
+    /** Android 12+ dynamic wallpaper palette (falls back to Obsidian Blue on older Android). */
+    MATERIAL_YOU(
+            "Material You",
+            Color.parseColor("#121418"),
+            Color.parseColor("#1B1D22"),
+            Color.parseColor("#2B2F38"),
+            Color.parseColor("#3D4350"),
+            Color.parseColor("#F1F3F5"),
+            Color.parseColor("#8A92A0"),
+            Color.parseColor("#5CA8FF")),
     /** The user's own colours: filled in from the preferences by {@link KeyboardPreferences#getTheme()}. */
     CUSTOM(
             "Personnalisé",
@@ -113,6 +123,33 @@ public enum KeyboardTheme {
         int lifted = blend(key, isLightColor(key) ? Color.BLACK : Color.WHITE, 0.16f);
         fnKeyBgColor = blend(lifted, accent, 0.08f);
         hintTextColor = blend(text, key, 0.45f);
+    }
+
+    /** Populates {@link #MATERIAL_YOU} from Android 12+ system wallpaper colours. */
+    public void resolveSystemColors(Context ctx) {
+        if (this != MATERIAL_YOU || ctx == null || android.os.Build.VERSION.SDK_INT < 31) return;
+        int nightMask = ctx.getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+        boolean dark = nightMask == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        if (dark) {
+            boardBgColor = ctx.getColor(android.R.color.system_neutral1_900);
+            keyBgColor = ctx.getColor(android.R.color.system_neutral1_800);
+            int accent = ctx.getColor(android.R.color.system_accent1_200);
+            defaultTrailColor = accent;
+            barBgColor = blend(boardBgColor, keyBgColor, 0.40f);
+            fnKeyBgColor = blend(ctx.getColor(android.R.color.system_neutral2_700), accent, 0.10f);
+            keyTextColor = ctx.getColor(android.R.color.system_neutral1_50);
+            hintTextColor = ctx.getColor(android.R.color.system_neutral2_200);
+        } else {
+            boardBgColor = ctx.getColor(android.R.color.system_neutral1_100);
+            keyBgColor = ctx.getColor(android.R.color.system_neutral1_0);
+            int accent = ctx.getColor(android.R.color.system_accent1_600);
+            defaultTrailColor = accent;
+            barBgColor = blend(boardBgColor, keyBgColor, 0.45f);
+            fnKeyBgColor = blend(ctx.getColor(android.R.color.system_neutral2_200), accent, 0.08f);
+            keyTextColor = ctx.getColor(android.R.color.system_neutral1_900);
+            hintTextColor = ctx.getColor(android.R.color.system_neutral2_600);
+        }
     }
 
     /** Light board: softer shadows and brighter key rims. */
