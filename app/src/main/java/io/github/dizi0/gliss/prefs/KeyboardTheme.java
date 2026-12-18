@@ -110,7 +110,8 @@ public enum KeyboardTheme {
         keyTextColor = text;
         defaultTrailColor = accent;
         barBgColor = blend(board, key, 0.35f);
-        fnKeyBgColor = blend(key, isLightColor(key) ? Color.BLACK : Color.WHITE, 0.10f);
+        int lifted = blend(key, isLightColor(key) ? Color.BLACK : Color.WHITE, 0.16f);
+        fnKeyBgColor = blend(lifted, accent, 0.08f);
         hintTextColor = blend(text, key, 0.45f);
     }
 

@@ -778,23 +778,25 @@ public final class GlissKeyboardView extends View {
 
         for (int i = 0; i < keys.size(); i++) {
             QwertyLayoutModel.KeySpec k = keys.get(i);
-            boolean isFn = k.code < 0 || k.code == QwertyLayoutModel.KEYCODE_ENTER;
-            boolean isShiftActive = (k.code == QwertyLayoutModel.KEYCODE_SHIFT && upper);
+            boolean isFn = k.code < 0 || k.code == QwertyLayoutModel.KEYCODE_ENTER
+                    || k.code == ',' || k.code == '.';
+            boolean isShiftCaps = (k.code == QwertyLayoutModel.KEYCODE_SHIFT && capsLock);
             boolean isEnter = (k.code == QwertyLayoutModel.KEYCODE_ENTER);
 
             // 1. Subtle 3D bottom shadow
+            float keyRadius = isEnter ? Math.min(k.right - k.left, k.bottom - k.top) * 0.5f : radius;
             shadowRect.set(k.left, k.top + shadowOffset, k.right, k.bottom + shadowOffset);
-            keyCacheCanvas.drawRoundRect(shadowRect, radius, radius, keyShadowPaint);
+            keyCacheCanvas.drawRoundRect(shadowRect, keyRadius, keyRadius, keyShadowPaint);
 
             // 2. Keycap body
             keyRect.set(k.left, k.top, k.right, k.bottom);
-            if (isShiftActive || isEnter) {
-                popupSelPaint.setAlpha(isEnter ? 215 : 255);
-                keyCacheCanvas.drawRoundRect(keyRect, radius, radius, popupSelPaint);
+            if (isShiftCaps || isEnter) {
+                popupSelPaint.setAlpha(isEnter ? 225 : 255);
+                keyCacheCanvas.drawRoundRect(keyRect, keyRadius, keyRadius, popupSelPaint);
                 popupSelPaint.setAlpha(255);
             } else {
-                keyCacheCanvas.drawRoundRect(keyRect, radius, radius, isFn ? fnKeyBgPaint : keyBgPaint);
-                keyCacheCanvas.drawRoundRect(keyRect, radius, radius, keyRimPaint);
+                keyCacheCanvas.drawRoundRect(keyRect, keyRadius, keyRadius, isFn ? fnKeyBgPaint : keyBgPaint);
+                keyCacheCanvas.drawRoundRect(keyRect, keyRadius, keyRadius, keyRimPaint);
             }
 
             // 3. Vector icons for function keys vs crisp text labels
@@ -846,17 +848,18 @@ public final class GlissKeyboardView extends View {
         iconPath.lineTo(cx - wingX, wingY);
         iconPath.close();
 
-        if (active) {
+        if (caps) {
             int onAccent = Color.parseColor("#0D1117");
             iconFillPaint.setColor(onAccent);
             c.drawPath(iconPath, iconFillPaint);
-            if (caps) {
-                float barY = cy + r * 0.88f;
-                iconStrokePaint.setColor(onAccent);
-                c.drawLine(cx - stemX, barY, cx + stemX, barY, iconStrokePaint);
-            }
+            float barY = cy + r * 0.88f;
+            iconStrokePaint.setColor(onAccent);
+            c.drawLine(cx - stemX, barY, cx + stemX, barY, iconStrokePaint);
             iconFillPaint.setColor(theme.keyTextColor);
             iconStrokePaint.setColor(theme.keyTextColor);
+        } else if (active) {
+            iconFillPaint.setColor(theme.keyTextColor);
+            c.drawPath(iconPath, iconFillPaint);
         } else {
             iconStrokePaint.setColor(theme.keyTextColor);
             c.drawPath(iconPath, iconStrokePaint);
@@ -864,10 +867,10 @@ public final class GlissKeyboardView extends View {
     }
 
     private void drawBackspaceIcon(Canvas c, float cx, float cy, float r) {
-        float leftTip = cx - r * 1.15f;
-        float shoulderX = cx - r * 0.45f;
-        float rightX = cx + r * 1.05f;
-        float halfH = r * 0.72f;
+        float leftTip = cx - r * 1.10f;
+        float shoulderX = cx - r * 0.42f;
+        float rightX = cx + r * 0.98f;
+        float halfH = r * 0.66f;
 
         iconPath.rewind();
         iconPath.moveTo(leftTip, cy);
@@ -876,13 +879,16 @@ public final class GlissKeyboardView extends View {
         iconPath.lineTo(rightX, cy + halfH);
         iconPath.lineTo(shoulderX, cy + halfH);
         iconPath.close();
+        float prevW = iconStrokePaint.getStrokeWidth();
+        iconStrokePaint.setStrokeWidth(prevW * 0.85f);
         iconStrokePaint.setColor(theme.keyTextColor);
         c.drawPath(iconPath, iconStrokePaint);
 
-        float crossCx = cx + r * 0.32f;
-        float cr = r * 0.30f;
+        float crossCx = cx + r * 0.28f;
+        float cr = r * 0.26f;
         c.drawLine(crossCx - cr, cy - cr, crossCx + cr, cy + cr, iconStrokePaint);
         c.drawLine(crossCx + cr, cy - cr, crossCx - cr, cy + cr, iconStrokePaint);
+        iconStrokePaint.setStrokeWidth(prevW);
     }
 
     private void drawEnterIcon(Canvas c, float cx, float cy, float r) {

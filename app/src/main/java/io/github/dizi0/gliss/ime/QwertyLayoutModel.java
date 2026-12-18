@@ -290,7 +290,7 @@ public final class QwertyLayoutModel {
             float backL = split ? widthPx - halfW * 0.24f : widthPx * 0.875f;
             addRow(r++, "ذءؤرىةوزظد", null, x0, x0 + backL, rowH, padX, padY, split, x0, halfW, rightStart);
             keys.add(new KeySpec(KEYCODE_BACKSPACE, "", x0 + backL + padX, y2 + padY, x0 + widthPx - padX, y2 + rowH - padY));
-            addBottomRow(x0, widthPx, r, rowH, padX, padY, colW10, "123", split, halfW, rightStart);
+            addBottomRow(x0, widthPx, r, rowH, padX, padY, colW10, "?123", split, halfW, rightStart);
             return;
         }
 
@@ -305,7 +305,7 @@ public final class QwertyLayoutModel {
             // it stays on "?" and "," held.
             addRow(r++, "wxcvbn?", ";!ç:-/'", x0 + row2Pad, x0 + widthPx - row2Pad, rowH, padX, padY, split, x0, halfW, rightStart);
             keys.add(new KeySpec(KEYCODE_BACKSPACE, "", x0 + widthPx - fnW + padX, y2 + padY, x0 + widthPx - padX, y2 + rowH - padY));
-            addBottomRow(x0, widthPx, r, rowH, padX, padY, colW10, "123", split, halfW, rightStart);
+            addBottomRow(x0, widthPx, r, rowH, padX, padY, colW10, "?123", split, halfW, rightStart);
             return;
         }
 
@@ -319,7 +319,7 @@ public final class QwertyLayoutModel {
             keys.add(new KeySpec(KEYCODE_SHIFT, "", x0 + padX, y2 + padY, x0 + fnW - padX, y2 + rowH - padY));
             addRow(r++, "yxcvbnm", "-!ç:;'?", x0 + row2Pad, x0 + widthPx - row2Pad, rowH, padX, padY, split, x0, halfW, rightStart);
             keys.add(new KeySpec(KEYCODE_BACKSPACE, "", x0 + widthPx - fnW + padX, y2 + padY, x0 + widthPx - padX, y2 + rowH - padY));
-            addBottomRow(x0, widthPx, r, rowH, padX, padY, colW10, "123", split, halfW, rightStart);
+            addBottomRow(x0, widthPx, r, rowH, padX, padY, colW10, "?123", split, halfW, rightStart);
             return;
         }
 
@@ -333,7 +333,7 @@ public final class QwertyLayoutModel {
         keys.add(new KeySpec(KEYCODE_SHIFT, "", x0 + padX, y2 + padY, x0 + fnW - padX, y2 + rowH - padY));
         addRow(r++, "zxcvbnm", "-!ç:;'?", x0 + row2Pad, x0 + widthPx - row2Pad, rowH, padX, padY, split, x0, halfW, rightStart);
         keys.add(new KeySpec(KEYCODE_BACKSPACE, "", x0 + widthPx - fnW + padX, y2 + padY, x0 + widthPx - padX, y2 + rowH - padY));
-        addBottomRow(x0, widthPx, r, rowH, padX, padY, colW10, "123", split, halfW, rightStart);
+        addBottomRow(x0, widthPx, r, rowH, padX, padY, colW10, "?123", split, halfW, rightStart);
     }
 
     private static char arabicPunct(char c) {
