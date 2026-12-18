@@ -435,8 +435,13 @@ public final class GlissKeyboardView extends View {
                 String measured = CLIPBOARD_CHOICE.equals(v) ? "ABC" : shown(v);
                 widest = Math.max(widest, keyTextPaint.measureText(measured));
             }
-            popupCellW = Math.max(Math.max(downKey.right - downKey.left, 46f * density), widest + 16f * density);
-            popupCellH = Math.max(keyH, 48f * density);
+            if (modes || enter) {
+                popupCellW = Math.max(Math.max(downKey.right - downKey.left, 46f * density), widest + 16f * density);
+                popupCellH = Math.max(keyH, 48f * density);
+            } else {
+                popupCellW = Math.max(Math.max((downKey.right - downKey.left) * 0.90f, 35f * density), widest + 11f * density);
+                popupCellH = Math.max(keyH * 0.84f, 38f * density);
+            }
             popupCols = !modes && !enter && variants.length > 4 ? 3 : variants.length;
             popupRows = (variants.length + popupCols - 1) / popupCols;
             float totalW = popupCellW * popupCols;
@@ -1093,8 +1098,9 @@ public final class GlissKeyboardView extends View {
             int rows = (n + cols - 1) / cols;
             float cellH = getHeight() / (float) rows;
             final float baseSize = keyTextPaint.getTextSize();
-            float pad = 4f * density;
-            float gap = 3f * density;
+            final float popupTextSize = 17.5f * density;
+            float pad = 3f * density;
+            float gap = 2.5f * density;
             float cellW = (getWidth() - pad * 2f - gap * (cols - 1)) / (float) cols;
             float rowH = (getHeight() - pad * 2f - gap * (rows - 1)) / (float) rows;
             for (int i = 0; i < n; i++) {
@@ -1103,7 +1109,7 @@ public final class GlissKeyboardView extends View {
                 r.set(l, top, l + cellW, top + rowH);
                 // Harakat are small marks: drawn half as big again to be told apart.
                 boolean mark = !shown(activeVariants[i]).equals(activeVariants[i]);
-                keyTextPaint.setTextSize(mark ? baseSize * 1.5f : baseSize);
+                keyTextPaint.setTextSize(mark ? popupTextSize * 1.45f : popupTextSize);
                 Paint.FontMetrics m = keyTextPaint.getFontMetrics();
                 float cy = top + rowH * 0.5f - (m.descent + m.ascent) * 0.5f;
                 if (i == activeVariantIndex) {

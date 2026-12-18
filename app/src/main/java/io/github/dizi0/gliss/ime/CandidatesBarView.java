@@ -584,6 +584,9 @@ public final class CandidatesBarView extends LinearLayout {
         final boolean[] longPressed = {false};
         final Runnable showPopup = () -> {
             longPressed[0] = true;
+            if (anchor.getParent() != null) {
+                anchor.getParent().requestDisallowInterceptTouchEvent(true);
+            }
             anchor.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
             showHandModePopup(anchor);
         };
@@ -592,6 +595,9 @@ public final class CandidatesBarView extends LinearLayout {
                 case android.view.MotionEvent.ACTION_DOWN -> {
                     longPressed[0] = false;
                     handModeSelectedIdx = -1;
+                    if (v.getParent() != null) {
+                        v.getParent().requestDisallowInterceptTouchEvent(true);
+                    }
                     v.postDelayed(showPopup, 250L);
                     return true;
                 }
