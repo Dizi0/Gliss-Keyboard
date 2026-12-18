@@ -448,7 +448,7 @@ public final class GlissKeyboardView extends View {
             float totalH = popupCellH * popupRows;
             popupLeftInView = Math.max(6f * density,
                     Math.min(getWidth() - totalW - 6f * density, downKey.centerX() - totalW * 0.5f));
-            popupTopInView = downKey.top - totalH - keyH * 0.95f;
+            popupTopInView = downKey.top - totalH - keyH * 0.25f;
 
             showElevatedAccentPopup(Math.round(totalW), Math.round(totalH), keyH);
             triggerHaptic(true);
@@ -1023,7 +1023,7 @@ public final class GlissKeyboardView extends View {
         // keyHeightPx < 0: a plain gap instead (the language menu sits right above the space bar).
         int screenY = windowLoc[1] + Math.round(keyHeightPx < 0
                 ? downKey.top - heightPx + keyHeightPx
-                : downKey.top - heightPx - keyHeightPx * 0.95f);
+                : downKey.top - heightPx - keyHeightPx * 0.25f);
 
         if (accentPopupWindow.isShowing()) {
             accentPopupWindow.update(screenX, screenY, widthPx, heightPx);
