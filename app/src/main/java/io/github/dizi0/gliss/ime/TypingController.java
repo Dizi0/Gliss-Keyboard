@@ -1006,7 +1006,11 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
     }
 
     private void dropAutoSpace(InputConnection ic, char ch) {
-        boolean shouldDrop = ".,!?;:)…\u060C\u061F\u061B»”".indexOf(ch) >= 0;
+        boolean french = prefs.getLanguageMode() == KeyboardPreferences.LanguageMode.FR;
+        boolean isHighFrench = french && "?!:;»".indexOf(ch) >= 0;
+        boolean shouldDrop = isHighFrench
+                ? false
+                : ".,!?;:)…\u060C\u061F\u061B»”".indexOf(ch) >= 0;
         if (!shouldDrop && ch == '"' && autoSpace) {
             CharSequence ctx = ic.getTextBeforeCursor(48, 0);
             if (ctx != null) {
@@ -1023,6 +1027,27 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                 editing++;
                 try {
                     ic.deleteSurroundingText(1, 0);
+                } finally {
+                    editing--;
+                }
+            }
+        } else if (!autoSpace && (ch == ',' || ch == '.' || ch == ')')) {
+            CharSequence before = ic.getTextBeforeCursor(2, 0);
+            if (before != null && before.length() == 2
+                    && Character.isLetter(before.charAt(0)) && before.charAt(1) == ' ') {
+                editing++;
+                try {
+                    ic.deleteSurroundingText(1, 0);
+                } finally {
+                    editing--;
+                }
+            }
+        } else if (isHighFrench && !autoSpace && (ch == '?' || ch == '!' || ch == ':' || ch == ';')) {
+            CharSequence before = ic.getTextBeforeCursor(1, 0);
+            if (before != null && before.length() == 1 && Character.isLetter(before.charAt(0))) {
+                editing++;
+                try {
+                    ic.commitText(" ", 1);
                 } finally {
                     editing--;
                 }

@@ -66,7 +66,7 @@ public final class UserHistory {
 
     private UserHistory(File file) {
         this.file = file;
-        load();
+        io.execute(this::load);
     }
 
     /** Weights of {@link #accept}: a swipe nobody corrected says less than a deliberate choice. */
@@ -265,6 +265,19 @@ public final class UserHistory {
     private synchronized void scheduleSave() {
         if (pendingSave != null && !pendingSave.isDone()) return;
         pendingSave = io.schedule(this::save, 3, TimeUnit.SECONDS);
+    }
+
+    /** Writes any pending changes immediately (e.g. when the IME service is destroyed). */
+    public void flush() {
+        ScheduledFuture<?> pending;
+        synchronized (this) {
+            pending = pendingSave;
+            pendingSave = null;
+        }
+        if (pending != null && !pending.isDone()) {
+            pending.cancel(false);
+            save();
+        }
     }
 
     private void save() {

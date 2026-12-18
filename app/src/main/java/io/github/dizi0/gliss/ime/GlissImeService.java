@@ -442,6 +442,7 @@ public final class GlissImeService extends InputMethodService
         if (typing != null) {
             typing.releaseDictation();
         }
+        UserHistory.get(this).flush();
         if (candidatesDispatcher != null) {
             candidatesDispatcher.shutdown();
         }

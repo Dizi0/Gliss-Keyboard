@@ -9,6 +9,43 @@ using gliss_native::CandidateResult;
 using gliss_native::DtwDecoder;
 
 namespace {
+jstring utf8ToJString(JNIEnv* env, const std::string& utf8) {
+    std::vector<jchar> u16;
+    u16.reserve(utf8.size());
+    const unsigned char* s = reinterpret_cast<const unsigned char*>(utf8.data());
+    size_t i = 0;
+    const size_t len = utf8.size();
+    while (i < len) {
+        uint32_t cp = 0;
+        unsigned char c = s[i];
+        if (c < 0x80) {
+            cp = c;
+            i += 1;
+        } else if ((c & 0xE0) == 0xC0 && i + 1 < len) {
+            cp = ((c & 0x1F) << 6) | (s[i + 1] & 0x3F);
+            i += 2;
+        } else if ((c & 0xF0) == 0xE0 && i + 2 < len) {
+            cp = ((c & 0x0F) << 12) | ((s[i + 1] & 0x3F) << 6) | (s[i + 2] & 0x3F);
+            i += 3;
+        } else if ((c & 0xF8) == 0xF0 && i + 3 < len) {
+            cp = ((c & 0x07) << 18) | ((s[i + 1] & 0x3F) << 12)
+                 | ((s[i + 2] & 0x3F) << 6) | (s[i + 3] & 0x3F);
+            i += 4;
+        } else {
+            cp = 0xFFFD;
+            i += 1;
+        }
+        if (cp <= 0xFFFF) {
+            u16.push_back(static_cast<jchar>(cp));
+        } else {
+            cp -= 0x10000;
+            u16.push_back(static_cast<jchar>(0xD800 + (cp >> 10)));
+            u16.push_back(static_cast<jchar>(0xDC00 + (cp & 0x3FF)));
+        }
+    }
+    return env->NewString(u16.data(), static_cast<jsize>(u16.size()));
+}
+
 jobjectArray toJniStringArrayAndScores(
         JNIEnv* env, const std::vector<CandidateResult>& results, jfloatArray outScores) {
     jclass str_cls = env->FindClass("java/lang/String");
@@ -25,7 +62,7 @@ jobjectArray toJniStringArrayAndScores(
         env->ReleaseFloatArrayElements(outScores, sc, 0);
     }
     for (jsize i = 0; i < n; ++i) {
-        jstring s = env->NewStringUTF(results[i].word.c_str());
+        jstring s = utf8ToJString(env, results[i].word);
         env->SetObjectArrayElement(out_words, i, s);
         env->DeleteLocalRef(s);
     }
