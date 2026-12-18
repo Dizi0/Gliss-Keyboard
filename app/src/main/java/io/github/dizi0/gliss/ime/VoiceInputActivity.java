@@ -5,6 +5,7 @@ import io.github.dizi0.gliss.R;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.speech.RecognizerIntent;
 import android.widget.Toast;
@@ -38,14 +39,20 @@ public final class VoiceInputActivity extends Activity {
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang);
         }
         try {
-            startActivityForResult(intent, REQUEST);
+            launchRecognizer(intent);
         } catch (ActivityNotFoundException e) {
             Toast.makeText(this, getString(R.string.voice_unavailable), Toast.LENGTH_LONG).show();
             finish();
         }
     }
 
+    @SuppressWarnings("deprecation")
+    private void launchRecognizer(Intent intent) {
+        startActivityForResult(intent, REQUEST);
+    }
+
     @Override
+    @SuppressWarnings("deprecation")
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQUEST && resultCode == RESULT_OK && data != null) {
@@ -55,6 +62,15 @@ public final class VoiceInputActivity extends Activity {
             }
         }
         finish();
-        overridePendingTransition(0, 0);
+        disableCloseTransition();
+    }
+
+    @SuppressWarnings("deprecation")
+    private void disableCloseTransition() {
+        if (Build.VERSION.SDK_INT >= 34) {
+            overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0);
+        } else {
+            overridePendingTransition(0, 0);
+        }
     }
 }

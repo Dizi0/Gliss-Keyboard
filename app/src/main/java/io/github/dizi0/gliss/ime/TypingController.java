@@ -1007,10 +1007,8 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
 
     private void dropAutoSpace(InputConnection ic, char ch) {
         boolean french = prefs.getLanguageMode() == KeyboardPreferences.LanguageMode.FR;
-        boolean isHighFrench = french && "?!:;»".indexOf(ch) >= 0;
-        boolean shouldDrop = isHighFrench
-                ? false
-                : ".,!?;:)…\u060C\u061F\u061B»”".indexOf(ch) >= 0;
+        boolean isHighFrench = french && TextEditHelper.isHighFrenchPunct(ch);
+        boolean shouldDrop = TextEditHelper.shouldDropAutoSpace(french, ch);
         if (!shouldDrop && ch == '"' && autoSpace) {
             CharSequence ctx = ic.getTextBeforeCursor(48, 0);
             if (ctx != null) {
@@ -1066,47 +1064,8 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
      * Swype and Gboard. False when the text does not end with a word and one space.
      */
     private boolean periodFromDoubleSpace(InputConnection ic) {
-        CharSequence ctx = ic.getTextBeforeCursor(80, 0);
-        if (ctx == null || ctx.length() < 2 || ctx.charAt(ctx.length() - 1) != ' ') return false;
-        char c = ctx.charAt(ctx.length() - 2);
-        if (!Character.isLetterOrDigit(c) && c != ')' && c != '"' && c != '»') return false;
-        String closing = ". ";
-        int openChev = 0, closeChev = 0, straightQuotes = 0, openCurly = 0, closeCurly = 0;
-        int openExcl = 0, openQuest = 0;
-        boolean spaceAfterOpenChev = false;
-        for (int i = ctx.length() - 2; i >= 0; i--) {
-            char ch = ctx.charAt(i);
-            if (ch == '\n' || ch == '\r' || ch == '.' || ch == '!' || ch == '?') break;
-            if (ch == '«') {
-                openChev++;
-                if (openChev > closeChev && i + 1 < ctx.length() && ctx.charAt(i + 1) == ' ') {
-                    spaceAfterOpenChev = true;
-                }
-            } else if (ch == '»') {
-                closeChev++;
-            } else if (ch == '"') {
-                straightQuotes++;
-            } else if (ch == '“') {
-                openCurly++;
-            } else if (ch == '”') {
-                closeCurly++;
-            } else if (ch == '¡') {
-                openExcl++;
-            } else if (ch == '¿') {
-                openQuest++;
-            }
-        }
-        if (openChev > closeChev) {
-            closing = spaceAfterOpenChev ? " » " : "» ";
-        } else if ((straightQuotes % 2) == 1) {
-            closing = "\" ";
-        } else if (openCurly > closeCurly) {
-            closing = "” ";
-        } else if (openQuest > 0) {
-            closing = "? ";
-        } else if (openExcl > 0) {
-            closing = "! ";
-        }
+        String closing = TextEditHelper.doubleSpaceClosing(ic.getTextBeforeCursor(80, 0));
+        if (closing == null) return false;
         editing++;
         try {
             ic.beginBatchEdit();
@@ -1894,7 +1853,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
             keyboard.setNextValidCharMask(0);
             symbolShortcutTrigger = null;
             symbolShortcutExpansion = null;
-            String token = trailingTokenBeforeCursor(before);
+            String token = TextEditHelper.trailingTokenBeforeCursor(before);
             if (token != null && !token.isEmpty() && keyboard.getContext() != null) {
                 String exp = TextShortcutsStore.get(keyboard.getContext()).findExpansion(token);
                 if (exp != null) {
@@ -2005,8 +1964,8 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
     private void handleShiftTap(InputConnection ic) {
         if (!passwordMode && hasSelection(ic)) {
             CharSequence sel = ic.getSelectedText(0);
-            if (sel != null && sel.length() > 0 && hasLetters(sel)) {
-                String next = cycleCase(sel.toString());
+            if (sel != null && sel.length() > 0 && TextEditHelper.hasLetters(sel)) {
+                String next = TextEditHelper.cycleCase(sel.toString());
                 int start = selStart >= 0 && selEnd > selStart ? selStart : -1;
                 editing++;
                 try {
@@ -2025,52 +1984,6 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         keyboard.toggleShiftOrCapsLock();
     }
 
-    private static boolean hasLetters(CharSequence s) {
-        for (int i = 0; i < s.length(); i++) {
-            if (Character.isLetter(s.charAt(i))) return true;
-        }
-        return false;
-    }
-
-    private static String cycleCase(String s) {
-        boolean anyLower = false;
-        boolean anyUpper = false;
-        boolean isTitle = true;
-        boolean atWordStart = true;
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (Character.isLetter(c)) {
-                boolean up = Character.isUpperCase(c);
-                if (up) anyUpper = true;
-                else anyLower = true;
-                if (atWordStart ? !up : up) isTitle = false;
-                atWordStart = false;
-            } else {
-                atWordStart = true;
-            }
-        }
-        if (!anyUpper || (!isTitle && anyLower)) {
-            // lowercase or mixed -> Title Case
-            StringBuilder sb = new StringBuilder(s.length());
-            boolean cap = true;
-            for (int i = 0; i < s.length(); i++) {
-                char c = s.charAt(i);
-                if (Character.isLetter(c)) {
-                    sb.append(cap ? Character.toUpperCase(c) : Character.toLowerCase(c));
-                    cap = false;
-                } else {
-                    sb.append(c);
-                    cap = true;
-                }
-            }
-            return sb.toString();
-        }
-        if (isTitle && anyLower) {
-            return s.toUpperCase(Locale.ROOT);
-        }
-        return s.toLowerCase(Locale.ROOT);
-    }
-
     private void offerRestoreDeleted(String deleted) {
         if (passwordMode || deleted == null || deleted.trim().length() < 2
                 || bar == null || keyboard.getContext() == null) {
@@ -2084,17 +1997,6 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         restoreLabel = keyboard.getContext().getString(R.string.restore_deleted_chip, preview);
         bar.setCandidateItems(java.util.Collections.singletonList(
                 new SwipeEngine.CandidateItem(restoreLabel, 1f)));
-    }
-
-    private static String trailingTokenBeforeCursor(CharSequence before) {
-        if (before == null || before.length() == 0) return null;
-        int end = before.length();
-        int start = end;
-        while (start > 0 && !Character.isWhitespace(before.charAt(start - 1))) {
-            start--;
-        }
-        if (start == end) return null;
-        return before.subSequence(start, end).toString();
     }
 
     @Override

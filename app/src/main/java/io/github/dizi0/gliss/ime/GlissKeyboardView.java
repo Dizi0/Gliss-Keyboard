@@ -811,10 +811,18 @@ public final class GlissKeyboardView extends View {
             float iconSize = Math.min(11f * density, (k.bottom - k.top) * 0.21f);
 
             switch (k.code) {
-                case QwertyLayoutModel.KEYCODE_SHIFT -> drawShiftIcon(keyCacheCanvas, cx, cy, iconSize, upper, capsLock);
-                case QwertyLayoutModel.KEYCODE_BACKSPACE -> drawBackspaceIcon(keyCacheCanvas, cx, cy, iconSize);
-                case QwertyLayoutModel.KEYCODE_ENTER -> drawEnterIcon(keyCacheCanvas, cx, cy, iconSize);
-                case QwertyLayoutModel.KEYCODE_GLISS -> drawGlissIcon(keyCacheCanvas, cx, cy, iconSize);
+                case QwertyLayoutModel.KEYCODE_SHIFT -> KeyboardIconPainter.drawShiftIcon(
+                        keyCacheCanvas, iconPath, iconStrokePaint, iconFillPaint,
+                        cx, cy, iconSize, upper, capsLock, theme.keyTextColor);
+                case QwertyLayoutModel.KEYCODE_BACKSPACE -> KeyboardIconPainter.drawBackspaceIcon(
+                        keyCacheCanvas, iconPath, iconStrokePaint,
+                        cx, cy, iconSize, theme.keyTextColor);
+                case QwertyLayoutModel.KEYCODE_ENTER -> KeyboardIconPainter.drawEnterIcon(
+                        keyCacheCanvas, iconPath, iconStrokePaint,
+                        cx, cy, iconSize, enterAction, theme.keyTextColor);
+                case QwertyLayoutModel.KEYCODE_GLISS -> KeyboardIconPainter.drawGlissIcon(
+                        keyCacheCanvas, iconPath, iconStrokePaint, iconFillPaint,
+                        cx, cy, iconSize, accentColor, theme.keyTextColor);
                 case QwertyLayoutModel.KEYCODE_SPACE -> drawSpaceGrip(keyCacheCanvas, cx, cy, (k.right - k.left) * 0.28f, density);
                 default -> {
                     String label = k.label;
@@ -832,143 +840,6 @@ public final class GlissKeyboardView extends View {
                 }
             }
         }
-    }
-
-    /**
-     * Crisp custom vector Shift arrow (replaces ugly system Unicode arrow).
-     */
-    private void drawShiftIcon(Canvas c, float cx, float cy, float r, boolean active, boolean caps) {
-        float topY = cy - r * 0.95f;
-        float wingY = cy + r * 0.05f;
-        float stemBottomY = caps ? (cy + r * 0.52f) : (cy + r * 0.82f);
-        float wingX = r * 0.92f;
-        float stemX = r * 0.38f;
-
-        iconPath.rewind();
-        iconPath.moveTo(cx, topY);
-        iconPath.lineTo(cx + wingX, wingY);
-        iconPath.lineTo(cx + stemX, wingY);
-        iconPath.lineTo(cx + stemX, stemBottomY);
-        iconPath.lineTo(cx - stemX, stemBottomY);
-        iconPath.lineTo(cx - stemX, wingY);
-        iconPath.lineTo(cx - wingX, wingY);
-        iconPath.close();
-
-        if (caps) {
-            int onAccent = Color.parseColor("#0D1117");
-            iconFillPaint.setColor(onAccent);
-            c.drawPath(iconPath, iconFillPaint);
-            float barY = cy + r * 0.88f;
-            iconStrokePaint.setColor(onAccent);
-            c.drawLine(cx - stemX, barY, cx + stemX, barY, iconStrokePaint);
-            iconFillPaint.setColor(theme.keyTextColor);
-            iconStrokePaint.setColor(theme.keyTextColor);
-        } else if (active) {
-            iconFillPaint.setColor(theme.keyTextColor);
-            c.drawPath(iconPath, iconFillPaint);
-        } else {
-            iconStrokePaint.setColor(theme.keyTextColor);
-            c.drawPath(iconPath, iconStrokePaint);
-        }
-    }
-
-    private void drawBackspaceIcon(Canvas c, float cx, float cy, float r) {
-        float leftTip = cx - r * 1.10f;
-        float shoulderX = cx - r * 0.42f;
-        float rightX = cx + r * 0.98f;
-        float halfH = r * 0.66f;
-
-        iconPath.rewind();
-        iconPath.moveTo(leftTip, cy);
-        iconPath.lineTo(shoulderX, cy - halfH);
-        iconPath.lineTo(rightX, cy - halfH);
-        iconPath.lineTo(rightX, cy + halfH);
-        iconPath.lineTo(shoulderX, cy + halfH);
-        iconPath.close();
-        float prevW = iconStrokePaint.getStrokeWidth();
-        iconStrokePaint.setStrokeWidth(prevW * 0.85f);
-        iconStrokePaint.setColor(theme.keyTextColor);
-        c.drawPath(iconPath, iconStrokePaint);
-
-        float crossCx = cx + r * 0.28f;
-        float cr = r * 0.26f;
-        c.drawLine(crossCx - cr, cy - cr, crossCx + cr, cy + cr, iconStrokePaint);
-        c.drawLine(crossCx + cr, cy - cr, crossCx - cr, cy + cr, iconStrokePaint);
-        iconStrokePaint.setStrokeWidth(prevW);
-    }
-
-    private void drawEnterIcon(Canvas c, float cx, float cy, float r) {
-        int onAccent = Color.parseColor("#0D1117");
-        iconStrokePaint.setColor(onAccent);
-        switch (enterAction) {
-            case android.view.inputmethod.EditorInfo.IME_ACTION_SEND -> {
-                // Paper plane: an arrowhead pointing right, with its fold.
-                iconPath.rewind();
-                iconPath.moveTo(cx - r * 0.85f, cy - r * 0.8f);
-                iconPath.lineTo(cx + r * 0.95f, cy);
-                iconPath.lineTo(cx - r * 0.85f, cy + r * 0.8f);
-                iconPath.lineTo(cx - r * 0.45f, cy);
-                iconPath.close();
-                iconPath.moveTo(cx - r * 0.45f, cy);
-                iconPath.lineTo(cx + r * 0.95f, cy);
-                c.drawPath(iconPath, iconStrokePaint);
-                iconStrokePaint.setColor(theme.keyTextColor);
-                return;
-            }
-            case android.view.inputmethod.EditorInfo.IME_ACTION_GO,
-                 android.view.inputmethod.EditorInfo.IME_ACTION_NEXT -> {
-                float ah = r * 0.55f;
-                c.drawLine(cx - r * 0.85f, cy, cx + r * 0.85f, cy, iconStrokePaint);
-                c.drawLine(cx + r * 0.85f, cy, cx + r * 0.85f - ah, cy - ah, iconStrokePaint);
-                c.drawLine(cx + r * 0.85f, cy, cx + r * 0.85f - ah, cy + ah, iconStrokePaint);
-                iconStrokePaint.setColor(theme.keyTextColor);
-                return;
-            }
-            case android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH -> {
-                c.drawCircle(cx - r * 0.18f, cy - r * 0.18f, r * 0.55f, iconStrokePaint);
-                c.drawLine(cx + r * 0.22f, cy + r * 0.22f, cx + r * 0.85f, cy + r * 0.85f, iconStrokePaint);
-                iconStrokePaint.setColor(theme.keyTextColor);
-                return;
-            }
-            case android.view.inputmethod.EditorInfo.IME_ACTION_DONE -> {
-                iconPath.rewind();
-                iconPath.moveTo(cx - r * 0.8f, cy);
-                iconPath.lineTo(cx - r * 0.2f, cy + r * 0.6f);
-                iconPath.lineTo(cx + r * 0.85f, cy - r * 0.6f);
-                c.drawPath(iconPath, iconStrokePaint);
-                iconStrokePaint.setColor(theme.keyTextColor);
-                return;
-            }
-            default -> { }
-        }
-
-        float startX = cx + r * 0.75f;
-        float startY = cy - r * 0.65f;
-        float midY = cy + r * 0.22f;
-        float endX = cx - r * 0.75f;
-
-        iconPath.rewind();
-        iconPath.moveTo(startX, startY);
-        iconPath.lineTo(startX, midY);
-        iconPath.lineTo(endX, midY);
-        c.drawPath(iconPath, iconStrokePaint);
-
-        float ah = r * 0.42f;
-        c.drawLine(endX, midY, endX + ah, midY - ah, iconStrokePaint);
-        c.drawLine(endX, midY, endX + ah, midY + ah, iconStrokePaint);
-        iconStrokePaint.setColor(theme.keyTextColor);
-    }
-
-    private void drawGlissIcon(Canvas c, float cx, float cy, float r) {
-        iconStrokePaint.setColor(accentColor);
-        iconPath.rewind();
-        iconPath.moveTo(cx - r * 0.85f, cy + r * 0.55f);
-        iconPath.cubicTo(cx - r * 0.95f, cy - r * 0.85f, cx + r * 0.95f, cy + r * 0.85f, cx + r * 0.85f, cy - r * 0.55f);
-        c.drawPath(iconPath, iconStrokePaint);
-        iconFillPaint.setColor(accentColor);
-        c.drawCircle(cx + r * 0.85f, cy - r * 0.55f, r * 0.22f, iconFillPaint);
-        iconStrokePaint.setColor(theme.keyTextColor);
-        iconFillPaint.setColor(theme.keyTextColor);
     }
 
     private void drawSpaceGrip(Canvas c, float cx, float cy, float halfW, float density) {
