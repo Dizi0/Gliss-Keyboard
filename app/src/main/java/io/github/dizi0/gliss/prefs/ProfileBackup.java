@@ -28,6 +28,7 @@ public final class ProfileBackup {
 
     private static final String ENTRY_PREFS = "prefs.json";
     private static final String ENTRY_SHORTCUTS = "shortcuts.json";
+    private static final String ENTRY_USER_DICT = "user_dict.json";
     private static final String[] DATA_FILES = {"user_history.tsv", "trace_memory.tsv"};
     private static final int MAX_JSON_ENTRY_BYTES = 2 * 1024 * 1024;
 
@@ -79,6 +80,10 @@ public final class ProfileBackup {
             zos.write((shortcutsJson != null ? shortcutsJson : "[]").getBytes(StandardCharsets.UTF_8));
             zos.closeEntry();
 
+            zos.putNextEntry(new ZipEntry(ENTRY_USER_DICT));
+            zos.write(exportUserDictJson(app).getBytes(StandardCharsets.UTF_8));
+            zos.closeEntry();
+
             byte[] buf = new byte[16 * 1024];
             for (String name : DATA_FILES) {
                 File f = new File(dir, name);
@@ -111,6 +116,9 @@ public final class ProfileBackup {
                             .edit()
                             .putString("shortcuts", new String(bytes, StandardCharsets.UTF_8))
                             .commit();
+                } else if (ENTRY_USER_DICT.equals(name)) {
+                    byte[] bytes = readEntryBytes(zis);
+                    restoreUserDictJson(app, new String(bytes, StandardCharsets.UTF_8));
                 } else {
                     for (String allowed : DATA_FILES) {
                         if (allowed.equals(name)) {
@@ -183,6 +191,56 @@ public final class ProfileBackup {
             ed.commit();
         } catch (JSONException e) {
             throw new IOException("Corrupted profile JSON", e);
+        }
+    }
+
+    private static String exportUserDictJson(Context app) {
+        SharedPreferences dict = app.getSharedPreferences("gliss_user_dict", Context.MODE_PRIVATE);
+        JSONObject obj = new JSONObject();
+        try {
+            JSONArray words = new JSONArray();
+            Set<String> wSet = dict.getStringSet("custom_words", null);
+            if (wSet != null) {
+                for (String w : wSet) words.put(w);
+            }
+            JSONArray blocked = new JSONArray();
+            Set<String> bSet = dict.getStringSet("blocked_words", null);
+            if (bSet != null) {
+                for (String b : bSet) blocked.put(b);
+            }
+            obj.put("custom_words", words);
+            obj.put("blocked_words", blocked);
+        } catch (JSONException ignored) {
+        }
+        return obj.toString();
+    }
+
+    private static void restoreUserDictJson(Context app, String json) throws IOException {
+        try {
+            JSONObject obj = new JSONObject(json);
+            Set<String> words = new HashSet<>();
+            JSONArray wArr = obj.optJSONArray("custom_words");
+            if (wArr != null) {
+                for (int i = 0; i < wArr.length(); i++) {
+                    String w = wArr.optString(i, "").trim();
+                    if (!w.isEmpty()) words.add(w);
+                }
+            }
+            Set<String> blocked = new HashSet<>();
+            JSONArray bArr = obj.optJSONArray("blocked_words");
+            if (bArr != null) {
+                for (int i = 0; i < bArr.length(); i++) {
+                    String b = bArr.optString(i, "").trim();
+                    if (!b.isEmpty()) blocked.add(b);
+                }
+            }
+            app.getSharedPreferences("gliss_user_dict", Context.MODE_PRIVATE)
+                    .edit()
+                    .putStringSet("custom_words", words)
+                    .putStringSet("blocked_words", blocked)
+                    .commit();
+        } catch (JSONException e) {
+            throw new IOException("Corrupted user dictionary JSON", e);
         }
     }
 
