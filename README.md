@@ -19,21 +19,29 @@ Gliss brings that experience back, written from scratch:
 
 ## Screenshots
 
-| Home | Themes | Arabic, harakat on long press |
-| --- | --- | --- |
-| <img src="docs/images/home.png" width="240" alt="Gliss home screen"> | <img src="docs/images/themes.png" width="240" alt="Theme picker with the Light Frost theme"> | <img src="docs/images/arabic.png" width="300" alt="Arabic keyboard with the harakat grid"> |
+| Home | Themes & Material You | Split layout & Idle toolbar | Arabic, harakat on long press |
+| --- | --- | --- | --- |
+| <img src="docs/images/home.png" width="210" alt="Gliss home screen"> | <img src="docs/images/themes.png" width="210" alt="Theme picker with Material You and live preview"> | <img src="docs/images/split.png" width="210" alt="Split keyboard with idle toolbar"> | <img src="docs/images/arabic.png" width="240" alt="Arabic keyboard with the harakat grid"> |
 
 ## Features
 
-- Swipe typing and regular tapping, with suggestions and typo correction.
-- French elisions without the apostrophe in the gesture: `c-e-s-t` gives "c'est", `j-a-i-m-e` gives "j'aime".
-- Accents added automatically to words typed without them ("deja" gives "déjà"), and accents on long press.
-- Next-word suggestions based on the previous word.
-- On-device learning of your words and corrections, which you can erase at any time.
-- Backspace right after a swipe erases the whole word, as on the original Swype.
-- Gliss key: editing shortcuts (select all, copy, cut, paste, undo).
-- The app itself is available in English and French. It follows the phone's language by default, and you can pick another one in Settings > Languages (or, on Android 13 and later, in Android's per-app language settings).
-- Optional gesture log, off by default and stored only on the phone, to tune the decoder to the way you swipe.
+- **Swipe & tap typing**: C++17 native DTW decoder with tapered swipe trail, live word preview, typo correction, and next-word predictions.
+- **French & Arabic intelligence**:
+  - French elisions without the apostrophe in the gesture (`c-e-s-t` → "c'est", `j-a-i-m-e` → "j'aime") and automatic accent restoration ("deja" → "déjà").
+  - Arabic keyboard with optional **Tashkeel** (automatic diacritization) and harakat long-press grid.
+  - Language-aware smart punctuation spacing (French vs English) and double-space auto-closing (`« »`, `" "`, `“ ”`, `¡ !`, `¿ ?`, `. `).
+- **Layout modes & Gamepad**:
+  - **Normal**, **Split** (animated), **One-handed** (left/right), **Draggable Floating** keyboard, and a **Gamepad** panel (unified cross D-pad + multi-touch A/B buttons) via the idle toolbar's hover menu.
+- **Productivity & editing**:
+  - **Clipboard history** with pinned clips and quick-paste chip when opening an empty field.
+  - **Text snippets** supporting symbol triggers (e.g. `@@`) and dynamic variables (`{date}`, `{heure}`, `{time}`, `{clip}`).
+  - **Cycling case** (`word` → `Word` → `WORD`) by tapping Shift on a selection, **double-tap Gliss** to select/re-suggest the last word, and a **Restore** chip after deleting a word or selection.
+  - **Gliss shortcuts** (select all, copy, cut, paste, undo) and cursor scrubbing on the space bar.
+- **Privacy & theming**:
+  - **Automatic Incognito mode** (`IME_FLAG_NO_PERSONALIZED_LEARNING` and password fields) pauses learning, gesture logging, and clipboard capture.
+  - **Material You** (Android 12+) dynamic wallpaper theme, built-in presets, custom colors, and custom background image.
+  - **Full ZIP profile backup & restore** (settings, personal & blocked words, snippets, learned history, and trace memory).
+- **Bilingual app UI**: English and French (follows system language by default or per-app settings).
 
 ## Languages
 
@@ -43,7 +51,7 @@ Gliss brings that experience back, written from scratch:
 | French (Canada) | QWERTY |
 | French (Switzerland) | QWERTZ |
 | English (US, UK) | QWERTY |
-| Arabic (Saudi Arabia) | Arabic, with Arabic-Indic digits and harakat |
+| Arabic (Saudi Arabia) | Arabic, with Arabic-Indic digits, harakat, and optional Tashkeel |
 | Spanish | QWERTY |
 | German | QWERTZ |
 | Italian | QWERTY |
