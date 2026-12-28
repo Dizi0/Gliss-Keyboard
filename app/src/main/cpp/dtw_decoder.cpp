@@ -1498,13 +1498,14 @@ std::vector<CandidateResult> DtwDecoder::predictPrefix(const std::string& raw_pr
     // Typos are looked for from 3 letters on; one slip for short words, two for longer ones.
     const float budget = L < 3 ? 0.0f : (L <= 4 ? 1.0f : (L <= 7 ? 1.6f : 2.2f));
     out.reserve(static_cast<size_t>(max_results) + 1);
-    auto consider = [&](const LexiconEntry& entry, float cost) {
-        if (isBlockedWord(entry.hash)) return;
-        const float w = languageWeight(ctx, entry.hash, entry.freq_weight, grammarScore(gram, entry))
-                        + userBonus(entry.hash, ctx_hash, ctx2_hash) - tuning.typo * cost;
+    auto consider_word = [&](const std::string& display_word, const LexiconEntry& entry,
+                             uint64_t display_hash, float base_weight, float cost) {
+        if (isBlockedWord(display_hash) || isBlockedWord(entry.hash)) return;
+        const float w = languageWeight(ctx, display_hash, base_weight, grammarScore(gram, entry))
+                        + userBonus(display_hash, ctx_hash, ctx2_hash) - tuning.typo * cost;
         if (static_cast<int>(out.size()) == max_results && w <= out.back().score) return;
         for (auto& existing : out) {
-            if (existing.word == entry.word) {
+            if (existing.word == display_word) {
                 if (w > existing.score) {
                     existing.score = w;
                     std::sort(out.begin(), out.end(),
@@ -1514,8 +1515,11 @@ std::vector<CandidateResult> DtwDecoder::predictPrefix(const std::string& raw_pr
             }
         }
         auto pos = std::find_if(out.begin(), out.end(), [w](const CandidateResult& r) { return r.score < w; });
-        out.insert(pos, CandidateResult{entry.word, w});
+        out.insert(pos, CandidateResult{display_word, w});
         if (static_cast<int>(out.size()) > max_results) out.pop_back();
+    };
+    auto consider = [&](const LexiconEntry& entry, float cost) {
+        consider_word(entry.word, entry, entry.hash, entry.freq_weight, cost);
     };
     // Exact beginnings first (the usual case), by frequency weight.
     bool typed_is_word = false;
@@ -1527,6 +1531,28 @@ std::vector<CandidateResult> DtwDecoder::predictPrefix(const std::string& raw_pr
         }
         if (entry.trace_key.size() == folded.size()) typed_is_word = true;
         consider(entry, 0.0f);
+    }
+    // French elisions typed without the apostrophe: "jétais" -> "j'étais", "lami" -> "l'ami".
+    for (int ci = 0; ci < kCliticCount; ++ci) {
+        const int kl = kClitics[ci].key_len;
+        if (L <= kl) continue;
+        if (folded.compare(0, static_cast<size_t>(kl), kClitics[ci].keys) != 0) continue;
+        const int rk = keyOf(folded[static_cast<size_t>(kl)]);
+        if (rk < 0) continue;
+        const std::string rest = folded.substr(static_cast<size_t>(kl));
+        const uint8_t bit = static_cast<uint8_t>(1u << ci);
+        for (int idx : first_char_index_[rk]) {
+            const auto& entry = lexicon_[idx];
+            if ((entry.elidable & bit) == 0) continue;
+            if (entry.trace_key.size() < rest.size() ||
+                entry.trace_key.compare(0, rest.size(), rest) != 0) {
+                continue;
+            }
+            if (entry.trace_key.size() == rest.size()) typed_is_word = true;
+            const std::string display = std::string(kClitics[ci].display) + entry.word;
+            const float exact_bonus = (entry.trace_key.size() == rest.size()) ? 0.12f : 0.0f;
+            consider_word(display, entry, hashWord(display), entry.freq_weight * 0.98f + exact_bonus, 0.0f);
+        }
     }
     // A real word typed is probably meant: corrections must then be clearly more likely.
     const float typo_extra = typed_is_word ? tuning.typo_known : 0.0f;
