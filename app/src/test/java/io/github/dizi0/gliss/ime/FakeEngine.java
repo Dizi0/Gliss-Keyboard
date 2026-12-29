@@ -18,6 +18,8 @@ final class FakeEngine implements SwipeEngine {
     /** "word corrected|kept" for each learned gesture. */
     final List<String> learned = new ArrayList<>();
     final List<String> blocked = new ArrayList<>();
+    final List<String> prepared = new ArrayList<>();
+    String corrected;
     private volatile List<CandidateItem> swipe = new ArrayList<>();
     private volatile List<CandidateItem> completions = new ArrayList<>();
 
@@ -40,7 +42,12 @@ final class FakeEngine implements SwipeEngine {
     }
 
     @Override public String accentedForm(String typed) { return accents.get(typed); }
-    @Override public String autoCorrect(String typed, String prev) { return corrections.get(typed); }
+    @Override public String autoCorrect(String typed, String prev) {
+        corrected = typed + " after " + prev;
+        return corrections.get(typed);
+    }
+
+    @Override public void prepareAutoCorrect(String typed, String prev) { prepared.add(typed + " after " + prev); }
     @Override public boolean isKnownWord(String word) { return !unknown.contains(word); }
     @Override public void blockWord(String word) { blocked.add(word); }
 

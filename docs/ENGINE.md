@@ -9,7 +9,7 @@ The settings app is in French and English; menu labels below are quoted in Frenc
 | Path | Contents |
 | --- | --- |
 | `app/src/main/cpp/` | Native engine: DTW over gesture traces, French elisions, prefix prediction (`libgliss_native.so`, arm64-v8a + x86_64) |
-| `app/src/main/java/io/github/dizi0/gliss/engine/` | JNI bridge (`NativeDtwBridge`) and the `NativeSwipeEngine` facade |
+| `app/src/main/java/io/github/dizi0/gliss/engine/` | JNI bridge (`NativeDtwBridge`), the `NativeSwipeEngine` facade (one per keyboard on screen) and the `SharedDecoder` behind it (one per process) |
 | `app/src/main/java/io/github/dizi0/gliss/ime/` | IME service, keyboard view, suggestion bar; `TypingController` holds the typing logic, shared by the keyboard and the preview area, with the help of the classes below |
 | `app/src/main/java/io/github/dizi0/gliss/settings/` | Settings app: `SettingsActivity` (navigation), one `…Page` class per page, `PreviewDock` (built-in preview keyboard), `SettingsUi` (shared building blocks) |
 | `app/src/main/assets/lexicon_*.tsv` | Dictionaries `word<TAB>weight[<TAB>elisions]` (weight 0–1, log-frequency scale) |
@@ -17,7 +17,7 @@ The settings app is in French and English; menu labels below are quoted in Frenc
 | `tools/build_lexicons.py` | Rebuilds the Latin-script dictionaries (`pip install wordfreq` + Lexique 3.83) |
 | `tools/build_lexicon_ar.py` | Rebuilds the Arabic dictionary (wordfreq, with everyday Saudi and Gulf words boosted) |
 | `tools/filter_bigrams.py` | Cleans the context pairs (words missing from the dictionary, character names from subtitles) |
-| `tools/native_harness/` | Test bench for the C++ engine on an emulator or device: accuracy measurement (`eval.cpp`), gesture log replay (`replay.cpp`), checks of what the engine learns (`memory_test.cpp`) |
+| `tools/native_harness/` | Test bench for the C++ engine on an emulator or device: accuracy measurement (`eval.cpp`), gesture log replay (`replay.cpp`), checks of what the engine learns (`memory_test.cpp`) and of the dictionary cache (`dictionary_test.cpp`) |
 
 `TypingController` hands these jobs over to classes of its own, in the same package:
 
@@ -37,6 +37,15 @@ The apostrophe is never part of the gesture. Swiping `c-e-s-t` gives **c'est**, 
 - Fixed forms (c'est, c'était, aujourd'hui, jusqu'à, quelqu'un, n'y, l'a…) are in the dictionary.
 - Productive elisions `l' d' j' n' s' m' t' qu'` are generated while decoding, but only those that the dictionary's third column allows for that word. That column is computed from the part-of-speech data in Lexique 3.83: j'/m'/t'/s'/n' only before a verb ("j'aime" yes, "j'efforts" no), d' before a noun, an adjective or an infinitive, qu' before a pronoun, a preposition or a verb. The engine also rules out aspirated h ("l'honte" is never produced).
 - The Java loader prefixes each dictionary with a `#lang<TAB>fr|en` directive: only French words accept elision.
+
+## Loading and threads
+
+- Parsing the text dictionaries takes about a second. The result is kept in `code_cache/dictionary_<language>.bin` (`dictionary_cache.cpp`, about 20 MB, the two most recent languages) and read back in about a tenth of that. The file carries a stamp of the installed APK and a checksum: after an update, or if it is damaged, the text is parsed again. Bump `kMagic` when its format changes.
+- Personal words are not in that file: they go after the dictionary, and adding one reloads nothing.
+- The keyboard and the settings preview share one decoder (`SharedDecoder`).
+- The UI thread never waits for a decode or a load: a new dictionary is prepared aside, then swapped in; learning goes through a background queue; short questions (known word, accents) run alongside a decode, so the `const` methods of `DtwDecoder` must stay free of shared scratch state.
+- Auto-correction of an unknown word is worked out while it is being typed, and is ready at the space bar.
+- `scoreCandidate` first compares the trace with the box around the word's keys: most words are ruled out before their path is drawn. This never changes the result.
 
 ## Build
 
@@ -131,7 +140,7 @@ Many people always land a little beside the keys, and not by the same amount on 
 
 Both are in `files/trace_memory.tsv` (`engine/TraceMemoryStore.java`), saved shortly after each learned gesture and included in the profile backup. The offsets are on a first line `#bias<TAB>x,y,n;…`, one group per zone (`n`: number of gestures behind it). The line is optional: files from before it load normally, and versions that do not know it skip it.
 
-`memory_test.cpp` checks all this (learning, restart, resizing, forgetting, damaged file):
+`memory_test.cpp` checks all this (learning, restart, resizing, forgetting, damaged file); the same script runs `dictionary_test.cpp`:
 
 ```powershell
 .\tools\native_harness\run_memory_test.ps1 -Serial emulator-5554

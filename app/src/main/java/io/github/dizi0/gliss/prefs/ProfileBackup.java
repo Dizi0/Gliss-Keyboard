@@ -2,6 +2,7 @@ package io.github.dizi0.gliss.prefs;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import io.github.dizi0.gliss.engine.NativeSwipeEngine;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -145,6 +146,7 @@ public final class ProfileBackup {
             throw new IOException("Invalid Gliss profile archive");
         }
         UserHistory.get(app).reload();
+        NativeSwipeEngine.reloadLearnedData();
         TextShortcutsStore.get(app).reload();
     }
 

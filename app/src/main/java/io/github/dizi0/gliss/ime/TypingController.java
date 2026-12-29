@@ -1440,6 +1440,10 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                     if (!it.word.equalsIgnoreCase(typed)) shown.add(it);
                 }
                 offerWord = typed;
+                if (prefs.isAutoCorrect() && typed.length() >= 4 && before != null && before.length() >= typed.length()) {
+                    engine.prepareAutoCorrect(typed, SwipeCommitHelper.contextWord(
+                            before.subSequence(0, before.length() - typed.length())));
+                }
                 bar.setCandidateItems(decorateWithShortcutsAndEmoji(shown, typed, before));
             } else {
                 String top = (items != null && !items.isEmpty()) ? items.get(0).word : typed;

@@ -389,6 +389,17 @@ public class TypingControllerTest {
     }
 
     @Test
+    public void autoCorrectionIsWorkedOutBeforeTheSpace() {
+        engine.unknown.add("znsemble");
+        engine.corrections.put("znsemble", "ensemble");
+        type("tous znsemble");
+        assertTrue(engine.prepared.toString(), engine.prepared.contains("znsemble after tous"));
+        type(" ");
+        assertEquals("the same question", "znsemble after tous", engine.corrected);
+        assertEquals("tous ensemble ", text());
+    }
+
+    @Test
     public void secondSpaceBecomesAFullStop() {
         type("mot");
         key(QwertyLayoutModel.KEYCODE_SPACE);

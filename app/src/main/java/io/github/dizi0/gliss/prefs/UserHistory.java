@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
@@ -56,6 +57,7 @@ public final class UserHistory {
         return t;
     });
     private ScheduledFuture<?> pendingSave;
+    private final CountDownLatch loaded = new CountDownLatch(1);
 
     public static synchronized UserHistory get(Context context) {
         if (instance == null) {
@@ -66,7 +68,13 @@ public final class UserHistory {
 
     private UserHistory(File file) {
         this.file = file;
-        io.execute(this::load);
+        io.execute(() -> {
+            try {
+                load();
+            } finally {
+                loaded.countDown();
+            }
+        });
     }
 
     /** Weights of {@link #accept}: a swipe nobody corrected says less than a deliberate choice. */
@@ -109,8 +117,14 @@ public final class UserHistory {
         listeners.remove(l);
     }
 
-    /** Pushes every learned bonus to `l` (a freshly created engine). */
+    /** Pushes every learned bonus to `l` (a freshly created engine). Waits for the file: off the UI thread. */
     public void replayTo(Listener l) {
+        try {
+            loaded.await();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return;
+        }
         List<Object[]> all = new ArrayList<>();
         synchronized (this) {
             for (Map.Entry<String, int[]> e : words.entrySet()) {
@@ -323,7 +337,7 @@ public final class UserHistory {
         tmp.renameTo(file);
     }
 
-    private void load() {
+    private synchronized void load() {
         if (!file.exists()) return;
         try (BufferedReader r = new BufferedReader(new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8))) {
             String line;
@@ -331,11 +345,12 @@ public final class UserHistory {
                 String[] f = line.split("\t");
                 try {
                     if (f.length == 4 && f[0].equals("w")) {
-                        words.put(f[1], new int[]{Integer.parseInt(f[2]), Integer.parseInt(f[3])});
+                        words.merge(f[1], new int[]{Integer.parseInt(f[2]), Integer.parseInt(f[3])},
+                                (a, b) -> new int[]{a[0] + b[0], a[1] + b[1]});
                     } else if (f.length == 4 && f[0].equals("p")) {
-                        pairs.put(f[1] + SEP + f[2], Integer.parseInt(f[3]));
+                        pairs.merge(f[1] + SEP + f[2], Integer.parseInt(f[3]), Integer::sum);
                     } else if (f.length == 5 && f[0].equals("t")) {
-                        trigrams.put(f[1] + SEP + f[2] + SEP + f[3], Integer.parseInt(f[4]));
+                        trigrams.merge(f[1] + SEP + f[2] + SEP + f[3], Integer.parseInt(f[4]), Integer::sum);
                     }
                 } catch (NumberFormatException ignored) {
                     // skip a damaged line

@@ -78,6 +78,20 @@ std::string toStdString(JNIEnv* env, jstring js) {
 }
 } // namespace
 
+static std::vector<std::string> toStdStrings(JNIEnv* env, jobjectArray words) {
+    std::vector<std::string> out;
+    if (!words) return out;
+    const jsize n = env->GetArrayLength(words);
+    out.reserve(static_cast<size_t>(n));
+    for (jsize i = 0; i < n; ++i) {
+        auto jstr = static_cast<jstring>(env->GetObjectArrayElement(words, i));
+        if (!jstr) continue;
+        out.push_back(toStdString(env, jstr));
+        env->DeleteLocalRef(jstr);
+    }
+    return out;
+}
+
 extern "C" {
 
 JNIEXPORT jlong JNICALL
@@ -96,26 +110,52 @@ Java_io_github_dizi0_gliss_engine_NativeDtwBridge_nativeLoadTsvUtf8(
     auto* decoder = reinterpret_cast<DtwDecoder*>(handle);
     if (!decoder || !tsvBytes) return;
 
-    std::vector<std::string> custom;
-    if (customWords) {
-        const jsize c_len = env->GetArrayLength(customWords);
-        custom.reserve(static_cast<size_t>(c_len));
-        for (jsize i = 0; i < c_len; ++i) {
-            auto jstr = static_cast<jstring>(env->GetObjectArrayElement(customWords, i));
-            if (!jstr) continue;
-            const char* utf = env->GetStringUTFChars(jstr, nullptr);
-            if (utf) {
-                custom.emplace_back(utf);
-                env->ReleaseStringUTFChars(jstr, utf);
-            }
-            env->DeleteLocalRef(jstr);
-        }
-    }
-
+    const std::vector<std::string> custom = toStdStrings(env, customWords);
     const jsize len = env->GetArrayLength(tsvBytes);
     jbyte* ptr = env->GetByteArrayElements(tsvBytes, nullptr);
     decoder->loadTsvUtf8(reinterpret_cast<const char*>(ptr), static_cast<size_t>(len), custom);
     env->ReleaseByteArrayElements(tsvBytes, ptr, JNI_ABORT);
+}
+
+JNIEXPORT void JNICALL
+Java_io_github_dizi0_gliss_engine_NativeDtwBridge_nativeSetCustomWords(
+        JNIEnv* env, jclass, jlong handle, jobjectArray words) {
+    auto* decoder = reinterpret_cast<DtwDecoder*>(handle);
+    if (decoder) decoder->setCustomWords(toStdStrings(env, words));
+}
+
+JNIEXPORT jboolean JNICALL
+Java_io_github_dizi0_gliss_engine_NativeDtwBridge_nativeSaveDictionary(
+        JNIEnv* env, jclass, jlong handle, jstring path, jlong stamp) {
+    auto* decoder = reinterpret_cast<DtwDecoder*>(handle);
+    return decoder && path && decoder->saveDictionary(toStdString(env, path), static_cast<uint64_t>(stamp))
+            ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_io_github_dizi0_gliss_engine_NativeDtwBridge_nativeLoadDictionary(
+        JNIEnv* env, jclass, jlong handle, jstring path, jlong stamp) {
+    auto* decoder = reinterpret_cast<DtwDecoder*>(handle);
+    return decoder && path && decoder->loadDictionary(toStdString(env, path), static_cast<uint64_t>(stamp))
+            ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
+Java_io_github_dizi0_gliss_engine_NativeDtwBridge_nativeSwapDictionary(JNIEnv*, jclass, jlong handle, jlong other) {
+    auto* decoder = reinterpret_cast<DtwDecoder*>(handle);
+    auto* from = reinterpret_cast<DtwDecoder*>(other);
+    if (decoder && from) decoder->swapDictionary(*from);
+}
+
+JNIEXPORT jobjectArray JNICALL
+Java_io_github_dizi0_gliss_engine_NativeDtwBridge_nativeSpelledAs(
+        JNIEnv* env, jclass, jlong handle, jstring typed, jstring context, jfloatArray outScores) {
+    auto* decoder = reinterpret_cast<DtwDecoder*>(handle);
+    if (!decoder || !typed) {
+        return env->NewObjectArray(0, env->FindClass("java/lang/String"), nullptr);
+    }
+    return toJniStringArrayAndScores(
+            env, decoder->spelledAs(toStdString(env, typed), toStdString(env, context)), outScores);
 }
 
 JNIEXPORT void JNICALL

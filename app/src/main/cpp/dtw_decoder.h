@@ -101,6 +101,16 @@ public:
      * custom_words get a strong weight and accept l'/d' if any French list is loaded.
      */
     void loadTsvUtf8(const char* data, size_t len, const std::vector<std::string>& custom_words);
+    /** Replaces the personal words, leaving the dictionary itself as it is. */
+    void setCustomWords(const std::vector<std::string>& words);
+    /**
+     * Writes / reads back the parsed dictionary (without the personal words). `stamp` identifies its
+     * source: a file with another stamp, or a damaged one, is not loaded (false).
+     */
+    bool saveDictionary(const std::string& path, uint64_t stamp) const;
+    bool loadDictionary(const std::string& path, uint64_t stamp);
+    /** Takes the dictionary and personal words of `other`, which gets the current ones. Quick. */
+    void swapDictionary(DtwDecoder& other);
     /** n key positions, indexed as keyOf() (26 for a Latin layout; kKeys at most). */
     void updateLayout(const float* key_x, const float* key_y, const bool* has_key, float key_width_px, int n = 26);
     /** context: previous word ("" or "<s>" at the start of a sentence). */
@@ -149,6 +159,12 @@ public:
     void clearTraceMemory();
     size_t traceMemorySize() const { return memory_.size(); }
 
+    /**
+     * The words written with exactly the letters of `typed`, accents aside ("deja" -> déjà), elided
+     * forms included, best first. Scored as in predictPrefix().
+     */
+    std::vector<CandidateResult> spelledAs(const std::string& typed, const std::string& context = std::string()) const;
+
     /** Whether the dictionary has `word` (any case), elided forms included (l'ami). */
     bool hasWord(const std::string& word) const;
 
@@ -159,7 +175,8 @@ public:
     size_t bigramCount() const { return bigrams_.size(); }
 
     /** FNV-1a of the lower-cased word (ASCII + Latin-1 + œ; ’ read as '). */
-    static uint64_t hashWord(const std::string& utf8_word);
+    static uint64_t hashWord(const std::string& utf8_word, uint64_t seed = kHashSeed);
+    static constexpr uint64_t kHashSeed = 1469598103934665603ULL;
 
     static std::string foldToAsciiTraceKey(const std::string& utf8_word);
     static bool isElidableFrench(const std::string& word, const std::string& trace_key);
@@ -183,7 +200,20 @@ private:
         float cost;
     };
 
-    void rebuildBuckets();
+    /** What a scan of the whole dictionary needs to skip most words, packed: {key[0], key[1], length}. */
+    struct Brief {
+        char c0, c1;
+        uint8_t len;
+    };
+
+    void clearDictionary();
+    /** Builds what is derived from the dictionary once it is in place. */
+    void finishDictionary();
+    void indexEntry(int i);
+    /** Adds to `out` (kept sorted, best first, at most max_results) unless it is there already. */
+    static void addResult(std::vector<CandidateResult>& out, int max_results, const std::string& word, float score);
+    /** Mean distance (key widths) from the trace to a box: the DTW with a path inside it is no less. */
+    float boxDistance(float min_x, float max_x, float min_y, float max_y, float norm_scale) const;
     void finishBigrams();
     void parseClassLine(const char* p, const char* end);
     Range contextRange(const std::string& context) const;
@@ -221,7 +251,12 @@ private:
     float subCost(char typed, char wanted) const;
     int n_ = 40;  // active sample count (tuning.samples, clamped)
 
-    std::vector<LexiconEntry> lexicon_;
+    std::vector<LexiconEntry> lexicon_;                   // dictionary, then the personal words
+    size_t base_count_ = 0;                               // words of the dictionary itself
+    std::vector<Brief> brief_;                            // same indices as lexicon_
+    std::vector<int32_t> by_hash_;                        // dictionary words, sorted by (hash, index)
+    std::vector<uint64_t> extra_hash_;                    // hashes of extra_words_, sorted
+    bool any_french_ = false;
     std::array<std::vector<int>, kBuckets> buckets_;
     std::array<std::vector<int>, kKeys> first_char_index_;
     std::array<std::vector<int>, kKeys> elidable_by_last_;  // elidable entries, by last key
@@ -233,9 +268,22 @@ private:
     uint64_t ctx_hash_ = 0;                               // hash of the previous word (0: none)
     uint64_t ctx2_hash_ = 0;                              // hash of the word before previous (0: none)
     GramCtx gram_;                                        // grammar of the decode in progress
-    std::vector<std::pair<uint8_t, float>> class_shares_; // (class, share) runs, see LexiconEntry::cls
-    std::unordered_map<uint64_t, std::pair<int32_t, uint8_t>> word_cls_;   // word hash -> run
-    std::unordered_map<uint64_t, std::array<int8_t, kClasses>> prev_cls_;  // "p" lines by prev hash
+    struct ClassShare {
+        uint8_t first;    // class
+        float second;     // share of the word's uses
+    };
+    std::vector<ClassShare> class_shares_; // (class, share) runs, see LexiconEntry::cls
+    struct WordClasses {
+        uint64_t hash;
+        int32_t offset;
+        int32_t count;
+    };
+    struct PrevClasses {
+        uint64_t hash;
+        std::array<int8_t, 16> ratio;                     // kClasses used
+    };
+    std::vector<WordClasses> word_cls_;                   // sorted by word hash -> run
+    std::vector<PrevClasses> prev_cls_;                   // "p" lines, sorted by prev hash
     std::array<std::array<int8_t, kClasses>, kClasses> class_backoff_{};    // "c" lines
     std::array<bool, kClasses> has_backoff_{};
     std::unordered_map<uint64_t, float> user_word_;       // learned bonus by word hash
@@ -284,6 +332,8 @@ private:
     static float traceDistance(const float* a, const float* b);
     void resolveExample(TraceExample& e);
     /** Lexicon index of `word` (-1: none); *clitic set when it is an elided form. */
+    /** Index of the first word with this hash (accepting that clitic, if any), or -1. */
+    int findHashed(uint64_t hash, uint8_t clitic_bit = 0) const;
     int findEntry(const std::string& word, int* clitic) const;
     float memoryBonus(uint64_t word_hash) const;
     std::vector<TraceExample> memory_;

@@ -42,6 +42,7 @@ final class TraceMemoryStore {
 
     /** Loads the saved memory into the bridge (caller holds {@code lock}, the native lock). */
     void load(NativeDtwBridge bridge, Object lock) {
+        cancelSave();  // of what is being replaced
         if (file.exists()) {
             try {
                 bridge.importTraceMemory(Files.readAllBytes(file.toPath()));
@@ -53,6 +54,11 @@ final class TraceMemoryStore {
         if (journal.exists() && bootstrapFromJournal(bridge)) {
             scheduleSave(bridge, lock);
         }
+    }
+
+    private synchronized void cancelSave() {
+        if (pendingSave != null) pendingSave.cancel(false);
+        pendingSave = null;
     }
 
     /** Replays the resolved gestures of the journal, oldest first. */
@@ -121,6 +127,7 @@ final class TraceMemoryStore {
     }
 
     void clear(NativeDtwBridge bridge) {
+        cancelSave();
         bridge.importTraceMemory(new byte[0]);
         io.execute(() -> write(new byte[0]));
     }

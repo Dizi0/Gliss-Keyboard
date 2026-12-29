@@ -75,6 +75,7 @@ public final class GlissImeService extends InputMethodService
     private TypingController typing;
     private volatile SwipeEngine swipeEngine;
     private volatile NativeSwipeEngine nativeSwipeEngine;
+    private volatile boolean destroyed;
     private AsyncCandidatesDispatcher candidatesDispatcher;
 
     @Override
@@ -97,6 +98,7 @@ public final class GlissImeService extends InputMethodService
                     + ", language=" + engine.getLoadedLanguage() + ")");
             this.nativeSwipeEngine = engine;
             this.swipeEngine = engine;
+            if (destroyed) engine.shutdown();  // closed while it was loading
             if (keyboardView != null) {
                 keyboardView.post(() -> attachEngineToKeyboard(engine));
             }
@@ -436,6 +438,7 @@ public final class GlissImeService extends InputMethodService
 
     @Override
     public void onDestroy() {
+        destroyed = true;
         if (clipboardManager != null && clipListener != null) {
             clipboardManager.removePrimaryClipChangedListener(clipListener);
         }

@@ -49,14 +49,34 @@ public final class NativeDtwBridge {
         return layoutSnapshot;
     }
 
-    public void loadTsvUtf8(byte[] tsvBytes, List<String> customWords) {
+    public void loadTsvUtf8(byte[] tsvBytes) {
         if (handle == 0L || tsvBytes == null) return;
-        String[] cw = customWords != null ? customWords.toArray(new String[0]) : new String[0];
-        nativeLoadTsvUtf8(handle, tsvBytes, cw);
+        nativeLoadTsvUtf8(handle, tsvBytes, new String[0]);
     }
 
-    public void updateLayout(QwertyLayoutModel layout) {
-        if (handle == 0L || layout == null) return;
+    /** Replaces the personal words, leaving the dictionary itself as it is. */
+    public void setCustomWords(List<String> words) {
+        if (handle != 0L) nativeSetCustomWords(handle, words.toArray(new String[0]));
+    }
+
+    /** The parsed dictionary as a file, quick to read back; {@code stamp} identifies its source. */
+    public boolean saveDictionary(String path, long stamp) {
+        return handle != 0L && nativeSaveDictionary(handle, path, stamp);
+    }
+
+    /** False when there is no such file, or it is damaged or has another stamp. */
+    public boolean loadDictionary(String path, long stamp) {
+        return handle != 0L && nativeLoadDictionary(handle, path, stamp);
+    }
+
+    /** Takes the dictionary and personal words of {@code other}, which gets the current ones. */
+    public void swapDictionary(NativeDtwBridge other) {
+        if (handle != 0L && other.handle != 0L) nativeSwapDictionary(handle, other.handle);
+    }
+
+    /** The keys as {@link #applyLayout} takes them; null without letters (symbols page). */
+    public static float[] snapshot(QwertyLayoutModel layout) {
+        if (layout == null) return null;
         float[] kx = new float[KeyAlphabet.SIZE];
         float[] ky = new float[KeyAlphabet.SIZE];
         boolean[] hk = new boolean[KeyAlphabet.SIZE];
@@ -76,7 +96,7 @@ public final class NativeDtwBridge {
                 letterCount++;
             }
         }
-        if (letterCount == 0) return;  // symbols page: keep the last letter geometry
+        if (letterCount == 0) return null;
         float kw = widthSum / letterCount;
         float[] snap = new float[2 * n + 1];
         for (int i = 0; i < n; i++) {
@@ -84,8 +104,13 @@ public final class NativeDtwBridge {
             snap[n + i] = hk[i] ? ky[i] : Float.NaN;
         }
         snap[2 * n] = kw;
-        layoutSnapshot = snap;
-        nativeUpdateLayout(handle, kx, ky, hk, kw);
+        return snap;
+    }
+
+    public void applyLayout(float[] snapshot) {
+        if (handle == 0L || KeyAlphabet.snapshotKeys(snapshot) == 0) return;
+        applySnapshot(snapshot);
+        layoutSnapshot = snapshot;
     }
 
     /** @param context previous word, "" at the start of a sentence */
@@ -101,6 +126,14 @@ public final class NativeDtwBridge {
         if (handle == 0L || prefix == null || prefix.isEmpty()) return new ArrayList<>(0);
         float[] scores = new float[maxResults];
         String[] words = nativePredictPrefix(handle, prefix, maxResults, nn(context), scores);
+        return toItems(words, scores);
+    }
+
+    /** The words written with exactly the letters of {@code typed}, accents aside, best first. */
+    public List<SwipeEngine.CandidateItem> spelledAs(String typed, String context) {
+        if (handle == 0L || typed == null || typed.isEmpty()) return new ArrayList<>(0);
+        float[] scores = new float[40];
+        String[] words = nativeSpelledAs(handle, typed, nn(context), scores);
         return toItems(words, scores);
     }
 
@@ -191,6 +224,11 @@ public final class NativeDtwBridge {
     private static native long nativeCreate();
     private static native void nativeDestroy(long handle);
     private static native void nativeLoadTsvUtf8(long handle, byte[] tsvBytes, String[] customWords);
+    private static native void nativeSetCustomWords(long handle, String[] words);
+    private static native boolean nativeSaveDictionary(long handle, String path, long stamp);
+    private static native boolean nativeLoadDictionary(long handle, String path, long stamp);
+    private static native void nativeSwapDictionary(long handle, long other);
+    private static native String[] nativeSpelledAs(long handle, String typed, String context, float[] outScores);
     private static native void nativeUpdateLayout(long handle, float[] keyX, float[] keyY, boolean[] hasKey, float keyWidthPx);
     private static native String[] nativeDecode(long handle, float[] rawX, float[] rawY, int pointCount, int maxResults,
                                                 String context, float[] outScores);

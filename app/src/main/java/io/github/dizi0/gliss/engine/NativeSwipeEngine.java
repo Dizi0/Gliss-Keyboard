@@ -3,8 +3,6 @@ package io.github.dizi0.gliss.engine;
 import android.content.Context;
 import io.github.dizi0.gliss.ime.QwertyLayoutModel;
 import io.github.dizi0.gliss.prefs.KeyboardPreferences;
-import io.github.dizi0.gliss.prefs.UserDictionaryStore;
-import io.github.dizi0.gliss.prefs.UserHistory;
 import java.text.Normalizer;
 import java.util.Arrays;
 import java.util.Collections;
@@ -15,19 +13,20 @@ import java.util.List;
  * elisions and bigram context, live mid-swipe preview, tap prefix completions, next-word
  * suggestions.
  *
- * Two locks: {@code this} guards the touch buffers (taken by the UI thread on every move event,
- * so it is only held for copies), {@link #nativeLock} guards the native decoder (decode, reload,
- * layout), so a slow decode never blocks the finger.
+ * One per keyboard on screen, with its own gesture, context and keys; the dictionary and what was
+ * learned are in the {@link SharedDecoder}, which says how a slow decode never blocks the UI.
+ * {@code this} guards the touch buffers (taken by the UI thread on every move event, so it is
+ * only held for copies).
  */
-public final class NativeSwipeEngine implements SwipeEngine, UserHistory.Listener {
+public final class NativeSwipeEngine implements SwipeEngine {
 
     private static final int MAX_TRACE_POINTS = 2048;
     private static final int MAX_CANDIDATES = 6;
     /** Points closer than this to the previous one add nothing but cost (120-240 Hz panels). */
     private static final float MIN_POINT_DIST_PX = 2.5f;
 
-    private final Object nativeLock = new Object();
-    private final NativeDtwBridge nativeBridge = new NativeDtwBridge();
+    private final SharedDecoder decoder;
+    private volatile float[] layout;  // KeyAlphabet snapshot, null before any
     private final float[] traceX = new float[MAX_TRACE_POINTS];
     private final float[] traceY = new float[MAX_TRACE_POINTS];
     private int traceCount;
@@ -38,69 +37,60 @@ public final class NativeSwipeEngine implements SwipeEngine, UserHistory.Listene
     private int completedCount;
     private volatile String currentTapPrefix = "";
     private volatile String context = "";
-    private String loadedKey;
-    private volatile KeyboardPreferences.LanguageMode loadedLanguage;
-    private UserHistory history;
-    private TraceMemoryStore traceMemory;
+    private volatile Correction prepared;
+    private boolean released;
 
+    /** An answer of autoCorrect worked out ahead. */
+    private static final class Correction {
+        final String typed;
+        final String previousWord;
+        final KeyboardPreferences.LanguageMode language;
+        final String word;  // null: nothing better
+
+        Correction(String typed, String previousWord, KeyboardPreferences.LanguageMode language, String word) {
+            this.typed = typed;
+            this.previousWord = previousWord;
+            this.language = language;
+            this.word = word;
+        }
+    }
+
+    private NativeSwipeEngine(SharedDecoder decoder) {
+        this.decoder = decoder;
+    }
+
+    /** Slow the first time (loads the dictionary): off the UI thread. */
     public static NativeSwipeEngine createFromAssets(Context context) {
-        NativeSwipeEngine engine = new NativeSwipeEngine();
-        engine.reloadFromAssets(context);
-        engine.history = UserHistory.get(context);
-        engine.history.addListener(engine);
-        engine.history.replayTo(engine);
-        for (String bw : new UserDictionaryStore(context).getBlockedWords()) {
-            engine.onUserBonus("", bw, -100f);
-        }
-        engine.traceMemory = new TraceMemoryStore(context);
-        synchronized (engine.nativeLock) {
-            engine.traceMemory.load(engine.nativeBridge, engine.nativeLock);
-        }
+        NativeSwipeEngine engine = new NativeSwipeEngine(SharedDecoder.acquire(context));
+        engine.decoder.load();
         return engine;
     }
 
+    /**
+     * Loads the dictionary of the user's current writing language and the personal words, if they
+     * changed (cheap to call on every prefs change). Off the UI thread.
+     */
     public void reloadFromAssets(Context context) {
-        reloadFromAssets(context, false);
+        decoder.load();
     }
 
-    /**
-     * (Re)loads the dictionary for the user's current writing language. Skips the reload when
-     * neither the language nor the personal dictionary changed (cheap to call on every prefs change).
-     */
-    public void reloadFromAssets(Context context, boolean force) {
-        KeyboardPreferences.LanguageMode mode = new KeyboardPreferences(context).getLanguageMode();
-        List<String> custom = new UserDictionaryStore(context).getWords();
-        String key = mode.name() + "|" + custom.hashCode() + "|" + custom.size();
-        synchronized (nativeLock) {
-            if (!force && key.equals(loadedKey)) {
-                return;
-            }
-        }
-        // Read asset bytes outside nativeLock so active gesture decodes aren't blocked by I/O.
-        byte[] raw = AssetLexiconLoader.readLanguageBytes(context, mode);
-        if (raw == null) return;
-        synchronized (nativeLock) {
-            if (!force && key.equals(loadedKey)) {
-                return;
-            }
-            nativeBridge.loadTsvUtf8(raw, custom);
-            loadedKey = key;
-            loadedLanguage = mode;
-        }
+    /** The learned data was replaced on disk (profile import). Off the UI thread. */
+    public static void reloadLearnedData() {
+        SharedDecoder.reloadLearned();
     }
 
     public KeyboardPreferences.LanguageMode getLoadedLanguage() {
-        return loadedLanguage;
+        return decoder.loadedLanguage();
     }
 
     @Override
     public float[] layoutSnapshot() {
-        return nativeBridge.layoutSnapshot();
+        return layout;
     }
 
     @Override
     public String languageTag() {
-        KeyboardPreferences.LanguageMode m = loadedLanguage;
+        KeyboardPreferences.LanguageMode m = decoder.loadedLanguage();
         return m != null ? m.name() : "";
     }
 
@@ -119,9 +109,10 @@ public final class NativeSwipeEngine implements SwipeEngine, UserHistory.Listene
 
     @Override
     public void updateKeyboardLayout(QwertyLayoutModel layoutModel) {
-        synchronized (nativeLock) {
-            nativeBridge.updateLayout(layoutModel);
-        }
+        float[] keys = NativeDtwBridge.snapshot(layoutModel);
+        if (keys == null || Arrays.equals(keys, layout)) return;  // no letters: symbols page
+        layout = keys;
+        decoder.applyLayoutLater(keys);
     }
 
     @Override
@@ -164,8 +155,8 @@ public final class NativeSwipeEngine implements SwipeEngine, UserHistory.Listene
 
     @Override
     public String decodeLivePreview() {
-        float[] snapX;
-        float[] snapY;
+        final float[] snapX;
+        final float[] snapY;
         synchronized (this) {
             if (traceCount < 4) {
                 return null;
@@ -173,10 +164,7 @@ public final class NativeSwipeEngine implements SwipeEngine, UserHistory.Listene
             snapX = Arrays.copyOf(traceX, traceCount);
             snapY = Arrays.copyOf(traceY, traceCount);
         }
-        List<CandidateItem> top;
-        synchronized (nativeLock) {
-            top = nativeBridge.decode(snapX, snapY, snapX.length, 1, context);
-        }
+        List<CandidateItem> top = decoder.decode(layout, b -> b.decode(snapX, snapY, snapX.length, 1, context));
         return top.isEmpty() ? null : top.get(0).word;
     }
 
@@ -190,13 +178,11 @@ public final class NativeSwipeEngine implements SwipeEngine, UserHistory.Listene
         if (!isTrace) {
             String p = currentTapPrefix;
             if (p.isEmpty()) return Collections.emptyList();
-            synchronized (nativeLock) {
-                return nativeBridge.predictPrefix(p, MAX_CANDIDATES, context);
-            }
+            return decoder.decode(layout, b -> b.predictPrefix(p, MAX_CANDIDATES, context));
         }
-        float[] x;
-        float[] y;
-        int n;
+        final float[] x;
+        final float[] y;
+        final int n;
         synchronized (this) {
             if (completedCount < 2) {
                 return Collections.emptyList();
@@ -205,9 +191,7 @@ public final class NativeSwipeEngine implements SwipeEngine, UserHistory.Listene
             y = completedY;
             n = completedCount;
         }
-        synchronized (nativeLock) {
-            return nativeBridge.decode(x, y, n, MAX_CANDIDATES, context);
-        }
+        return decoder.decode(layout, b -> b.decode(x, y, n, MAX_CANDIDATES, context));
     }
 
     @Override
@@ -219,10 +203,7 @@ public final class NativeSwipeEngine implements SwipeEngine, UserHistory.Listene
             if (typed.charAt(i) >= 0x0600 && typed.charAt(i) <= 0x06FF) return null;
         }
         String key = fold(typed);
-        List<CandidateItem> words;
-        synchronized (nativeLock) {
-            words = nativeBridge.predictPrefix(typed, 40, context);
-        }
+        List<CandidateItem> words = decoder.query(b -> b.spelledAs(typed, context));
         String best = null;
         for (CandidateItem it : words) {
             if (it.word.equalsIgnoreCase(typed)) return null;  // a word as typed: leave it
@@ -243,57 +224,49 @@ public final class NativeSwipeEngine implements SwipeEngine, UserHistory.Listene
 
     @Override
     public List<CandidateItem> predictNext(int maxResults) {
-        synchronized (nativeLock) {
-            return nativeBridge.predictNext(context, maxResults);
-        }
+        return decoder.decode(null, b -> b.predictNext(context, maxResults));
     }
 
     @Override
     public void blockWord(String word) {
         if (word == null || word.isEmpty()) return;
-        onUserBonus("", word.toLowerCase(java.util.Locale.ROOT), -100f);
+        decoder.onUserBonus("", word.toLowerCase(java.util.Locale.ROOT), -100f);
     }
 
     @Override
     public void unblockWord(String word) {
         if (word == null || word.isEmpty()) return;
-        onUserBonus("", word.toLowerCase(java.util.Locale.ROOT), 0f);
-    }
-
-    @Override
-    public void onUserBonus(String prev, String word, float bonus) {
-        synchronized (nativeLock) {
-            nativeBridge.setUserBonus(prev, word, bonus);
-        }
-    }
-
-    @Override
-    public void onUserHistoryCleared() {
-        synchronized (nativeLock) {
-            nativeBridge.clearUserBonuses();
-            if (traceMemory != null) traceMemory.clear(nativeBridge);
-        }
+        decoder.onUserBonus("", word.toLowerCase(java.util.Locale.ROOT), 0f);
     }
 
     @Override
     public String autoCorrect(String typed, String previousWord) {
-        synchronized (nativeLock) {
-            return nativeBridge.autoCorrect(typed, previousWord);
+        Correction c = prepared;
+        if (c != null && c.typed.equals(typed) && c.previousWord.equals(previousWord)
+                && c.language == decoder.loadedLanguage()) {
+            return c.word;
         }
+        return decoder.query(b -> b.autoCorrect(typed, previousWord));
+    }
+
+    @Override
+    public void prepareAutoCorrect(String typed, String previousWord) {
+        decoder.queryLater(() -> {
+            if (!typed.equals(currentTapPrefix)) return;  // already typed further
+            KeyboardPreferences.LanguageMode language = decoder.loadedLanguage();
+            String word = decoder.query(b -> b.autoCorrect(typed, previousWord));
+            prepared = new Correction(typed, previousWord, language, word);
+        });
     }
 
     @Override
     public int nextCharMask(String prefix) {
-        synchronized (nativeLock) {
-            return nativeBridge.nextCharMask(prefix);
-        }
+        return decoder.query(b -> b.nextCharMask(prefix));
     }
 
     @Override
     public boolean isKnownWord(String word) {
-        synchronized (nativeLock) {
-            return nativeBridge.hasWord(word);
-        }
+        return decoder.query(b -> b.hasWord(word));
     }
 
     @Override
@@ -303,11 +276,8 @@ public final class NativeSwipeEngine implements SwipeEngine, UserHistory.Listene
 
     @Override
     public void learnTrace(float[] layout, float[] xs, float[] ys, String word, boolean corrected) {
-        if (traceMemory == null || word == null || word.isEmpty()) return;
-        synchronized (nativeLock) {
-            nativeBridge.learnTrace(layout, xs, ys, word, corrected);
-        }
-        traceMemory.scheduleSave(nativeBridge, nativeLock);
+        if (word == null || word.isEmpty()) return;
+        decoder.learnTrace(layout, xs, ys, word, corrected);
     }
 
     @Override
@@ -317,19 +287,13 @@ public final class NativeSwipeEngine implements SwipeEngine, UserHistory.Listene
 
     @Override
     public void shutdown() {
-        if (history != null) {
-            history.removeListener(this);
-        }
         synchronized (this) {
             traceCount = 0;
             completedCount = 0;
+            if (released) return;
+            released = true;
         }
-        if (traceMemory != null) {
-            traceMemory.flush(nativeBridge, nativeLock);
-        }
-        synchronized (nativeLock) {
-            nativeBridge.destroy();
-        }
+        decoder.release();
     }
 
     private void append(float[] xs, float[] ys, boolean last) {

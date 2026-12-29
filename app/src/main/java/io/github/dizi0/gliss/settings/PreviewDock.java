@@ -52,6 +52,7 @@ final class PreviewDock extends SettingsUi {
     private GlissKeyboardView previewKeyboard;
     private EmojiPanelView previewEmoji;
     private volatile NativeSwipeEngine previewEngine;
+    private volatile boolean closed;
     private boolean wanted = true;
 
     PreviewDock(SettingsActivity activity) {
@@ -94,6 +95,7 @@ final class PreviewDock extends SettingsUi {
     }
 
     void shutdown() {
+        closed = true;
         previewDispatcher.shutdown();
         NativeSwipeEngine eng = previewEngine;
         if (eng != null) {
@@ -333,6 +335,10 @@ final class PreviewDock extends SettingsUi {
         activity.runInBackground(() -> {
             NativeSwipeEngine eng = NativeSwipeEngine.createFromAssets(activity.getApplicationContext());
             previewEngine = eng;
+            if (closed) {  // while it was loading
+                eng.shutdown();
+                return;
+            }
             previewKeyboard.post(() -> {
                 activity.runInBackground(() -> eng.updateKeyboardLayout(previewKeyboard.getLayoutModel()));
                 previewKeyboard.setTouchDispatcher(new FastTouchDispatcher(

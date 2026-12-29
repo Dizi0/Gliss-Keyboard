@@ -58,6 +58,9 @@ public interface SwipeEngine {
         return null;
     }
 
+    /** The word being typed may need {@link #autoCorrect} at the next space: works it out ahead, in the background. */
+    default void prepareAutoCorrect(String typed, String previousWord) {}
+
     /** Likely next words after the current context (shown when nothing is being typed). */
     default List<CandidateItem> predictNext(int maxResults) {
         return java.util.Collections.emptyList();

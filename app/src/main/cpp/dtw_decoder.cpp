@@ -22,6 +22,10 @@ static bool debugWord(const std::string& w) {
 #define GLISS_DBG(...) do { } while (0)
 #endif
 
+#ifdef GLISS_COUNT
+long g_resample = 0, g_dtw = 0;  // test tools: how much work a decode takes
+#endif
+
 namespace gliss_native {
 
 namespace {
@@ -60,6 +64,36 @@ constexpr Clitic kClitics[] = {
     {"qu", 2, "qu'", -0.06f},
 };
 constexpr int kCliticCount = static_cast<int>(sizeof(kClitics) / sizeof(kClitics[0]));
+
+/** Hash of clitic + word, without building the string. */
+uint64_t hashElided(int clitic, const std::string& word) {
+    static const std::array<uint64_t, kCliticCount> seeds = [] {
+        std::array<uint64_t, kCliticCount> s{};
+        for (int i = 0; i < kCliticCount; ++i) s[i] = DtwDecoder::hashWord(kClitics[i].display);
+        return s;
+    }();
+    return DtwDecoder::hashWord(word, seeds[clitic]);
+}
+
+/** First element of a vector sorted by `hash` with that hash, or null. */
+template <class T>
+const T* findHash(const std::vector<T>& v, uint64_t hash) {
+    auto it = std::lower_bound(v.begin(), v.end(), hash, [](const T& e, uint64_t h) { return e.hash < h; });
+    return it != v.end() && it->hash == hash ? &*it : nullptr;
+}
+
+/** Sorts by hash; of equal hashes, the last added stays. */
+template <class T>
+void sortByHash(std::vector<T>& v) {
+    std::stable_sort(v.begin(), v.end(), [](const T& a, const T& b) { return a.hash < b.hash; });
+    size_t out = 0;
+    for (size_t i = 0; i < v.size(); ++i) {
+        if (i + 1 < v.size() && v[i + 1].hash == v[i].hash) continue;
+        v[out++] = v[i];
+    }
+    v.resize(out);
+    v.shrink_to_fit();
+}
 
 // Words whose initial h is "aspiré" (le héros, la honte): never elided. Matched on folded prefix.
 constexpr const char* kAspiratedH[] = {
@@ -180,8 +214,8 @@ bool startsWith(const std::string& s, const char* prefix) {
 }
 } // namespace
 
-uint64_t DtwDecoder::hashWord(const std::string& w) {
-    uint64_t h = 1469598103934665603ULL;
+uint64_t DtwDecoder::hashWord(const std::string& w, uint64_t seed) {
+    uint64_t h = seed;
     auto mix = [&h](uint8_t b) {
         h ^= b;
         h *= 1099511628211ULL;
@@ -264,20 +298,10 @@ bool DtwDecoder::isElidableFrench(const std::string& word, const std::string& tk
 }
 
 void DtwDecoder::loadTsvUtf8(const char* data, size_t len, const std::vector<std::string>& custom_words) {
-    lexicon_.clear();
+    clearDictionary();
     lexicon_.reserve(450000);
-    ++lex_gen_;
-    bigrams_.clear();
-    extra_words_.clear();
-    ctx_ = Range{};
-    gram_ = GramCtx{};
-    class_shares_.clear();
-    word_cls_.clear();
-    prev_cls_.clear();
-    has_backoff_.fill(false);
 
     bool french = false;
-    bool any_french = false;
     bool in_bigrams = false;
     bool in_classes = false;
     // Bigram targets are resolved to display strings at the end; keep them until then.
@@ -302,7 +326,7 @@ void DtwDecoder::loadTsvUtf8(const char* data, size_t len, const std::vector<std
                                                          ? tab_pos : content_end) - pos);
             if (directive == "#lang" && tab_pos != std::string::npos && tab_pos < content_end) {
                 french = std::string(data + tab_pos + 1, content_end - tab_pos - 1) == "fr";
-                any_french = any_french || french;
+                any_french_ = any_french_ || french;
                 in_bigrams = false;
                 in_classes = false;
             } else if (directive == "#bigrams") {
@@ -350,44 +374,129 @@ void DtwDecoder::loadTsvUtf8(const char* data, size_t len, const std::vector<std
         pos = line_end + 1;
     }
 
-    // Personal words first in each bucket scan is irrelevant (top-k); give them a strong prior.
-    for (const auto& cw : custom_words) {
-        std::string tk = foldToAsciiTraceKey(cw);
-        if (tk.size() >= 2 && tk.size() <= kMaxKeyLen) {
-            const uint8_t mask = any_french && isElidableFrench(cw, tk) ? (kL | kD) : 0;
-            lexicon_.push_back(LexiconEntry{cw, std::move(tk), 1.15f, mask});
-        }
-    }
+    lexicon_.shrink_to_fit();
+    class_shares_.shrink_to_fit();
+    sortByHash(word_cls_);
+    sortByHash(prev_cls_);
     for (auto& e : lexicon_) {
         e.hash = hashWord(e.word);
-        auto it = word_cls_.find(e.hash);
-        if (it != word_cls_.end()) {
-            e.cls = it->second.first;
-            e.cls_n = it->second.second;
+        if (const WordClasses* c = findHash(word_cls_, e.hash)) {
+            e.cls = c->offset;
+            e.cls_n = static_cast<uint8_t>(c->count);
         }
     }
-
-    rebuildBuckets();
+    by_hash_.resize(lexicon_.size());
+    for (size_t i = 0; i < by_hash_.size(); ++i) by_hash_[i] = static_cast<int32_t>(i);
+    std::sort(by_hash_.begin(), by_hash_.end(), [this](int32_t a, int32_t b) {
+        const uint64_t ha = lexicon_[a].hash, hb = lexicon_[b].hash;
+        return ha != hb ? ha < hb : a < b;
+    });
 
     // Resolve bigram targets: lexicon entry when the word exists, else keep the string (j'ai...).
-    {
-        std::vector<std::pair<uint64_t, int32_t>> by_hash;
-        by_hash.reserve(lexicon_.size());
-        for (int32_t i = 0; i < static_cast<int32_t>(lexicon_.size()); ++i) {
-            by_hash.emplace_back(lexicon_[i].hash, i);
-        }
-        std::sort(by_hash.begin(), by_hash.end());
-        for (auto& b : bigrams_) {
-            auto it = std::lower_bound(by_hash.begin(), by_hash.end(), std::make_pair(b.word, INT32_MIN));
-            if (it != by_hash.end() && it->first == b.word) {
-                b.entry = it->second;
-            } else {
-                extra_words_.push_back(std::move(pending_targets[static_cast<size_t>(-2 - b.entry)]));
-                b.entry = -2 - static_cast<int32_t>(extra_words_.size() - 1);
-            }
+    base_count_ = lexicon_.size();
+    for (auto& b : bigrams_) {
+        const int entry = findHashed(b.word);
+        if (entry >= 0) {
+            b.entry = entry;
+        } else {
+            extra_words_.push_back(std::move(pending_targets[static_cast<size_t>(-2 - b.entry)]));
+            b.entry = -2 - static_cast<int32_t>(extra_words_.size() - 1);
         }
     }
     finishBigrams();
+    finishDictionary();
+    setCustomWords(custom_words);
+}
+
+void DtwDecoder::clearDictionary() {
+    ++lex_gen_;
+    lexicon_.clear();
+    base_count_ = 0;
+    brief_.clear();
+    by_hash_.clear();
+    extra_hash_.clear();
+    bigrams_.clear();
+    extra_words_.clear();
+    ctx_ = Range{};
+    gram_ = GramCtx{};
+    class_shares_.clear();
+    word_cls_.clear();
+    prev_cls_.clear();
+    has_backoff_.fill(false);
+    any_french_ = false;
+    for (auto& b : buckets_) b.clear();
+    for (auto& fc : first_char_index_) fc.clear();
+    for (auto& el : elidable_by_last_) el.clear();
+}
+
+void DtwDecoder::finishDictionary() {
+    base_count_ = lexicon_.size();
+    brief_.reserve(base_count_ + 64);
+    for (size_t i = 0; i < base_count_; ++i) indexEntry(static_cast<int>(i));
+    for (const auto& b : bigrams_) {
+        if (b.entry <= -2) extra_hash_.push_back(b.word);
+    }
+    std::sort(extra_hash_.begin(), extra_hash_.end());
+    extra_hash_.erase(std::unique(extra_hash_.begin(), extra_hash_.end()), extra_hash_.end());
+    extra_hash_.shrink_to_fit();
+}
+
+void DtwDecoder::setCustomWords(const std::vector<std::string>& words) {
+    ++lex_gen_;
+    // Their indices are the highest: at the end of every list they are in.
+    const int first = static_cast<int>(base_count_);
+    auto drop = [first](std::vector<int>& v) {
+        while (!v.empty() && v.back() >= first) v.pop_back();
+    };
+    for (size_t i = base_count_; i < lexicon_.size(); ++i) {
+        const int f = keyOf(lexicon_[i].trace_key.front());
+        const int l = keyOf(lexicon_[i].trace_key.back());
+        if (f < 0 || l < 0) continue;
+        drop(buckets_[f * kKeys + l]);
+        drop(first_char_index_[f]);
+        drop(elidable_by_last_[l]);
+    }
+    lexicon_.resize(base_count_);
+    brief_.resize(base_count_);
+    for (const auto& cw : words) {
+        std::string tk = foldToAsciiTraceKey(cw);
+        if (tk.size() < 2 || tk.size() > kMaxKeyLen) continue;
+        LexiconEntry e;
+        e.word = cw;
+        e.elidable = any_french_ && isElidableFrench(cw, tk) ? (kL | kD) : 0;
+        e.trace_key = std::move(tk);
+        e.freq_weight = 1.15f;  // a strong prior
+        e.hash = hashWord(cw);
+        if (const WordClasses* c = findHash(word_cls_, e.hash)) {
+            e.cls = c->offset;
+            e.cls_n = static_cast<uint8_t>(c->count);
+        }
+        lexicon_.push_back(std::move(e));
+        indexEntry(static_cast<int>(lexicon_.size() - 1));
+    }
+}
+
+void DtwDecoder::swapDictionary(DtwDecoder& o) {
+    std::swap(lexicon_, o.lexicon_);
+    std::swap(base_count_, o.base_count_);
+    std::swap(brief_, o.brief_);
+    std::swap(by_hash_, o.by_hash_);
+    std::swap(extra_hash_, o.extra_hash_);
+    std::swap(any_french_, o.any_french_);
+    std::swap(buckets_, o.buckets_);
+    std::swap(first_char_index_, o.first_char_index_);
+    std::swap(elidable_by_last_, o.elidable_by_last_);
+    std::swap(bigrams_, o.bigrams_);
+    std::swap(extra_words_, o.extra_words_);
+    std::swap(class_shares_, o.class_shares_);
+    std::swap(word_cls_, o.word_cls_);
+    std::swap(prev_cls_, o.prev_cls_);
+    std::swap(class_backoff_, o.class_backoff_);
+    std::swap(has_backoff_, o.has_backoff_);
+    ++lex_gen_;
+    ++o.lex_gen_;
+    ctx_ = o.ctx_ = Range{};
+    gram_ = o.gram_ = GramCtx{};
 }
 
 void DtwDecoder::finishBigrams() {
@@ -617,17 +726,17 @@ void DtwDecoder::parseClassLine(const char* p, const char* end) {
             if (e == q || e >= end || *e != ':') break;
             const float share = std::strtof(e + 1, &e);
             if (k >= 0 && k < kClasses) {
-                class_shares_.emplace_back(static_cast<uint8_t>(k), share);
+                class_shares_.push_back(ClassShare{static_cast<uint8_t>(k), share});
                 ++n;
             }
             q = e;
             while (q < end && *q != ',') ++q;
             if (q < end) ++q;
         }
-        if (n > 0) word_cls_[h] = {off, n};
+        if (n > 0) word_cls_.push_back(WordClasses{h, off, n});
         return;
     }
-    std::array<int8_t, kClasses> v{};
+    std::array<int8_t, 16> v{};
     for (int i = 0; i < kClasses && q < end; ++i) {
         char* e = nullptr;
         v[i] = static_cast<int8_t>(std::strtol(q, &e, 10));
@@ -635,11 +744,11 @@ void DtwDecoder::parseClassLine(const char* p, const char* end) {
         if (q < end && *q == ',') ++q;
     }
     if (kind == 'p') {
-        prev_cls_[hashWord(std::string(name, static_cast<size_t>(tab - name)))] = v;
+        prev_cls_.push_back(PrevClasses{hashWord(std::string(name, static_cast<size_t>(tab - name))), v});
     } else if (kind == 'c') {
         const int k = std::atoi(name);
         if (k >= 0 && k < kClasses) {
-            class_backoff_[k] = v;
+            std::copy_n(v.begin(), kClasses, class_backoff_[k].begin());
             has_backoff_[k] = true;
         }
     }
@@ -649,18 +758,17 @@ DtwDecoder::GramCtx DtwDecoder::grammarContext(const std::string& context) const
     GramCtx g;
     if (tuning.grammar == 0.0f && tuning.grammar_hit == 0.0f) return g;
     const uint64_t h = hashWord(context.empty() ? std::string("<s>") : context);
-    auto it = prev_cls_.find(h);
-    if (it != prev_cls_.end()) {
-        for (int k = 0; k < kClasses; ++k) g.ratio[k] = std::pow(10.0f, it->second[k] * 0.1f);
+    if (const PrevClasses* p = findHash(prev_cls_, h)) {
+        for (int k = 0; k < kClasses; ++k) g.ratio[k] = std::pow(10.0f, p->ratio[k] * 0.1f);
         g.on = true;
         return g;
     }
     // Unknown pair source: back off on the classes of the previous word ("conjugués" -> plural participle).
-    auto wt = word_cls_.find(h);
-    if (wt == word_cls_.end()) return g;
+    const WordClasses* wt = findHash(word_cls_, h);
+    if (wt == nullptr) return g;
     float total = 0.0f;
-    for (int i = 0; i < wt->second.second; ++i) {
-        const auto& cs = class_shares_[static_cast<size_t>(wt->second.first + i)];
+    for (int i = 0; i < wt->count; ++i) {
+        const auto& cs = class_shares_[static_cast<size_t>(wt->offset + i)];
         if (!has_backoff_[cs.first]) continue;
         total += cs.second;
         for (int k = 0; k < kClasses; ++k) {
@@ -688,24 +796,16 @@ float DtwDecoder::grammarScore(const GramCtx& g, const LexiconEntry& entry) cons
     return std::max(-1.5f, std::min(1.0f, std::log10(m)));
 }
 
-void DtwDecoder::rebuildBuckets() {
-    for (auto& b : buckets_) b.clear();
-    for (auto& fc : first_char_index_) fc.clear();
-    for (auto& el : elidable_by_last_) el.clear();
-
-    for (int i = 0; i < static_cast<int>(lexicon_.size()); ++i) {
-        const std::string& tk = lexicon_[i].trace_key;
-        const int f = keyOf(tk.front());
-        const int l = keyOf(tk.back());
-        if (f < 0 || l < 0) {
-            continue;
-        }
-        buckets_[f * kKeys + l].push_back(i);
-        first_char_index_[f].push_back(i);
-        if (lexicon_[i].elidable) {
-            elidable_by_last_[l].push_back(i);
-        }
-    }
+void DtwDecoder::indexEntry(int i) {
+    const LexiconEntry& e = lexicon_[i];
+    const std::string& tk = e.trace_key;
+    brief_.push_back(Brief{tk[0], tk[1], static_cast<uint8_t>(tk.size())});
+    const int f = keyOf(tk.front());
+    const int l = keyOf(tk.back());
+    if (f < 0 || l < 0) return;
+    buckets_[f * kKeys + l].push_back(i);
+    first_char_index_[f].push_back(i);
+    if (e.elidable) elidable_by_last_[l].push_back(i);
 }
 
 void DtwDecoder::updateLayout(const float* key_x, const float* key_y, const bool* has_key, float key_width_px,
@@ -759,7 +859,7 @@ void DtwDecoder::scoreCandidate(int entry_idx, int clitic_idx, int point_count,
     const float unigram = clitic_idx >= 0
             ? entry.freq_weight * tuning.elision + kClitics[clitic_idx].weight_delta
             : entry.freq_weight;
-    const uint64_t word_hash = clitic_idx >= 0 ? hashWord(kClitics[clitic_idx].display + entry.word) : entry.hash;
+    const uint64_t word_hash = clitic_idx >= 0 ? hashElided(clitic_idx, entry.word) : entry.hash;
     if (isBlockedWord(word_hash) || (clitic_idx >= 0 && isBlockedWord(entry.hash))) {
         return;
     }
@@ -789,6 +889,7 @@ void DtwDecoder::scoreCandidate(int entry_idx, int clitic_idx, int point_count,
         return;
     }
     float ideal_len = 0.0f;
+    float min_x = kInf, max_x = -kInf, min_y = kInf, max_y = -kInf;
     for (int c = 0; c < len; ++c) {
         const char ch = c < prefix_len ? kClitics[clitic_idx].keys[c] : tk[c - prefix_len];
         const int ki = keyOf(ch);
@@ -797,6 +898,10 @@ void DtwDecoder::scoreCandidate(int entry_idx, int clitic_idx, int point_count,
         }
         raw_word_x_[c] = key_x_[ki];
         raw_word_y_[c] = key_y_[ki];
+        min_x = std::min(min_x, raw_word_x_[c]);
+        max_x = std::max(max_x, raw_word_x_[c]);
+        min_y = std::min(min_y, raw_word_y_[c]);
+        max_y = std::max(max_y, raw_word_y_[c]);
         if (c > 0) {
             const float dx = raw_word_x_[c] - raw_word_x_[c - 1];
             const float dy = raw_word_y_[c] - raw_word_y_[c - 1];
@@ -826,7 +931,16 @@ void DtwDecoder::scoreCandidate(int entry_idx, int clitic_idx, int point_count,
     }
 
     const float worst = full ? scored.back().cost : kInf;
-    resample(raw_word_x_.data(), raw_word_y_.data(), len, word_x_.data(), word_y_.data(), n_);
+    // Drawing the word (resample) and the DTW are the costly part: most words are ruled out before,
+    // when the trace is too far from the box around their keys. The margin covers rounding.
+    auto tooFar = [&](float cutoff, float x0, float x1, float y0, float y1) {
+        return cutoff < kInf * 0.5f && boxDistance(x0, x1, y0, y1, norm_scale) * 0.999f > cutoff;
+    };
+    bool drawn = false;
+    auto draw = [&] {
+        if (!drawn) resample(raw_word_x_.data(), raw_word_y_.data(), len, word_x_.data(), word_y_.data(), n_);
+        drawn = true;
+    };
 
     // 1) The word as drawn on the keys.
     const float piv_pen = pivotPenalty(len, norm_scale);
@@ -834,7 +948,9 @@ void DtwDecoder::scoreCandidate(int entry_idx, int clitic_idx, int point_count,
     {
         const float fixed = start_pen + end_pen + len_pen + temporal_pen + piv_pen - freq_bonus;
         const float cutoff = full ? worst - fixed : kInf;
-        if (cutoff > 0.0f) {
+        // (A negative bonus shrinks below: the cutoff is then no strict limit.)
+        if (cutoff > 0.0f && (freq_bonus < 0.0f || !tooFar(cutoff, min_x, max_x, min_y, max_y))) {
+            draw();
             const float dtw = computeDtw(norm_scale, cutoff);
             if (dtw < kInf * 0.5f) {
                 // Adaptive Geometry x Language balance: when the trace matches key centres closely
@@ -867,23 +983,28 @@ void DtwDecoder::scoreCandidate(int entry_idx, int clitic_idx, int point_count,
             cx = ax + t * dx;
             cy = ay + t * dy;
         } else {  // the word ends where it starts: shrink around its centre
+            draw();
             cx = 0.0f;
             cy = 0.0f;
             for (int i = 0; i < n_; ++i) { cx += word_x_[i]; cy += word_y_[i]; }
             cx /= static_cast<float>(n_);
             cy /= static_cast<float>(n_);
         }
-        for (int i = 0; i < n_; ++i) {
-            word_x_[i] = cx + (word_x_[i] - cx) * shrink;
-            word_y_[i] = cy + (word_y_[i] - cy) * shrink;
-        }
-        const float s_start = tuning.endpoint * std::sqrt(distSq(trace_x_[0], trace_y_[0], word_x_[0], word_y_[0])) / norm_scale;
-        const float s_end = tuning.endpoint * std::sqrt(distSq(trace_x_[n_ - 1], trace_y_[n_ - 1], word_x_[n_ - 1], word_y_[n_ - 1])) / norm_scale;
+        const float sx0 = cx + (ax - cx) * shrink, sy0 = cy + (ay - cy) * shrink;
+        const float sx1 = cx + (raw_word_x_[len - 1] - cx) * shrink, sy1 = cy + (raw_word_y_[len - 1] - cy) * shrink;
+        const float s_start = tuning.endpoint * std::sqrt(distSq(trace_x_[0], trace_y_[0], sx0, sy0)) / norm_scale;
+        const float s_end = tuning.endpoint * std::sqrt(distSq(trace_x_[n_ - 1], trace_y_[n_ - 1], sx1, sy1)) / norm_scale;
         const float s_excess = std::max(0.0f, std::abs(trace_path_len - ideal_len * shrink) - norm_scale * 0.8f);
         const float fixed = s_start + s_end + tuning.length * s_excess / (norm_scale * 4.0f)
                 + tuning.shrink_cost * (1.0f - shrink) + temporal_pen - freq_bonus;
         const float cutoff = std::min(worst, final_cost) - fixed;
-        if (cutoff > 0.0f) {
+        if (cutoff > 0.0f && !tooFar(cutoff, cx + (min_x - cx) * shrink, cx + (max_x - cx) * shrink,
+                                     cy + (min_y - cy) * shrink, cy + (max_y - cy) * shrink)) {
+            draw();
+            for (int i = 0; i < n_; ++i) {
+                word_x_[i] = cx + (word_x_[i] - cx) * shrink;
+                word_y_[i] = cy + (word_y_[i] - cy) * shrink;
+            }
             const float dtw = computeDtw(norm_scale, cutoff);
             if (dtw < kInf * 0.5f) final_cost = std::min(final_cost, dtw + fixed);
             GLISS_DBG("  %-12s shrink %.2f: dtw=%.3f ends=%.3f+%.3f -> %.3f\n", entry.word.c_str(), shrink, dtw, s_start,
@@ -919,14 +1040,17 @@ void DtwDecoder::scoreCandidate(int entry_idx, int clitic_idx, int point_count,
             raw_word_y_[0] += suy * e_start;
             raw_word_x_[len - 1] += eux * e_end;
             raw_word_y_[len - 1] += euy * e_end;
-            resample(raw_word_x_.data(), raw_word_y_.data(), len, word_x_.data(), word_y_.data(), n_);
-            const float o_start = tuning.endpoint * std::sqrt(distSq(trace_x_[0], trace_y_[0], word_x_[0], word_y_[0])) / norm_scale;
-            const float o_end = tuning.endpoint * std::sqrt(distSq(trace_x_[n_ - 1], trace_y_[n_ - 1], word_x_[n_ - 1], word_y_[n_ - 1])) / norm_scale;
+            const float ox0 = raw_word_x_[0], oy0 = raw_word_y_[0];
+            const float ox1 = raw_word_x_[len - 1], oy1 = raw_word_y_[len - 1];
+            const float o_start = tuning.endpoint * std::sqrt(distSq(trace_x_[0], trace_y_[0], ox0, oy0)) / norm_scale;
+            const float o_end = tuning.endpoint * std::sqrt(distSq(trace_x_[n_ - 1], trace_y_[n_ - 1], ox1, oy1)) / norm_scale;
             const float o_excess = std::max(0.0f, std::abs(trace_path_len - (ideal_len + e_start + e_end)) - norm_scale * 0.8f);
             const float fixed = o_start + o_end + tuning.length * o_excess / (norm_scale * 4.0f)
                     + tuning.overshoot_cost * (e_start + e_end) / norm_scale + temporal_pen - freq_bonus;
             const float cutoff = std::min(worst, final_cost) - fixed;
-            if (cutoff > 0.0f) {
+            if (cutoff > 0.0f && !tooFar(cutoff, std::min(min_x, std::min(ox0, ox1)), std::max(max_x, std::max(ox0, ox1)),
+                                         std::min(min_y, std::min(oy0, oy1)), std::max(max_y, std::max(oy0, oy1)))) {
+                resample(raw_word_x_.data(), raw_word_y_.data(), len, word_x_.data(), word_y_.data(), n_);
                 const float dtw = computeDtw(norm_scale, cutoff);
                 if (dtw < kInf * 0.5f) final_cost = std::min(final_cost, dtw + fixed);
                 GLISS_DBG("  %-12s overshoot %.2f+%.2f: dtw=%.3f ends=%.3f+%.3f -> %.3f\n", entry.word.c_str(),
@@ -1136,8 +1260,8 @@ uint32_t DtwDecoder::nextValidCharsMask(const std::string& raw_prefix) const {
     uint32_t mask = 0u;
     const size_t plen = folded.size();
     for (int idx : first_char_index_[f]) {
+        if (brief_[idx].len <= plen || (plen > 1 && brief_[idx].c1 != folded[1])) continue;
         const auto& entry = lexicon_[idx];
-        if (entry.trace_key.size() <= plen) continue;
         if (entry.trace_key.compare(0, plen, folded) != 0) continue;
         if (isBlockedWord(entry.hash)) continue;
         const int next_k = keyOf(entry.trace_key[plen]);
@@ -1155,18 +1279,25 @@ bool DtwDecoder::hasWord(const std::string& word) const {
     if (isBlockedWord(h)) return false;
     int clitic = -1;
     if (findEntry(word, &clitic) >= 0) return true;
-    for (const auto& w : extra_words_) {
-        if (hashWord(w) == h) return true;
+    return std::binary_search(extra_hash_.begin(), extra_hash_.end(), h);
+}
+
+int DtwDecoder::findHashed(uint64_t hash, uint8_t clitic_bit) const {
+    auto it = std::lower_bound(by_hash_.begin(), by_hash_.end(), hash,
+                               [this](int32_t i, uint64_t h) { return lexicon_[i].hash < h; });
+    for (; it != by_hash_.end() && lexicon_[*it].hash == hash; ++it) {
+        if (clitic_bit == 0 || (lexicon_[*it].elidable & clitic_bit)) return *it;
     }
-    return false;
+    for (size_t i = base_count_; i < lexicon_.size(); ++i) {
+        if (lexicon_[i].hash == hash && (clitic_bit == 0 || (lexicon_[i].elidable & clitic_bit))) return static_cast<int>(i);
+    }
+    return -1;
 }
 
 int DtwDecoder::findEntry(const std::string& word, int* clitic) const {
     *clitic = -1;
-    const uint64_t hash = hashWord(word);
-    for (size_t i = 0; i < lexicon_.size(); ++i) {
-        if (lexicon_[i].hash == hash) return static_cast<int>(i);
-    }
+    const int plain = findHashed(hashWord(word));
+    if (plain >= 0) return plain;
     // An elided form: l'ami = l' + ami.
     std::string w = word;
     for (size_t p; (p = w.find("\xE2\x80\x99")) != std::string::npos;) w.replace(p, 3, "'");
@@ -1178,13 +1309,10 @@ int DtwDecoder::findEntry(const std::string& word, int* clitic) const {
             same = std::tolower(static_cast<unsigned char>(w[k])) == d[k];
         }
         if (!same) continue;
-        const uint64_t rest = hashWord(w.substr(d.size()));
-        const uint8_t bit = static_cast<uint8_t>(1u << ci);
-        for (size_t i = 0; i < lexicon_.size(); ++i) {
-            if (lexicon_[i].hash == rest && (lexicon_[i].elidable & bit)) {
-                *clitic = ci;
-                return static_cast<int>(i);
-            }
+        const int base = findHashed(hashWord(w.substr(d.size())), static_cast<uint8_t>(1u << ci));
+        if (base >= 0) {
+            *clitic = ci;
+            return base;
         }
     }
     return -1;
@@ -1363,7 +1491,10 @@ std::vector<CandidateResult> DtwDecoder::bestSingleNext(const std::string& prev2
             const Bigram* b = range[i];
             std::string w;
             if (b->entry >= 0) w = lexicon_[static_cast<size_t>(b->entry)].word;
-            else if (b->entry <= -2) w = extra_words_[static_cast<size_t>(-2 - b->entry)];
+            else if (b->entry <= -2) {
+                const int own = findHashed(b->word);  // a personal word, written the user's way
+                w = own >= 0 ? lexicon_[static_cast<size_t>(own)].word : extra_words_[static_cast<size_t>(-2 - b->entry)];
+            }
             else continue;
             float s = b->weight + userBonus(b->word, h1, h2);
             addScore(b->word, w, s);
@@ -1488,14 +1619,15 @@ std::string DtwDecoder::autoCorrect(const std::string& raw, const std::string& c
     // Best two distinct words (by trace key: "ou" and "où" are one choice here).
     std::string best_word, best_key;
     float best = -1e9f, second = -1e9f;
-    for (const auto& entry : lexicon_) {
+    for (size_t i = 0; i < brief_.size(); ++i) {
+        const Brief& b = brief_[i];
+        if (std::abs(b.len - L) > max_len_diff) continue;
+        const int k0 = keyOf(b.c0);
+        if (!((k0 >= 0 && first_ok[k0]) || b.c0 == folded[1] || b.c1 == folded[0])) continue;
+        const LexiconEntry& entry = lexicon_[i];
         const std::string& tk = entry.trace_key;
-        const int K = static_cast<int>(tk.size());
-        if (K < 2 || std::abs(K - L) > max_len_diff) continue;
         if (isBlockedWord(entry.hash)) continue;
         if (tk == folded) return std::string();  // a real word (accents aside): keep it
-        const int k0 = keyOf(tk[0]);
-        if (!((k0 >= 0 && first_ok[k0]) || tk[0] == folded[1] || tk[1] == folded[0])) continue;
         const float lw = languageWeight(ctx, entry.hash, entry.freq_weight, grammarScore(gram, entry))
                          + userBonus(entry.hash, ctx_hash, ctx2_hash);
         if (lw - tuning.typo * 0.4f <= second) continue;  // could not reach the top two
@@ -1515,6 +1647,60 @@ std::string DtwDecoder::autoCorrect(const std::string& raw, const std::string& c
     }
     if (best_word.empty() || best - second < tuning.auto_margin) return std::string();
     return best_word;
+}
+
+void DtwDecoder::addResult(std::vector<CandidateResult>& out, int max_results, const std::string& word, float score) {
+    if (static_cast<int>(out.size()) == max_results && score <= out.back().score) return;
+    for (auto& existing : out) {
+        if (existing.word == word) {
+            if (score > existing.score) {
+                existing.score = score;
+                std::sort(out.begin(), out.end(),
+                          [](const CandidateResult& a, const CandidateResult& b) { return a.score > b.score; });
+            }
+            return;
+        }
+    }
+    auto pos = std::find_if(out.begin(), out.end(), [score](const CandidateResult& r) { return r.score < score; });
+    out.insert(pos, CandidateResult{word, score});
+    if (static_cast<int>(out.size()) > max_results) out.pop_back();
+}
+
+std::vector<CandidateResult> DtwDecoder::spelledAs(const std::string& typed, const std::string& context) const {
+    std::vector<CandidateResult> out;
+    const std::string folded = foldToAsciiTraceKey(typed);
+    if (folded.size() < 2) return out;
+    const int f = keyOf(folded.front()), l = keyOf(folded.back());
+    if (f < 0 || l < 0) return out;
+    std::string prev2, prev1;
+    splitContext(context, prev2, prev1);
+    const Range ctx = contextRange(prev1);
+    const uint64_t ctx_hash = prev1.empty() ? 0 : hashWord(prev1);
+    const uint64_t ctx2_hash = prev2.empty() ? 0 : hashWord(prev2);
+    const GramCtx gram = grammarContext(prev1);
+    auto add = [&](const std::string& word, const LexiconEntry& entry, uint64_t hash, float base) {
+        if (isBlockedWord(hash) || isBlockedWord(entry.hash)) return;
+        addResult(out, 40, word, languageWeight(ctx, hash, base, grammarScore(gram, entry))
+                                 + userBonus(hash, ctx_hash, ctx2_hash));
+    };
+    for (int i : buckets_[f * kKeys + l]) {
+        const LexiconEntry& entry = lexicon_[i];
+        if (entry.trace_key == folded) add(entry.word, entry, entry.hash, entry.freq_weight);
+    }
+    for (int ci = 0; ci < kCliticCount; ++ci) {
+        const size_t kl = static_cast<size_t>(kClitics[ci].key_len);
+        if (folded.size() < kl + 2 || folded.compare(0, kl, kClitics[ci].keys) != 0) continue;
+        const std::string rest = folded.substr(kl);
+        const int rf = keyOf(rest.front());
+        if (rf < 0) continue;
+        for (int i : buckets_[rf * kKeys + l]) {
+            const LexiconEntry& entry = lexicon_[i];
+            if ((entry.elidable & (1u << ci)) == 0 || entry.trace_key != rest) continue;
+            add(std::string(kClitics[ci].display) + entry.word, entry, hashElided(ci, entry.word),
+                entry.freq_weight * 0.98f + 0.12f);
+        }
+    }
+    return out;
 }
 
 std::vector<CandidateResult> DtwDecoder::predictPrefix(const std::string& raw_prefix, int max_results,
@@ -1543,20 +1729,7 @@ std::vector<CandidateResult> DtwDecoder::predictPrefix(const std::string& raw_pr
         if (isBlockedWord(display_hash) || isBlockedWord(entry.hash)) return;
         const float w = languageWeight(ctx, display_hash, base_weight, grammarScore(gram, entry))
                         + userBonus(display_hash, ctx_hash, ctx2_hash) - tuning.typo * cost;
-        if (static_cast<int>(out.size()) == max_results && w <= out.back().score) return;
-        for (auto& existing : out) {
-            if (existing.word == display_word) {
-                if (w > existing.score) {
-                    existing.score = w;
-                    std::sort(out.begin(), out.end(),
-                              [](const CandidateResult& a, const CandidateResult& b) { return a.score > b.score; });
-                }
-                return;
-            }
-        }
-        auto pos = std::find_if(out.begin(), out.end(), [w](const CandidateResult& r) { return r.score < w; });
-        out.insert(pos, CandidateResult{display_word, w});
-        if (static_cast<int>(out.size()) > max_results) out.pop_back();
+        addResult(out, max_results, display_word, w);
     };
     auto consider = [&](const LexiconEntry& entry, float cost) {
         consider_word(entry.word, entry, entry.hash, entry.freq_weight, cost);
@@ -1564,6 +1737,7 @@ std::vector<CandidateResult> DtwDecoder::predictPrefix(const std::string& raw_pr
     // Exact beginnings first (the usual case), by frequency weight.
     bool typed_is_word = false;
     for (int idx : first_char_index_[f]) {
+        if (L > 1 && brief_[idx].c1 != folded[1]) continue;
         const auto& entry = lexicon_[idx];
         if (entry.trace_key.size() < folded.size() ||
             entry.trace_key.compare(0, folded.size(), folded) != 0) {
@@ -1591,7 +1765,7 @@ std::vector<CandidateResult> DtwDecoder::predictPrefix(const std::string& raw_pr
             if (entry.trace_key.size() == rest.size()) typed_is_word = true;
             const std::string display = std::string(kClitics[ci].display) + entry.word;
             const float exact_bonus = (entry.trace_key.size() == rest.size()) ? 0.12f : 0.0f;
-            consider_word(display, entry, hashWord(display), entry.freq_weight * 0.98f + exact_bonus, 0.0f);
+            consider_word(display, entry, hashElided(ci, entry.word), entry.freq_weight * 0.98f + exact_bonus, 0.0f);
         }
     }
     // A real word typed is probably meant: corrections must then be clearly more likely.
@@ -1606,11 +1780,12 @@ std::vector<CandidateResult> DtwDecoder::predictPrefix(const std::string& raw_pr
             first_ok[k] = subCost(folded[0], keyChar(k)) < 0.5f;
         }
         const char t1 = folded[1];
-        for (const auto& entry : lexicon_) {
-            const std::string& tk = entry.trace_key;
-            if (static_cast<int>(tk.size()) < min_len || tk.size() < 2) continue;
-            const int k0 = keyOf(tk[0]);
-            if (!((k0 >= 0 && first_ok[k0]) || tk[0] == t1 || tk[1] == folded[0])) continue;
+        for (size_t i = 0; i < brief_.size(); ++i) {
+            const Brief& b = brief_[i];
+            if (b.len < min_len) continue;
+            const int k0 = keyOf(b.c0);
+            if (!((k0 >= 0 && first_ok[k0]) || b.c0 == t1 || b.c1 == folded[0])) continue;
+            const LexiconEntry& entry = lexicon_[i];
             if (entry.trace_key.compare(0, folded.size(), folded) == 0) continue;  // already exact
             const float best = languageWeight(ctx, entry.hash, entry.freq_weight, grammarScore(gram, entry))
                                + userBonus(entry.hash, ctx_hash, ctx2_hash);
@@ -1632,7 +1807,22 @@ std::vector<CandidateResult> DtwDecoder::predictPrefix(const std::string& raw_pr
     return out;
 }
 
+float DtwDecoder::boxDistance(float min_x, float max_x, float min_y, float max_y, float norm_scale) const {
+    float d[kMaxSamples];
+    for (int i = 0; i < n_; ++i) {
+        const float dx = std::max(0.0f, std::max(min_x - trace_x_[i], trace_x_[i] - max_x));
+        const float dy = std::max(0.0f, std::max(min_y - trace_y_[i], trace_y_[i] - max_y));
+        d[i] = std::sqrt(dx * dx + dy * dy);
+    }
+    float sum = 0.0f;
+    for (int i = 0; i < n_; ++i) sum += d[i];
+    return sum / (norm_scale * static_cast<float>(n_));
+}
+
 float DtwDecoder::computeDtw(float norm_scale, float cutoff) {
+#ifdef GLISS_COUNT
+    ++g_dtw;
+#endif
     dtw_prev_.fill(kInf);
     dtw_prev_[0] = 0.0f;
     const float max_accum = cutoff >= kInf * 0.5f ? kInf : cutoff * static_cast<float>(n_);
@@ -1661,6 +1851,9 @@ float DtwDecoder::computeDtw(float norm_scale, float cutoff) {
 
 void DtwDecoder::resample(const float* in_x, const float* in_y, int in_count,
                           float* out_x, float* out_y, int out_count) {
+#ifdef GLISS_COUNT
+    ++g_resample;
+#endif
     if (in_count == 1) {
         for (int i = 0; i < out_count; ++i) {
             out_x[i] = in_x[0];
