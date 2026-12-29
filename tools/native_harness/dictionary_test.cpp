@@ -123,6 +123,20 @@ int main(int argc, char** argv) {
     check(refused(bytes.substr(0, bytes.size() / 2)), "a truncated file is refused");
     check(refused(""), "an empty file is refused");
     remove(path.c_str());
+    // Arabic: "and", "the", "with the", "will" are written joined to the word; the third column says which.
+    const std::string arabic =
+        "#lang\tar\nسيارة\t0.6\taw\nكتاب\t0.6\tabw\nيكتب\t0.6\tfw\nفي\t0.9\n";
+    DtwDecoder ar, ar_cached;
+    ar.loadTsvUtf8(arabic.data(), arabic.size(), {});
+    check(ar.saveDictionary(path, 7) && ar_cached.loadDictionary(path, 7), "Arabic saved and read back");
+    for (DtwDecoder* d : {&ar, &ar_cached}) {
+        for (const char* w : {"كتاب", "وسيارة", "السيارة", "والسيارة", "بالكتاب", "وبالكتاب", "سيكتب", "وسيكتب"}) {
+            check(d->hasWord(w), w);
+        }
+        check(!d->hasWord("سكتاب"), "no future on a noun");
+        check(!d->hasWord("وفي"), "only the joins the dictionary allows");
+    }
+    remove(path.c_str());
     printf(failures ? "%d FAILED\n" : "ALL OK\n", failures);
     return failures ? 1 : 0;
 }

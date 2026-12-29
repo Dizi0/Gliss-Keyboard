@@ -153,8 +153,18 @@ public final class ArabicTashkeel {
         return false;
     }
 
-    private static String stripHarakat(String s) {
+    /** Arabic letters in it: read from right to left. */
+    static boolean isArabic(CharSequence s) {
+        for (int i = 0; s != null && i < s.length(); i++) {
+            if (isArabicLetterOrMark(s.charAt(i))) return true;
+        }
+        return false;
+    }
+
+    /** Without vowel marks, as the dictionary and what the keyboard learns have it. */
+    public static String stripHarakat(String s) {
         if (s == null || s.isEmpty()) return "";
+        if (!hasHarakat(s)) return s;
         StringBuilder sb = new StringBuilder(s.length());
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);

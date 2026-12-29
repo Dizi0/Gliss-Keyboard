@@ -53,14 +53,14 @@ inline void loadDictionaries(gliss_native::DtwDecoder& dec, const std::string& d
 // Tuning overrides from the environment (T_FREQ=0.6 ./eval ...).
 inline void applyTuningEnv(gliss_native::DtwDecoder& dec) {
     auto& t = dec.tuning;
-    if (const char* v = getenv("T_FREQ")) t.freq = (float)atof(v);
+    if (const char* v = getenv("T_FREQ")) t.freq = t.freq_ar = (float)atof(v);
     if (const char* v = getenv("T_END")) t.endpoint = (float)atof(v);
     if (const char* v = getenv("T_LEN")) t.length = (float)atof(v);
     if (const char* v = getenv("T_TEMP")) t.temporal = (float)atof(v);
     if (const char* v = getenv("T_N")) t.samples = atoi(v);
     if (const char* v = getenv("T_ELI")) t.elision = (float)atof(v);
     if (const char* v = getenv("T_UNSEEN")) t.unseen = (float)atof(v);
-    if (const char* v = getenv("T_CTX")) t.context = (float)atof(v);
+    if (const char* v = getenv("T_CTX")) t.context = t.context_ar = (float)atof(v);
     if (const char* v = getenv("T_SHMIN")) t.shrink_min = (float)atof(v);
     if (const char* v = getenv("T_SHCOST")) t.shrink_cost = (float)atof(v);
     if (const char* v = getenv("T_PIVOT")) t.shrink_pivot = atoi(v) != 0;

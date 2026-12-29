@@ -3,6 +3,8 @@ package io.github.dizi0.gliss.settings;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import android.widget.TextView;
+import io.github.dizi0.gliss.R;
 import io.github.dizi0.gliss.ime.QwertyLayoutModel;
 import io.github.dizi0.gliss.prefs.KeyboardPreferences;
 import io.github.dizi0.gliss.prefs.Language;
@@ -36,6 +38,35 @@ abstract class SettingsPage extends SettingsUi {
 
     final void refreshLivePreviewAppearance() {
         activity.refreshLivePreviewAppearance();
+    }
+
+    /** Writes in French and English: suggests doing it without switching language. Asked once. */
+    View bilingualOffer(SettingsActivity.Page here) {
+        LinearLayout card = card();
+        card.addView(text(getString(R.string.lang_both), 16, colors.text, true));
+        card.addView(caption(getString(R.string.both_offer_text)));
+        LinearLayout buttons = new LinearLayout(activity);
+        buttons.setPadding(0, dp(8), 0, 0);
+        TextView yes = pill(getString(R.string.both_offer_yes), colors.accent, colors.onAccent);
+        yes.setOnClickListener(v -> answerBilingual(true, here));
+        buttons.addView(yes);
+        TextView no = pill(getString(R.string.both_offer_no), colors.surface2, colors.text);
+        no.setOnClickListener(v -> answerBilingual(false, here));
+        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        nlp.setMarginStart(dp(8));
+        buttons.addView(no, nlp);
+        card.addView(buttons);
+        return card;
+    }
+
+    private void answerBilingual(boolean yes, SettingsActivity.Page here) {
+        prefs.answerBilingualOffer(yes);
+        if (yes) {
+            activity.dock().reloadDictionary();
+            refreshLivePreviewAppearance();
+        }
+        activity.reopenPage(here);
     }
 
     // Animated demos
@@ -85,7 +116,7 @@ abstract class SettingsPage extends SettingsUi {
 
     View demo(GestureDemoView.Demo d) {
         // The tips show Latin words: an Arabic keyboard demonstrates them on QWERTY.
-        QwertyLayoutModel.Mode mode = prefs.getDefaultLayout() == QwertyLayoutModel.Mode.ARABIC
+        QwertyLayoutModel.Mode mode = prefs.getDefaultLayout() == QwertyLayoutModel.Mode.ARABIC && !d.isArabic()
                 ? QwertyLayoutModel.Mode.QWERTY : prefs.getDefaultLayout();
         GestureDemoView v = new GestureDemoView(activity, mode, prefs.getTheme(),
                 prefs.getEffectiveTrailColor(), prefs.getSpaceLabel(), d, false);
@@ -96,7 +127,16 @@ abstract class SettingsPage extends SettingsUi {
 
     /** The word the demos write, in the language in use. */
     GestureDemoView.Demo swipeDemo() {
-        String word = prefs.getActiveLanguage().dictionary == KeyboardPreferences.Dictionary.EN ? "hello" : "bonjour";
+        String word = switch (prefs.getActiveLanguage().dictionary) {
+            case EN -> "hello";
+            case AR -> "مرحبا";
+            case ES -> "hola";
+            case DE -> "danke";
+            case IT -> "ciao";
+            case PT -> "obrigado";
+            case NL -> "bedankt";
+            case FR -> "bonjour";
+        };
         return GestureDemoView.Demo.swipe(word, "", word + " ");
     }
 

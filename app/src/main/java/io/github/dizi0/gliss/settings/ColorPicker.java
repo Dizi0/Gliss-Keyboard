@@ -175,7 +175,7 @@ final class ColorPicker extends SettingsUi {
         actions.addView(cancel);
         LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        olp.leftMargin = dp(10);
+        olp.setMarginStart(dp(10));
         actions.addView(ok, olp);
         panel.addView(actions);
 

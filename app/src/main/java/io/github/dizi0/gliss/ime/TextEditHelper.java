@@ -85,14 +85,14 @@ public final class TextEditHelper {
     public static String doubleSpaceClosing(CharSequence ctx) {
         if (ctx == null || ctx.length() < 2 || ctx.charAt(ctx.length() - 1) != ' ') return null;
         char c = ctx.charAt(ctx.length() - 2);
-        if (!Character.isLetterOrDigit(c) && c != ')' && c != '"' && c != '»') return null;
+        if (!Character.isLetterOrDigit(c) && !WordText.isWordChar(c) && c != ')' && c != '"' && c != '»') return null;
 
         int openChev = 0, closeChev = 0, straightQuotes = 0, openCurly = 0, closeCurly = 0;
         int openExcl = 0, openQuest = 0;
         boolean spaceAfterOpenChev = false;
         for (int i = ctx.length() - 2; i >= 0; i--) {
             char ch = ctx.charAt(i);
-            if (ch == '\n' || ch == '\r' || ch == '.' || ch == '!' || ch == '?') break;
+            if (ch == '\n' || ch == '\r' || ch == '.' || ch == '!' || ch == '?' || ch == '\u061F') break;
             if (ch == '«') {
                 openChev++;
                 if (openChev > closeChev && i + 1 < ctx.length() && ctx.charAt(i + 1) == ' ') {

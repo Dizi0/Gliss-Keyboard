@@ -531,6 +531,7 @@ public final class GlissKeyboardView extends View {
         boolean hadNumRow = layoutModel.isShowNumberRow();
         prefShowNumberRow = prefs.isShowNumberRow();
         boolean wantNumRow = passwordMode || prefShowNumberRow;
+        layoutModel.setWesternDigits(prefs.getActiveLanguage().usesWesternDigits());
         layoutModel.setSideKeys(prefs.getLeftOfSpace(), prefs.getRightOfSpace());
         layoutModel.setShowNumberRow(wantNumRow);
         keyCacheDirty = true;

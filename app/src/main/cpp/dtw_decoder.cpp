@@ -38,41 +38,64 @@ inline float distSq(float ax, float ay, float bx, float by) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// French elision model
+// Clitics: small words written stuck to the next one, generated in front of the dictionary's words
 // ---------------------------------------------------------------------------------------------
-struct Clitic {
-    const char* keys;     // letters swiped (no apostrophe)
-    int key_len;
-    const char* display;  // committed text
-    float weight_delta;   // applied to the base word's frequency weight
-};
-
-enum : uint8_t {
+// What a dictionary word accepts in front of it. French: one bit per elision. Arabic: one bit per
+// family (tools/build_lexicon_ar.py says which words take which).
+enum : uint16_t {
     kL = 1 << 0, kD = 1 << 1, kJ = 1 << 2, kN = 1 << 3,
     kS = 1 << 4, kM = 1 << 5, kT = 1 << 6, kQu = 1 << 7,
-    kAllClitics = 0xFF,
+    kAnd = 1 << 8,      // و ف ("and"): almost any word
+    kArticle = 1 << 9,  // ال and what goes before it (وال بال لل...): nouns, adjectives
+    kPrep = 1 << 10,    // ب ل ("with", "for") without the article: nouns, names
+    kFuture = 1 << 11,  // س ("will"): present-tense verbs
 };
 
-constexpr Clitic kClitics[] = {
-    {"l", 1, "l'", -0.05f},
-    {"d", 1, "d'", -0.05f},
-    {"j", 1, "j'", -0.06f},
-    {"n", 1, "n'", -0.06f},
-    {"s", 1, "s'", -0.06f},
-    {"m", 1, "m'", -0.06f},
-    {"t", 1, "t'", -0.06f},
-    {"qu", 2, "qu'", -0.06f},
+struct Clitic {
+    const char* display;  // committed text
+    uint16_t bit;
+    float weight_delta;   // applied to the base word's frequency weight
+    bool arabic = false;
+    std::string keys;     // letters swiped (no apostrophe): filled in by clitics()
 };
-constexpr int kCliticCount = static_cast<int>(sizeof(kClitics) / sizeof(kClitics[0]));
+
+/**
+ * Arabic deltas: how much rarer the joined form usually is, in weight units (log10 / 6.6), measured
+ * on the joined forms that wordfreq knows (tools/build_lexicon_ar.py --deltas).
+ */
+const std::vector<Clitic>& clitics() {
+    static const std::vector<Clitic> list = [] {
+        std::vector<Clitic> v = {
+            {"l'", kL, -0.05f}, {"d'", kD, -0.05f}, {"j'", kJ, -0.06f}, {"n'", kN, -0.06f},
+            {"s'", kS, -0.06f}, {"m'", kM, -0.06f}, {"t'", kT, -0.06f}, {"qu'", kQu, -0.06f},
+            {"و", kAnd, -0.21f, true}, {"ف", kAnd, -0.42f, true},
+            {"ال", kArticle, -0.10f, true}, {"وال", kArticle, -0.26f, true},
+            {"بال", kArticle, -0.31f, true}, {"لل", kArticle, -0.28f, true},
+            {"فال", kArticle, -0.50f, true}, {"كال", kArticle, -0.52f, true},
+            {"وبال", kArticle, -0.54f, true}, {"ولل", kArticle, -0.54f, true},
+            {"ب", kPrep, -0.25f, true}, {"ل", kPrep, -0.25f, true},
+            {"وب", kPrep, -0.50f, true}, {"ول", kPrep, -0.50f, true},
+            {"س", kFuture, -0.29f, true}, {"وس", kFuture, -0.42f, true}, {"فس", kFuture, -0.52f, true},
+        };
+        for (auto& c : v) c.keys = DtwDecoder::foldToAsciiTraceKey(c.display);
+        return v;
+    }();
+    return list;
+}
+
+/** Frequency weight of clitic + word, from the word's own. */
+float joinedWeight(const Clitic& c, float word_weight, float elision) {
+    return c.arabic ? word_weight + c.weight_delta : word_weight * elision + c.weight_delta;
+}
 
 /** Hash of clitic + word, without building the string. */
 uint64_t hashElided(int clitic, const std::string& word) {
-    static const std::array<uint64_t, kCliticCount> seeds = [] {
-        std::array<uint64_t, kCliticCount> s{};
-        for (int i = 0; i < kCliticCount; ++i) s[i] = DtwDecoder::hashWord(kClitics[i].display);
+    static const std::vector<uint64_t> seeds = [] {
+        std::vector<uint64_t> s;
+        for (const auto& c : clitics()) s.push_back(DtwDecoder::hashWord(c.display));
         return s;
     }();
-    return DtwDecoder::hashWord(word, seeds[clitic]);
+    return DtwDecoder::hashWord(word, seeds[static_cast<size_t>(clitic)]);
 }
 
 /** First element of a vector sorted by `hash` with that hash, or null. */
@@ -150,10 +173,10 @@ void appendFoldedCodepoint(uint32_t cp, std::string& out) {
             int k = -1;
             switch (cp) {
                 case 0x0627: case 0x0623: case 0x0625: case 0x0622: case 0x0671: k = 26; break;  // ا
-                case 0x0628: k = 27; break;  // ب
+                case 0x0628: case 0x067E: k = 27; break;  // ب (پ)
                 case 0x062A: k = 28; break;  // ت
                 case 0x062B: k = 29; break;  // ث
-                case 0x062C: k = 30; break;  // ج
+                case 0x062C: case 0x0686: k = 30; break;  // ج (چ)
                 case 0x062D: k = 31; break;  // ح
                 case 0x062E: k = 32; break;  // خ
                 case 0x062F: k = 33; break;  // د
@@ -168,9 +191,9 @@ void appendFoldedCodepoint(uint32_t cp, std::string& out) {
                 case 0x0638: k = 42; break;  // ظ
                 case 0x0639: k = 43; break;  // ع
                 case 0x063A: k = 44; break;  // غ
-                case 0x0641: k = 45; break;  // ف
+                case 0x0641: case 0x06A4: case 0x06A8: k = 45; break;  // ف (ڤ ڨ)
                 case 0x0642: k = 46; break;  // ق
-                case 0x0643: case 0x06A9: k = 47; break;  // ك (ک)
+                case 0x0643: case 0x06A9: case 0x06AF: k = 47; break;  // ك (ک گ)
                 case 0x0644: k = 48; break;  // ل
                 case 0x0645: k = 49; break;  // م
                 case 0x0646: k = 50; break;  // ن
@@ -190,8 +213,8 @@ void appendFoldedCodepoint(uint32_t cp, std::string& out) {
     }
 }
 
-uint8_t parseClitics(const char* s, const char* e) {
-    uint8_t mask = 0;
+uint16_t parseClitics(const char* s, const char* e) {
+    uint16_t mask = 0;
     for (; s < e; ++s) {
         switch (*s) {
             case 'l': mask |= kL; break;
@@ -202,6 +225,10 @@ uint8_t parseClitics(const char* s, const char* e) {
             case 'm': mask |= kM; break;
             case 't': mask |= kT; break;
             case 'q': mask |= kQu; break;
+            case 'w': mask |= kAnd; break;
+            case 'a': mask |= kArticle; break;
+            case 'b': mask |= kPrep; break;
+            case 'f': mask |= kFuture; break;
             default: break;
         }
     }
@@ -302,6 +329,7 @@ void DtwDecoder::loadTsvUtf8(const char* data, size_t len, const std::vector<std
     lexicon_.reserve(450000);
 
     bool french = false;
+    bool arabic = false;
     bool in_bigrams = false;
     bool in_classes = false;
     // Bigram targets are resolved to display strings at the end; keep them until then.
@@ -325,7 +353,9 @@ void DtwDecoder::loadTsvUtf8(const char* data, size_t len, const std::vector<std
             const std::string directive(data + pos, (tab_pos != std::string::npos && tab_pos < content_end
                                                          ? tab_pos : content_end) - pos);
             if (directive == "#lang" && tab_pos != std::string::npos && tab_pos < content_end) {
-                french = std::string(data + tab_pos + 1, content_end - tab_pos - 1) == "fr";
+                const std::string code(data + tab_pos + 1, content_end - tab_pos - 1);
+                french = code == "fr";
+                arabic = code == "ar";
                 any_french_ = any_french_ || french;
                 in_bigrams = false;
                 in_classes = false;
@@ -359,16 +389,16 @@ void DtwDecoder::loadTsvUtf8(const char* data, size_t len, const std::vector<std
             if (w_end != w_start) {
                 weight = parsed;
             }
-            uint8_t clitics = 0;
+            uint16_t accepts = 0;
             const char* third = static_cast<const char*>(
                     std::memchr(w_start, '\t', static_cast<size_t>(data + content_end - w_start)));
-            if (french && third != nullptr) {
-                clitics = parseClitics(third + 1, data + content_end);
+            if ((french || arabic) && third != nullptr) {
+                accepts = parseClitics(third + 1, data + content_end);
             }
             std::string tk = foldToAsciiTraceKey(word);
             if (tk.size() >= 2 && tk.size() <= kMaxKeyLen) {
-                if (clitics && !isElidableFrench(word, tk)) clitics = 0;
-                lexicon_.push_back(LexiconEntry{std::move(word), std::move(tk), weight, clitics});
+                if (french && accepts && !isElidableFrench(word, tk)) accepts = 0;
+                lexicon_.push_back(LexiconEntry{std::move(word), std::move(tk), weight, accepts});
             }
         }
         pos = line_end + 1;
@@ -463,7 +493,8 @@ void DtwDecoder::setCustomWords(const std::vector<std::string>& words) {
         if (tk.size() < 2 || tk.size() > kMaxKeyLen) continue;
         LexiconEntry e;
         e.word = cw;
-        e.elidable = any_french_ && isElidableFrench(cw, tk) ? (kL | kD) : 0;
+        if (keyOf(tk.front()) >= 26) e.elidable = kAnd | kPrep;  // an Arabic name: وأحمد، لأحمد
+        else if (any_french_ && isElidableFrench(cw, tk)) e.elidable = kL | kD;
         e.trace_key = std::move(tk);
         e.freq_weight = 1.15f;  // a strong prior
         e.hash = hashWord(cw);
@@ -703,7 +734,7 @@ float DtwDecoder::languageWeight(const Range& ctx, uint64_t word_hash, float bas
     auto it = std::lower_bound(first, last, word_hash,
                                [](const Bigram& b, uint64_t v) { return b.word < v; });
     if (it != last && it->word == word_hash) {
-        return std::max(base, it->weight * tuning.context) + grammar * tuning.grammar_hit;
+        return std::max(base, it->weight * (arabic_layout_ ? tuning.context_ar : tuning.context)) + grammar * tuning.grammar_hit;
     }
     return base + tuning.unseen + grammar * tuning.grammar;
 }
@@ -816,6 +847,7 @@ void DtwDecoder::updateLayout(const float* key_x, const float* key_y, const bool
         key_y_[i] = in ? key_y[i] : 0.0f;
         has_key_[i] = in && has_key[i];
     }
+    arabic_layout_ = has_key_[26];  // alif
     key_width_px_ = key_width_px > 1.0f ? key_width_px : 100.0f;
 }
 
@@ -847,7 +879,7 @@ std::string DtwDecoder::displayWord(const Scored& s) const {
     if (s.clitic < 0) {
         return lexicon_[s.entry].word;
     }
-    return std::string(kClitics[s.clitic].display) + lexicon_[s.entry].word;
+    return clitics()[s.clitic].display + lexicon_[s.entry].word;
 }
 
 void DtwDecoder::scoreCandidate(int entry_idx, int clitic_idx, int point_count,
@@ -857,7 +889,7 @@ void DtwDecoder::scoreCandidate(int entry_idx, int clitic_idx, int point_count,
     const LexiconEntry& entry = lexicon_[entry_idx];
     const float norm_scale = key_width_px_;
     const float unigram = clitic_idx >= 0
-            ? entry.freq_weight * tuning.elision + kClitics[clitic_idx].weight_delta
+            ? joinedWeight(clitics()[clitic_idx], entry.freq_weight, tuning.elision)
             : entry.freq_weight;
     const uint64_t word_hash = clitic_idx >= 0 ? hashElided(clitic_idx, entry.word) : entry.hash;
     if (isBlockedWord(word_hash) || (clitic_idx >= 0 && isBlockedWord(entry.hash))) {
@@ -867,9 +899,9 @@ void DtwDecoder::scoreCandidate(int entry_idx, int clitic_idx, int point_count,
     const float gram = clitic_idx < 0 ? grammarScore(gram_, entry) : 0.0f;
     const float freq = languageWeight(ctx_, word_hash, unigram, gram) + userBonus(word_hash, ctx_hash_, ctx2_hash_)
                        + memoryBonus(word_hash);
-    const float freq_bonus = freq * tuning.freq;
+    const float freq_bonus = freq * (arabic_layout_ ? tuning.freq_ar : tuning.freq);
 #ifdef GLISS_DEBUG
-    const bool dbg = debugWord((clitic_idx >= 0 ? std::string(kClitics[clitic_idx].display) : std::string()) + entry.word);
+    const bool dbg = debugWord((clitic_idx >= 0 ? std::string(clitics()[clitic_idx].display) : std::string()) + entry.word);
     const bool full = !dbg && static_cast<int>(scored.size()) == max_results;
 #else
     const bool full = static_cast<int>(scored.size()) == max_results;
@@ -883,7 +915,8 @@ void DtwDecoder::scoreCandidate(int entry_idx, int clitic_idx, int point_count,
 
     // Key sequence: clitic letters (if any) + the word's trace key.
     const std::string& tk = entry.trace_key;
-    const int prefix_len = clitic_idx >= 0 ? kClitics[clitic_idx].key_len : 0;
+    const std::string* prefix = clitic_idx >= 0 ? &clitics()[clitic_idx].keys : nullptr;
+    const int prefix_len = prefix != nullptr ? static_cast<int>(prefix->size()) : 0;
     const int len = prefix_len + static_cast<int>(tk.size());
     if (len > kMaxKeyLen) {
         return;
@@ -891,7 +924,7 @@ void DtwDecoder::scoreCandidate(int entry_idx, int clitic_idx, int point_count,
     float ideal_len = 0.0f;
     float min_x = kInf, max_x = -kInf, min_y = kInf, max_y = -kInf;
     for (int c = 0; c < len; ++c) {
-        const char ch = c < prefix_len ? kClitics[clitic_idx].keys[c] : tk[c - prefix_len];
+        const char ch = c < prefix_len ? (*prefix)[c] : tk[c - prefix_len];
         const int ki = keyOf(ch);
         if (ki < 0 || !has_key_[ki]) {
             return;
@@ -1062,6 +1095,11 @@ void DtwDecoder::scoreCandidate(int entry_idx, int clitic_idx, int point_count,
         return;
     }
 
+    // An Arabic joined form the dictionary has: its own, measured frequency counts.
+    if (clitic_idx >= 0 && clitics()[clitic_idx].arabic && findHashed(word_hash) >= 0) {
+        return;
+    }
+
     // De-duplicate by displayed text (same word can come from two lists or two key paths).
     const Scored cand{entry_idx, clitic_idx, final_cost};
     const std::string display = displayWord(cand);
@@ -1167,12 +1205,12 @@ std::vector<CandidateResult> DtwDecoder::decode(const float* raw_x, const float*
                                start_pen, end_pen, trace_path_len, max_results, scored);
             }
 
-            // French elisions starting on this key: l'ami, qu'il, j'aime...
+            // Joined forms starting on this key: l'ami, qu'il, j'aime... والكتاب، سيكتبون...
             const auto& elidable = elidable_by_last_[ek];
             if (elidable.empty()) continue;
-            for (int ci = 0; ci < kCliticCount; ++ci) {
-                if (keyOf(kClitics[ci].keys[0]) != sk) continue;
-                const uint8_t bit = static_cast<uint8_t>(1u << ci);
+            for (int ci = 0; ci < static_cast<int>(clitics().size()); ++ci) {
+                if (keyOf(clitics()[ci].keys[0]) != sk) continue;
+                const uint16_t bit = clitics()[ci].bit;
                 for (int entry_idx : elidable) {
                     if ((lexicon_[entry_idx].elidable & bit) == 0) continue;
                     scoreCandidate(entry_idx, ci, point_count, raw_x, raw_y,
@@ -1190,7 +1228,7 @@ std::vector<CandidateResult> DtwDecoder::decode(const float* raw_x, const float*
         if (e.entry < 0) continue;
         const LexiconEntry& entry = lexicon_[static_cast<size_t>(e.entry)];
         if (entry.trace_key.empty()) continue;
-        const int fk = keyOf(e.clitic >= 0 ? kClitics[e.clitic].keys[0] : entry.trace_key.front());
+        const int fk = keyOf(e.clitic >= 0 ? clitics()[e.clitic].keys[0] : entry.trace_key.front());
         const int lk = keyOf(entry.trace_key.back());
         if (fk < 0 || lk < 0 || !has_key_[fk] || !has_key_[lk]) continue;
         bool in_start = false, in_end = false;
@@ -1282,7 +1320,7 @@ bool DtwDecoder::hasWord(const std::string& word) const {
     return std::binary_search(extra_hash_.begin(), extra_hash_.end(), h);
 }
 
-int DtwDecoder::findHashed(uint64_t hash, uint8_t clitic_bit) const {
+int DtwDecoder::findHashed(uint64_t hash, uint16_t clitic_bit) const {
     auto it = std::lower_bound(by_hash_.begin(), by_hash_.end(), hash,
                                [this](int32_t i, uint64_t h) { return lexicon_[i].hash < h; });
     for (; it != by_hash_.end() && lexicon_[*it].hash == hash; ++it) {
@@ -1298,18 +1336,18 @@ int DtwDecoder::findEntry(const std::string& word, int* clitic) const {
     *clitic = -1;
     const int plain = findHashed(hashWord(word));
     if (plain >= 0) return plain;
-    // An elided form: l'ami = l' + ami.
+    // A joined form: l'ami = l' + ami, وسيارتي = و + سيارتي.
     std::string w = word;
     for (size_t p; (p = w.find("\xE2\x80\x99")) != std::string::npos;) w.replace(p, 3, "'");
-    for (int ci = 0; ci < kCliticCount; ++ci) {
-        const std::string d = kClitics[ci].display;
+    for (int ci = 0; ci < static_cast<int>(clitics().size()); ++ci) {
+        const std::string d = clitics()[ci].display;
         if (w.size() <= d.size()) continue;
         bool same = true;
         for (size_t k = 0; k < d.size() && same; ++k) {
-            same = std::tolower(static_cast<unsigned char>(w[k])) == d[k];
+            same = std::tolower(static_cast<unsigned char>(w[k])) == static_cast<unsigned char>(d[k]);
         }
         if (!same) continue;
-        const int base = findHashed(hashWord(w.substr(d.size())), static_cast<uint8_t>(1u << ci));
+        const int base = findHashed(hashWord(w.substr(d.size())), clitics()[ci].bit);
         if (base >= 0) {
             *clitic = ci;
             return base;
@@ -1687,17 +1725,18 @@ std::vector<CandidateResult> DtwDecoder::spelledAs(const std::string& typed, con
         const LexiconEntry& entry = lexicon_[i];
         if (entry.trace_key == folded) add(entry.word, entry, entry.hash, entry.freq_weight);
     }
-    for (int ci = 0; ci < kCliticCount; ++ci) {
-        const size_t kl = static_cast<size_t>(kClitics[ci].key_len);
-        if (folded.size() < kl + 2 || folded.compare(0, kl, kClitics[ci].keys) != 0) continue;
+    for (int ci = 0; ci < static_cast<int>(clitics().size()); ++ci) {
+        const Clitic& c = clitics()[ci];
+        const size_t kl = c.keys.size();
+        if (folded.size() < kl + 2 || folded.compare(0, kl, c.keys) != 0) continue;
         const std::string rest = folded.substr(kl);
         const int rf = keyOf(rest.front());
         if (rf < 0) continue;
         for (int i : buckets_[rf * kKeys + l]) {
             const LexiconEntry& entry = lexicon_[i];
-            if ((entry.elidable & (1u << ci)) == 0 || entry.trace_key != rest) continue;
-            add(std::string(kClitics[ci].display) + entry.word, entry, hashElided(ci, entry.word),
-                entry.freq_weight * 0.98f + 0.12f);
+            if ((entry.elidable & c.bit) == 0 || entry.trace_key != rest) continue;
+            add(c.display + entry.word, entry, hashElided(ci, entry.word),
+                c.arabic ? joinedWeight(c, entry.freq_weight, 1.0f) : entry.freq_weight * 0.98f + 0.12f);
         }
     }
     return out;
@@ -1746,24 +1785,32 @@ std::vector<CandidateResult> DtwDecoder::predictPrefix(const std::string& raw_pr
         if (entry.trace_key.size() == folded.size()) typed_is_word = true;
         consider(entry, 0.0f);
     }
-    // French elisions typed without the apostrophe: "jétais" -> "j'étais", "lami" -> "l'ami".
-    for (int ci = 0; ci < kCliticCount; ++ci) {
-        const int kl = kClitics[ci].key_len;
+    // Joined forms: French elisions typed without the apostrophe ("jétais" -> "j'étais", "lami" ->
+    // "l'ami"), Arabic words with what is written stuck in front of them.
+    for (int ci = 0; ci < static_cast<int>(clitics().size()); ++ci) {
+        const Clitic& c = clitics()[ci];
+        const int kl = static_cast<int>(c.keys.size());
         if (L <= kl) continue;
-        if (folded.compare(0, static_cast<size_t>(kl), kClitics[ci].keys) != 0) continue;
+        if (folded.compare(0, static_cast<size_t>(kl), c.keys) != 0) continue;
         const int rk = keyOf(folded[static_cast<size_t>(kl)]);
         if (rk < 0) continue;
         const std::string rest = folded.substr(static_cast<size_t>(kl));
-        const uint8_t bit = static_cast<uint8_t>(1u << ci);
         for (int idx : first_char_index_[rk]) {
             const auto& entry = lexicon_[idx];
-            if ((entry.elidable & bit) == 0) continue;
+            if ((entry.elidable & c.bit) == 0) continue;
             if (entry.trace_key.size() < rest.size() ||
                 entry.trace_key.compare(0, rest.size(), rest) != 0) {
                 continue;
             }
             if (entry.trace_key.size() == rest.size()) typed_is_word = true;
-            const std::string display = std::string(kClitics[ci].display) + entry.word;
+            if (c.arabic) {
+                const uint64_t hash = hashElided(ci, entry.word);
+                if (findHashed(hash) >= 0) continue;  // the dictionary's own entry was seen above
+                consider_word(c.display + entry.word, entry, hash,
+                              joinedWeight(c, entry.freq_weight, 1.0f), 0.0f);
+                continue;
+            }
+            const std::string display = c.display + entry.word;
             const float exact_bonus = (entry.trace_key.size() == rest.size()) ? 0.12f : 0.0f;
             consider_word(display, entry, hashElided(ci, entry.word), entry.freq_weight * 0.98f + exact_bonus, 0.0f);
         }

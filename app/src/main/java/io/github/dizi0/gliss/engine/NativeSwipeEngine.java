@@ -2,6 +2,7 @@ package io.github.dizi0.gliss.engine;
 
 import android.content.Context;
 import io.github.dizi0.gliss.ime.QwertyLayoutModel;
+import io.github.dizi0.gliss.ime.ArabicTashkeel;
 import io.github.dizi0.gliss.prefs.KeyboardPreferences;
 import java.text.Normalizer;
 import java.util.Arrays;
@@ -266,7 +267,8 @@ public final class NativeSwipeEngine implements SwipeEngine {
 
     @Override
     public boolean isKnownWord(String word) {
-        return decoder.query(b -> b.hasWord(word));
+        String bare = ArabicTashkeel.stripHarakat(word);  // the dictionary has no vowel marks
+        return decoder.query(b -> b.hasWord(bare));
     }
 
     @Override

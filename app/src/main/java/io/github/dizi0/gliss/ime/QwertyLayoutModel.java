@@ -109,8 +109,23 @@ public final class QwertyLayoutModel {
     /** The letters the symbol pages come from: an Arabic keyboard gets Arabic digits there. */
     private Mode letterMode = Mode.QWERTY;
 
+    private boolean westernDigits;
+
     private boolean arabic() {
         return letterMode == Mode.ARABIC;
+    }
+
+    /** Arabic keyboard: 1 2 3 (Maghreb) instead of ١ ٢ ٣. */
+    public void setWesternDigits(boolean western) {
+        if (western == westernDigits) return;
+        westernDigits = western;
+        if (width > 0 && height > 0) {
+            buildKeys(width, height);
+        }
+    }
+
+    private String digits() {
+        return arabic() && !westernDigits ? ARABIC_DIGITS : "1234567890";
     }
 
     public void setMode(Mode newMode) {
@@ -220,7 +235,7 @@ public final class QwertyLayoutModel {
             float rowH = heightPx / 4f;
             float padY = rowH * 0.085f;
             // Arabic: Arabic-Indic digits (held: the Western one) and Arabic punctuation.
-            addRow(0, arabic() ? ARABIC_DIGITS : "1234567890", null, x0, x0 + widthPx, rowH, padX, padY, split, x0, halfW, rightStart);
+            addRow(0, digits(), null, x0, x0 + widthPx, rowH, padX, padY, split, x0, halfW, rightStart);
             addRow(1, "@#€_&-+()/", null, x0, x0 + widthPx, rowH, padX, padY, split, x0, halfW, rightStart);
             float y2 = 2f * rowH;
             float fnW = split ? halfW * 0.24f : colW10 * 1.45f;
@@ -280,12 +295,12 @@ public final class QwertyLayoutModel {
         int r = 0;
 
         if (showNumberRow) {
-            addRow(r++, mode == Mode.ARABIC ? ARABIC_DIGITS : "1234567890", null, x0, x0 + widthPx, rowH, padX, padY, split, x0, halfW, rightStart);
+            addRow(r++, digits(), null, x0, x0 + widthPx, rowH, padX, padY, split, x0, halfW, rightStart);
         }
         String topRowHints = showNumberRow ? null : "1234567890";
 
         if (mode == Mode.ARABIC) {
-            addRow(r++, "ضصثقفغعهخحج", showNumberRow ? null : ARABIC_DIGITS, x0, x0 + widthPx, rowH, padX, padY, split, x0, halfW, rightStart);
+            addRow(r++, "ضصثقفغعهخحج", showNumberRow ? null : digits(), x0, x0 + widthPx, rowH, padX, padY, split, x0, halfW, rightStart);
             addRow(r++, "شسيبلاتنمكط", null, x0, x0 + widthPx, rowH, padX, padY, split, x0, halfW, rightStart);
             float y2 = r * rowH;
             float backL = split ? widthPx - halfW * 0.24f : widthPx * 0.875f;

@@ -1,6 +1,7 @@
 package io.github.dizi0.gliss.prefs;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import io.github.dizi0.gliss.ime.QwertyLayoutModel;
@@ -20,5 +21,8 @@ public class LanguageTest {
         assertEquals(QwertyLayoutModel.Mode.QWERTY, Language.PT_PT.layout);
         assertEquals(QwertyLayoutModel.Mode.QWERTY, Language.NL_NL.layout);
         assertEquals(QwertyLayoutModel.Mode.ARABIC, Language.AR_SA.layout);
+        assertEquals(QwertyLayoutModel.Mode.ARABIC, Language.AR_MAGHREB.layout);
+        assertTrue(Language.AR_MAGHREB.usesWesternDigits());
+        assertFalse(Language.AR_EG.usesWesternDigits());
     }
 }

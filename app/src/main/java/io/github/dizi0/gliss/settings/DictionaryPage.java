@@ -55,7 +55,7 @@ final class DictionaryPage extends SettingsPage {
         LinearLayout row = new LinearLayout(activity);
         row.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        elp.rightMargin = dp(8);
+        elp.setMarginEnd(dp(8));
         row.addView(expInput, elp);
 
         LinearLayout list = new LinearLayout(activity);
@@ -119,7 +119,7 @@ final class DictionaryPage extends SettingsPage {
             }
         });
         LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        wlp.rightMargin = dp(8);
+        wlp.setMarginEnd(dp(8));
         addRow.addView(wordInput, wlp);
 
         TextView addBtn = pill(getString(R.string.add), colors.accent, colors.onAccent);
@@ -163,7 +163,7 @@ final class DictionaryPage extends SettingsPage {
         chip.setGravity(Gravity.CENTER_VERTICAL);
         chip.setBackground(rounded(colors.surface2, colors.surface2, dp(20)));
         TextView name = text(word, 14.5f, colors.text, false);
-        name.setPadding(dp(14), 0, 0, 0);
+        name.setPaddingRelative(dp(14), 0, 0, 0);
         name.setSingleLine(true);
         name.setEllipsize(TextUtils.TruncateAt.END);
         name.setMaxWidth(dp(220));

@@ -13,7 +13,7 @@ struct LexiconEntry {
     std::string word;
     std::string trace_key;
     float freq_weight;
-    uint8_t elidable = 0;  // bitmask of the French clitics (l' d' j' n' s' m' t' qu') it accepts
+    uint16_t elidable = 0;  // bitmask of the clitics it accepts in front (l' d' j'... و ال ب س)
     uint64_t hash = 0;     // hashWord(word): key into the bigram table
     int32_t cls = -1;      // grammatical classes: offset into class_shares_ (-1: none, "other")
     uint8_t cls_n = 0;
@@ -41,6 +41,10 @@ struct CandidateResult {
  * l' d' j' n' s' m' t' qu' are generated at decode time in front of the words whose dictionary
  * line allows them (j'/m'/t'/s'/n' before verbs only, see tools/build_lexicons.py).
  *
+ * Arabic: "and", "the", "with", "for" and "will" are written stuck to the next word (وسيارتي,
+ * وبالكتاب, سيكتبون). The frequent joined forms are in the dictionary, the others are generated the
+ * same way in front of the words that accept them (tools/build_lexicon_ar.py).
+ *
  * Context: a bigram table (tools/build_bigrams.py) raises the words that usually follow the
  * previous word ("je" -> pense, not pensez; sentence start "<s>" -> bonjour). The language
  * score of a candidate is max(unigram weight, bigram weight), minus a small penalty when the
@@ -51,6 +55,7 @@ public:
     // Scoring knobs (tuned with tools/native_harness/eval.cpp; see its README section).
     struct Tuning {
         float freq = 0.85f;      // bonus per unit of frequency weight
+        float freq_ar = 0.7f;     // the same on an Arabic keyboard: denser keys, more words alike
         float endpoint = 0.4f;    // cost per key width between gesture ends and word ends
         float length = 0.12f;     // path-length mismatch
         float temporal = 0.0f;    // letters reached in order along the gesture
@@ -58,6 +63,7 @@ public:
         float elision = 0.78f;    // elided forms are rarer than their base: weight * elision + delta
         float unseen = -0.05f;    // previous word known, pair never seen in the corpus
         float context = 1.15f;    // scale of bigram weights (tuned on held-out subtitles)
+        float context_ar = 1.0f;  // ...on an Arabic keyboard
         float shrink_min = 0.7f;  // quick gestures stop short: the word's shape may shrink to this scale...
         float shrink_cost = 2.0f; // ...at this cost per unit of shrink
         bool shrink_pivot = true; // shrink toward the best-matching point of the chord (else the centre)
@@ -94,7 +100,9 @@ public:
     /**
      * Parses "word<TAB>weight[<TAB>clitics]" lines. clitics lists the French elisions the word
      * accepts as letters of "ldjnsmtq" (l' d' j' n' s' m' t' qu'); no column means none. Lines starting with '#' are directives:
-     *   "#lang<TAB>fr" -> following words are French (elision enabled), any other code disables it.
+     * For Arabic, letters of "wabf": w (و ف), a (the article ال and وال بال لل...), b (ب ل), f (س).
+     *   "#lang<TAB>fr" -> following words are French (elision enabled); "ar": Arabic joined forms;
+     *                     any other code: no clitics.
      *   "#bigrams" -> following lines are "prev<TAB>word<TAB>weight" (until the next "#lang").
      *   "#classes" -> grammar (tools/build_classes.py): "w<TAB>word<TAB>k:share,...",
      *                 "p<TAB>prev<TAB>15 ratios", "c<TAB>k<TAB>15 ratios" (log10 x10).
@@ -242,6 +250,7 @@ private:
     std::array<float, kKeys> key_y_{};
     std::array<bool, kKeys> has_key_{};
     float key_width_px_ = 100.0f;
+    bool arabic_layout_ = false;
     /**
      * Keyboard-aware cost of reading the typed letters as the start of `key` (the rest of the word
      * is a free completion): a neighbouring key costs less than a far one, a missed, extra,
@@ -333,7 +342,7 @@ private:
     void resolveExample(TraceExample& e);
     /** Lexicon index of `word` (-1: none); *clitic set when it is an elided form. */
     /** Index of the first word with this hash (accepting that clitic, if any), or -1. */
-    int findHashed(uint64_t hash, uint8_t clitic_bit = 0) const;
+    int findHashed(uint64_t hash, uint16_t clitic_bit = 0) const;
     int findEntry(const std::string& word, int* clitic) const;
     float memoryBonus(uint64_t word_hash) const;
     std::vector<TraceExample> memory_;

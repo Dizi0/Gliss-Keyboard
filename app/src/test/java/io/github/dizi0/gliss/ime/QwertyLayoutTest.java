@@ -87,4 +87,15 @@ public class QwertyLayoutTest {
         assertNotNull(num0);
         assertEquals('0', num0.code);
     }
+
+    @Test
+    public void maghrebArabicKeyboardHasWesternDigits() {
+        QwertyLayoutModel model = new QwertyLayoutModel();
+        model.setMode(QwertyLayoutModel.Mode.ARABIC);
+        model.setShowNumberRow(true);
+        model.layout(1080, 800);
+        assertEquals('١', model.findKeyAt(50f, 50f).code);
+        model.setWesternDigits(true);
+        assertEquals('1', model.findKeyAt(50f, 50f).code);
+    }
 }

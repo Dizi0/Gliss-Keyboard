@@ -158,7 +158,7 @@ final class PreviewDock extends SettingsUi {
             TextView chip = pill((String) fieldModes[i][0], 0, 0);
             LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            clp.rightMargin = dp(6);
+            clp.setMarginEnd(dp(6));
             chip.setOnClickListener(v -> {
                 int it = (int) fieldModes[idx][1];
                 int ime = (int) fieldModes[idx][2];
@@ -187,6 +187,8 @@ final class PreviewDock extends SettingsUi {
 
         previewBar.setOnEmojiClickListener(() -> showPreviewEmoji(previewEmoji.getVisibility() != View.VISIBLE));
         previewBar.setOnMicClickListener(() -> previewTyping.toggleDictation());
+        // Keys keep their place whatever the app's language.
+        previewBar.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         root.addView(previewBar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
 
@@ -226,6 +228,7 @@ final class PreviewDock extends SettingsUi {
         });
         keysArea.addView(previewEmoji, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        keysArea.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         root.addView(keysArea, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(prefs.getKeyboardHeightDp())));
 

@@ -1649,7 +1649,7 @@ arts	0.5590	ld
 baisse	0.5590
 besoins	0.5590
 candidats	0.5590
-claude	0.5590
+Claude	0.5590
 collège	0.5590
 construire	0.5590
 deux-là	0.5590
@@ -4980,7 +4980,7 @@ expertise	0.4770	ldnsmtq
 fauteuil	0.4770
 fragile	0.4770
 garage	0.4770
-google	0.4770
+Google	0.4770
 grand-mère	0.4770
 gravité	0.4770
 géographique	0.4770
@@ -7311,7 +7311,7 @@ vendue	0.4440
 vives	0.4440
 vulgaire	0.4440
 vérifie	0.4440
-youtube	0.4440
+YouTube	0.4440
 économiser	0.4440	ldnsmt
 éliminé	0.4440	ld
 éloigné	0.4440	ld
@@ -8495,6 +8495,7 @@ viser	0.4300
 voisinage	0.4300
 écrivent	0.4300	lnsmtq
 électorales	0.4300	ld
+game	0.4300
 Madrid	0.4290
 accumulation	0.4290	ld
 accélération	0.4290	ld
@@ -9529,6 +9530,215 @@ yen	0.4200
 émeutes	0.4200	ld
 épaisse	0.4200	ld
 évité	0.4200
+flemme	0.4200
+hey	0.4200
+cookies	0.4200
+ramadan	0.4200
+iPhone	0.4200	ld
+planning	0.4200
+tkt	0.4200
+zoom	0.4200
+cookie	0.4200
+apéro	0.4200	ld
+smartphone	0.4200
+spoiler	0.4200
+Netflix	0.4200
+timing	0.4200
+bled	0.4200
+challenge	0.4200
+week-end	0.4200
+look	0.4200
+like	0.4200
+booster	0.4200
+fun	0.4200
+halal	0.4200	ld
+IA	0.4200	ld
+meufs	0.4200
+story	0.4200
+hello	0.4200
+wifi	0.4200
+weekend	0.4200
+appli	0.4200	ld
+rdv	0.4200
+prompt	0.4200
+ordi	0.4200	ld
+bcp	0.4200
+fake	0.4200
+streaming	0.4200
+brunch	0.4200
+burgers	0.4200
+frérot	0.4200
+télétravail	0.4200
+okay	0.4200
+smiley	0.4200
+salam	0.4200
+ptdr	0.4200
+startup	0.4200
+stp	0.4200
+taff	0.4200
+tacos	0.4200
+burger	0.4200
+Uber	0.4200	ld
+check	0.4200
+geek	0.4200
+récup	0.4200
+zappé	0.4200
+aïd	0.4200	ld
+dispos	0.4200
+haram	0.4200
+newsletter	0.4200
+relou	0.4200
+podcast	0.4200
+tuto	0.4200
+posts	0.4200
+pancakes	0.4200
+dev	0.4200
+WhatsApp	0.4200
+chelou	0.4200
+selfie	0.4200
+fitness	0.4200
+coloc	0.4200
+Snapchat	0.4200
+applis	0.4200
+sorry	0.4200
+playlist	0.4200
+taffe	0.4200
+replay	0.4200
+stories	0.4200
+bro	0.4200
+hype	0.4200
+aprem	0.4200
+kiffe	0.4200
+taguer	0.4200
+followers	0.4200
+crush	0.4200
+fast-food	0.4200
+likes	0.4200
+tutos	0.4200
+chill	0.4200
+kiffer	0.4200
+moubarak	0.4200
+troller	0.4200
+poto	0.4200
+Wi-Fi	0.4200
+checker	0.4200
+punchline	0.4200
+oki	0.4200
+legging	0.4200
+visio	0.4200
+malaisant	0.4200
+taffer	0.4200
+liker	0.4200
+seum	0.4200
+hacké	0.4200
+wallah	0.4200
+inchallah	0.4200
+influenceur	0.4200
+liké	0.4200
+mabrouk	0.4200
+afterwork	0.4200
+dinguerie	0.4200
+matcher	0.4200
+débrief	0.4200
+réu	0.4200
+online	0.4200
+leak	0.4200
+ChatGPT	0.4200
+TikTok	0.4200
+Insta	0.4200	ld
+Snap	0.4200
+Vinted	0.4200
+Doctolib	0.4200
+askip	0.4200	ld
+dsl	0.4200
+pcq	0.4200
+call	0.4200
+deadline	0.4200
+feedback	0.4200
+checke	0.4200
+booké	0.4200
+ASAP	0.4200	ld
+freelance	0.4200
+burnout	0.4200
+focus	0.4200
+switcher	0.4200
+swiper	0.4200
+scroller	0.4200
+screen	0.4200
+screenshot	0.4200
+follower	0.4200
+stalker	0.4200
+ghoster	0.4200
+ghosté	0.4200
+matché	0.4200
+influenceuse	0.4200	ld
+live	0.4200
+podcasts	0.4200
+spoil	0.4200
+reels	0.4200
+bug	0.4200
+bugs	0.4200
+bugger	0.4200
+sneakers	0.4200
+hoodie	0.4200
+sweat	0.4200
+outfit	0.4200	ld
+makeup	0.4200
+running	0.4200
+run	0.4200
+chiller	0.4200
+cringe	0.4200
+cheap	0.4200
+clean	0.4200
+loser	0.4200
+mood	0.4200
+roadtrip	0.4200
+slides	0.4200
+spot	0.4200
+squad	0.4200
+stickers	0.4200
+thread	0.4200
+tips	0.4200
+trend	0.4200
+trends	0.4200
+vibe	0.4200
+vibes	0.4200
+bullshit	0.4200
+feeling	0.4200
+shooting	0.4200
+trip	0.4200
+app	0.4200	ld
+apps	0.4200	ld
+inshallah	0.4200	ld
+hamdoulilah	0.4200
+hamdoulillah	0.4200
+starfoullah	0.4200
+machallah	0.4200
+bismillah	0.4200
+labes	0.4200
+labas	0.4200
+hamdullah	0.4200
+wach	0.4200
+choukran	0.4200
+yallah	0.4200
+yalla	0.4200
+habibi	0.4200
+habibti	0.4200
+khoya	0.4200
+khouya	0.4200
+bezaf	0.4200
+bzef	0.4200
+bzaf	0.4200
+chwiya	0.4200
+chouia	0.4200
+hchouma	0.4200
+miskine	0.4200
+hassoul	0.4200
+kho	0.4200
+sahbi	0.4200
+saha	0.4200
+ftour	0.4200
+iftar	0.4200	ld
 Monaco	0.4180
 abris	0.4180	ld
 affecter	0.4180	ldnsmtq
@@ -9736,14 +9946,12 @@ extraordinaires	0.4170	ld
 fantasme	0.4170
 femelles	0.4170
 firent	0.4170
-flemme	0.4170
 fromages	0.4170
 fusils	0.4170
 fée	0.4170
 féminines	0.4170
 grèves	0.4170
 géographiques	0.4170
-hey	0.4170
 huiles	0.4170	ld
 hydraulique	0.4170	ld
 imposées	0.4170	ld
@@ -10057,7 +10265,6 @@ consommé	0.4140
 constituant	0.4140
 contourner	0.4140
 contre-voie	0.4140
-cookies	0.4140
 criant	0.4140
 criminalité	0.4140
 crié	0.4140
@@ -10141,7 +10348,6 @@ pète	0.4140
 périphérique	0.4140
 racheté	0.4140
 radicalement	0.4140
-ramadan	0.4140
 ramasse	0.4140
 rapporteur	0.4140
 remédier	0.4140
@@ -10555,7 +10761,6 @@ insuffisant	0.4090	ld
 intersection	0.4090	ld
 interviennent	0.4090	lnsmtq
 inédits	0.4090	ld
-iphone	0.4090	ld
 jeans	0.4090
 joe	0.4090
 lavage	0.4090
@@ -10586,7 +10791,6 @@ passe-t-il	0.4090
 peaux	0.4090
 percé	0.4090
 permit	0.4090
-planning	0.4090
 pluriel	0.4090
 presses	0.4090
 prototype	0.4090
@@ -11801,7 +12005,6 @@ suivra	0.3980
 tactiques	0.3980
 tango	0.3980
 terrasses	0.3980
-tkt	0.3980
 toc	0.3980
 tournure	0.3980
 toussaint	0.3980
@@ -11814,7 +12017,6 @@ tva	0.3980
 vis-à-vis	0.3980
 vulnérables	0.3980
 wallon	0.3980
-zoom	0.3980
 échouer	0.3980	ldnsmt
 équivaut	0.3980	lnsmtq
 éventail	0.3980	ld
@@ -12206,7 +12408,6 @@ considérait	0.3940
 contre-mesures	0.3940
 contre-taille	0.3940
 contre-visite	0.3940
-cookie	0.3940
 coquine	0.3940
 corses	0.3940
 cotés	0.3940
@@ -12357,7 +12558,6 @@ apportée	0.3920
 approprier	0.3920	ldnsmt
 approuver	0.3920	ldnsmt
 appréciée	0.3920
-apéro	0.3920	ld
 arcade	0.3920	ld
 arriverait	0.3920	lnsmtq
 arrêtons	0.3920	lnsmtq
@@ -12493,13 +12693,11 @@ ruiné	0.3920
 rétabli	0.3920
 satisfaite	0.3920
 sente	0.3920
-smartphone	0.3920
 solidité	0.3920
 solliciter	0.3920
 souhaitable	0.3920
 soulèvement	0.3920
 soupçon	0.3920
-spoiler	0.3920
 sébastien	0.3920
 transcription	0.3920
 trucs-là	0.3920
@@ -12630,7 +12828,6 @@ mémorial	0.3910
 nains	0.3910
 naissent	0.3910
 naïveté	0.3910
-netflix	0.3910
 nombreuse	0.3910
 non-valeurs	0.3910
 obama	0.3910	ld
@@ -12876,7 +13073,6 @@ surréaliste	0.3890
 suspecte	0.3890
 tampon	0.3890
 tesla	0.3890
-timing	0.3890
 travaillaient	0.3890
 trempé	0.3890
 tuteur	0.3890
@@ -13109,7 +13305,6 @@ attributs	0.3860	ld
 baleines	0.3860
 bienvenus	0.3860
 bisou	0.3860
-bled	0.3860
 boucler	0.3860
 brown	0.3860
 brunes	0.3860
@@ -13280,7 +13475,6 @@ avaient-elles	0.3850
 avaient-ils	0.3850
 baume	0.3850
 binaire	0.3850
-challenge	0.3850
 champignon	0.3850
 christine	0.3850
 chroniqueurs	0.3850
@@ -13620,7 +13814,6 @@ vieillir	0.3830
 vocal	0.3830
 voyous	0.3830
 vérifiez	0.3830
-week-end	0.3830
 écologiste	0.3830	ld
 émanant	0.3830	lnsmt
 émises	0.3830
@@ -13747,7 +13940,6 @@ jetés	0.3820
 juridictions	0.3820
 lice	0.3820
 licorne	0.3820
-look	0.3820
 lucidité	0.3820
 ludique	0.3820
 luminosité	0.3820
@@ -14042,6 +14234,8 @@ yaourt	0.3800
 équipages	0.3800	ld
 érigé	0.3800
 étudiée	0.3800	ld
+prod	0.3800
+notif	0.3800
 accueillie	0.3790
 accumuler	0.3790	ldnsmt
 adoptées	0.3790	ld
@@ -14157,7 +14351,6 @@ lanceurs	0.3790
 langages	0.3790
 lavé	0.3790
 lenteur	0.3790
-like	0.3790
 là-dedans	0.3790
 lèche	0.3790
 malgache	0.3790
@@ -14500,7 +14693,6 @@ bandits	0.3760
 baraque	0.3760
 beautés	0.3760
 billes	0.3760
-booster	0.3760
 boursier	0.3760
 calculée	0.3760
 canyon	0.3760
@@ -14558,7 +14750,6 @@ flots	0.3760
 fractures	0.3760
 frissons	0.3760
 fuient	0.3760
-fun	0.3760
 fusées	0.3760
 fuyant	0.3760
 garderie	0.3760
@@ -14983,10 +15174,8 @@ géométrique	0.3730
 habillement	0.3730	ld
 habites	0.3730	lnsmtq
 haie	0.3730	ld
-halal	0.3730	ld
 heureuses	0.3730	ld
 hic	0.3730	ld
-ia	0.3730	ld
 illustrée	0.3730	ld
 immonde	0.3730	ld
 impitoyable	0.3730	ld
@@ -15016,7 +15205,6 @@ mets-moi	0.3730
 mets-toi	0.3730
 mets-y	0.3730
 mettais	0.3730
-meufs	0.3730
 mi-avril	0.3730
 mi-bas	0.3730
 mi-chemin	0.3730
@@ -15090,7 +15278,6 @@ soucie	0.3730
 soulagé	0.3730
 sous-titres	0.3730
 stands	0.3730
-story	0.3730
 stupéfiants	0.3730
 substitut	0.3730
 suicidaire	0.3730
@@ -15422,7 +15609,6 @@ graal	0.3700
 grand-maman	0.3700
 grenouilles	0.3700
 généraliser	0.3700
-hello	0.3700
 hivers	0.3700	ld
 homologues	0.3700	ld
 illimitée	0.3700	ld
@@ -15530,7 +15716,6 @@ vielle	0.3700
 vii	0.3700
 vikings	0.3700
 vulgarisation	0.3700
-wifi	0.3700
 ève	0.3700	ld
 ébullition	0.3700	ld
 éd	0.3700
@@ -15736,7 +15921,6 @@ virginité	0.3680
 virgule	0.3680
 vivra	0.3680
 végétarien	0.3680
-weekend	0.3680
 écorce	0.3680	ldnsmtq
 équilibrer	0.3680	ldnsmt
 étale	0.3680	ldjnsmtq
@@ -16400,7 +16584,7 @@ ambitieuse	0.3620	ld
 ancrage	0.3620	ld
 andy	0.3620	ld
 anxieux	0.3620	ld
-api	0.3620	ld
+API	0.3620	ld
 appuyés	0.3620	ld
 ardent	0.3620	ld
 assassinée	0.3620	ld
@@ -16817,6 +17001,7 @@ vêtue	0.3610
 étoffe	0.3610	ldjnsmtq
 évoluant	0.3610	lnsmt
 îlot	0.3610	ld
+update	0.3600
 Vietnam	0.3590
 accidentelle	0.3590	ld
 achetées	0.3590	lnsmtq
@@ -17732,7 +17917,6 @@ alsaciens	0.3530	ld
 alto	0.3530	ld
 améliorent	0.3530	lnsmtq
 anodin	0.3530	ld
-appli	0.3530	ld
 aptes	0.3530	ld
 aquarelle	0.3530	ld
 arrêtant	0.3530	lnsmt
@@ -17898,7 +18082,6 @@ psychiatriques	0.3530
 quint	0.3530
 rancune	0.3530
 ravagé	0.3530
-rdv	0.3530
 reconduit	0.3530
 reconstruit	0.3530
 recouverts	0.3530
@@ -18445,6 +18628,8 @@ yens	0.3500
 équivalentes	0.3500	ld
 étagère	0.3500	ld
 étanche	0.3500	ldjnsmtq
+gpu	0.3500
+cpu	0.3500
 abusent	0.3480	lnsmtq
 acceptera	0.3480	lnsmtq
 acceptes	0.3480	lnsmtq
@@ -18558,7 +18743,7 @@ insignifiant	0.3480	ld
 institué	0.3480
 instruit	0.3480	ldnsmtq
 inséré	0.3480
-ipad	0.3480	ld
+iPad	0.3480	ld
 ironiquement	0.3480	ldq
 journalier	0.3480
 juliette	0.3480
@@ -18613,7 +18798,6 @@ possédaient	0.3480
 potter	0.3480
 poursuivait	0.3480
 presqu'île	0.3480
-prompt	0.3480
 prothèses	0.3480
 prototypes	0.3480
 prud'homme	0.3480
@@ -18677,7 +18861,7 @@ visionner	0.3480
 viticole	0.3480
 voyelles	0.3480
 véracité	0.3480
-xbox	0.3480
+Xbox	0.3480
 xvi	0.3480
 écoulée	0.3480	ld
 écureuil	0.3480	ld
@@ -19108,7 +19292,6 @@ mépriser	0.3450
 natifs	0.3450
 offensé	0.3450	ld
 oies	0.3450	ldnsmtq
-ordi	0.3450	ld
 oscille	0.3450	ljnsmtq
 paquebot	0.3450
 pathologique	0.3450
@@ -19741,7 +19924,6 @@ assortie	0.3410	ld
 avantageuse	0.3410	ld
 bagarres	0.3410
 bain-marie	0.3410
-bcp	0.3410
 bilingues	0.3410
 biographique	0.3410
 blouson	0.3410
@@ -20053,7 +20235,6 @@ estival	0.3390	ld
 existerait	0.3390	lnsmtq
 explicites	0.3390	ld
 faciès	0.3390
-fake	0.3390
 fayard	0.3390
 ferrées	0.3390
 fictive	0.3390
@@ -20173,7 +20354,6 @@ soudan	0.3390
 soulèvent	0.3390
 sous-couche	0.3390
 statuette	0.3390
-streaming	0.3390
 sujette	0.3390
 superviser	0.3390
 suppléments	0.3390
@@ -20521,8 +20701,6 @@ bateau-pilote	0.3360
 benoit	0.3360
 bloquées	0.3360
 bouscule	0.3360
-brunch	0.3360
-burgers	0.3360
 cabriolet	0.3360
 caille	0.3360
 calculatrice	0.3360
@@ -20609,7 +20787,6 @@ fougue	0.3360
 frappe-le	0.3360
 frappe-moi	0.3360
 frondeurs	0.3360
-frérot	0.3360
 fâcher	0.3360
 gaston	0.3360
 germaniques	0.3360
@@ -20748,7 +20925,6 @@ transpire	0.3360
 travailliste	0.3360
 trot	0.3360
 tua	0.3360
-télétravail	0.3360
 utilitaires	0.3360	ld
 vassal	0.3360
 vautours	0.3360
@@ -21175,7 +21351,6 @@ nuancé	0.3330
 nutriments	0.3330
 négociable	0.3330
 offrandes	0.3330	ld
-okay	0.3330
 omission	0.3330	ld
 opérés	0.3330	ld
 ovaires	0.3330	ld
@@ -21238,7 +21413,6 @@ sevrage	0.3330
 signalant	0.3330
 silhouettes	0.3330
 simpliste	0.3330
-smiley	0.3330
 sole	0.3330
 souffrez	0.3330
 sous-normale	0.3330
@@ -21514,7 +21688,6 @@ régies	0.3320
 réglementé	0.3320
 répandus	0.3320
 résistantes	0.3320
-salam	0.3320
 sans-souci	0.3320
 sensibilités	0.3320
 sentit	0.3320
@@ -21779,7 +21952,6 @@ productives	0.3300
 protégez	0.3300
 proverbes	0.3300
 présumer	0.3300
-ptdr	0.3300
 purgatoire	0.3300
 quittés	0.3300
 rabattre	0.3300
@@ -21821,9 +21993,7 @@ sollicitée	0.3300
 sonder	0.3300
 sosie	0.3300
 sous-officier	0.3300
-startup	0.3300
 stimule	0.3300
-stp	0.3300
 stratagème	0.3300
 stressée	0.3300
 structurer	0.3300
@@ -21831,7 +22001,6 @@ succéda	0.3300
 surgi	0.3300
 symptomatique	0.3300
 syndiqués	0.3300
-taff	0.3300
 tapant	0.3300
 teddy	0.3300
 tiennes	0.3300
@@ -22108,7 +22277,6 @@ surveillés	0.3290
 suzanne	0.3290
 symposium	0.3290
 séducteur	0.3290
-tacos	0.3290
 tartine	0.3290
 tong	0.3290
 tourne-feuilles	0.3290
@@ -22177,7 +22345,6 @@ bora	0.3270
 bouges	0.3270
 boulette	0.3270
 bouvier	0.3270
-burger	0.3270
 buvait	0.3270
 bénigne	0.3270
 cambrioleur	0.3270
@@ -23697,7 +23864,7 @@ pelage	0.3200
 phi	0.3200
 pieds-forts	0.3200
 pitbull	0.3200
-playstation	0.3200
+PlayStation	0.3200
 plaçait	0.3200
 plumage	0.3200
 pluton	0.3200
@@ -23780,7 +23947,6 @@ trouvez-la	0.3200
 trouvez-le	0.3200
 trouvez-moi	0.3200
 tuteurs	0.3200
-uber	0.3200	ld
 unifier	0.3200	ldnsmt
 unisson	0.3200	ld
 urgentes	0.3200	ld
@@ -23805,6 +23971,596 @@ voyants	0.3200
 étudiait	0.3200	lnsmtq
 évacue	0.3200	ljnsmtq
 évacuée	0.3200	ld
+funky	0.3200
+hardcore	0.3200	ld
+wtf	0.3200
+muffins	0.3200
+shampooing	0.3200
+gynéco	0.3200
+kidnappé	0.3200
+toast	0.3200
+VIP	0.3200
+Ikea	0.3200	ld
+kidnapper	0.3200
+piercing	0.3200
+black-out	0.3200
+PayPal	0.3200
+footing	0.3200
+starter	0.3200
+stream	0.3200
+Bluetooth	0.3200
+latte	0.3200
+micro-ondes	0.3200
+zapper	0.3200
+giga	0.3200
+Spotify	0.3200
+toubib	0.3200
+spam	0.3200
+prompts	0.3200
+UI	0.3200
+cardio	0.3200
+patchs	0.3200
+please	0.3200
+squats	0.3200
+hashtag	0.3200
+lifting	0.3200
+trainer	0.3200
+Lydia	0.3200
+zoomer	0.3200
+flasher	0.3200
+gaming	0.3200
+clim	0.3200
+commit	0.3200
+LinkedIn	0.3200
+scan	0.3200
+Airbnb	0.3200
+software	0.3200
+cosy	0.3200
+apéros	0.3200	ld
+startups	0.3200
+keufs	0.3200
+salem	0.3200
+ouaip	0.3200
+muffin	0.3200
+osef	0.3200
+baraka	0.3200
+joystick	0.3200
+flemmard	0.3200
+groupie	0.3200
+patchwork	0.3200
+tweeté	0.3200
+brushing	0.3200
+gamer	0.3200
+snacks	0.3200
+sprints	0.3200
+businessman	0.3200
+selfies	0.3200
+trips	0.3200
+geeks	0.3200
+nope	0.3200
+véto	0.3200
+apparts	0.3200	ld
+cools	0.3200
+Deezer	0.3200
+omg	0.3200
+coacher	0.3200
+e-mails	0.3200	ld
+tajine	0.3200
+Gmail	0.3200
+scanné	0.3200
+shooté	0.3200
+crasher	0.3200
+pickpocket	0.3200
+cracker	0.3200
+MacBook	0.3200
+plannings	0.3200
+potos	0.3200
+talkie	0.3200
+Discord	0.3200
+débriefing	0.3200
+sponsoriser	0.3200
+tweeter	0.3200
+brainstorming	0.3200
+pécho	0.3200
+snowboard	0.3200
+turnover	0.3200
+Leboncoin	0.3200
+coaché	0.3200
+UX	0.3200
+crashé	0.3200
+bots	0.3200
+self-service	0.3200
+barmaid	0.3200
+influenceurs	0.3200
+teuf	0.3200
+week-ends	0.3200
+keuf	0.3200
+matche	0.3200
+noob	0.3200
+pick-up	0.3200
+toaster	0.3200
+cheeseburger	0.3200
+self-control	0.3200
+kiffé	0.3200
+spams	0.3200
+BlaBlaCar	0.3200
+brunchs	0.3200
+streamer	0.3200
+hashtags	0.3200
+biopic	0.3200
+coworking	0.3200
+spammer	0.3200
+bagel	0.3200
+smileys	0.3200
+tagué	0.3200
+boosté	0.3200
+chelous	0.3200
+colocs	0.3200
+ordis	0.3200
+boloss	0.3200
+barak	0.3200
+brownie	0.3200
+récap	0.3200
+leggings	0.3200
+relous	0.3200
+flemmarde	0.3200
+peeling	0.3200
+punchlines	0.3200
+bagels	0.3200
+dancefloor	0.3200
+devs	0.3200
+matcha	0.3200
+cashback	0.3200
+brownies	0.3200
+présentiel	0.3200
+kiffent	0.3200
+kiffes	0.3200
+cimer	0.3200
+uploader	0.3200
+charo	0.3200
+fast-foods	0.3200
+baby-sitting	0.3200
+balec	0.3200
+Deliveroo	0.3200
+baby-sitter	0.3200
+hater	0.3200
+basics	0.3200
+challengeant	0.3200
+dingueries	0.3200
+dropper	0.3200
+knock-out	0.3200
+staffer	0.3200
+Twitch	0.3200
+Telegram	0.3200
+AirPods	0.3200	ld
+Shein	0.3200
+Temu	0.3200
+Gemini	0.3200
+Copilot	0.3200
+chépa	0.3200
+wsh	0.3200
+reuf	0.3200
+reum	0.3200
+daron	0.3200
+daronne	0.3200
+darons	0.3200
+cheloue	0.3200
+teufs	0.3200
+zarbi	0.3200
+véner	0.3200
+psk	0.3200
+slt	0.3200
+bjr	0.3200
+bsr	0.3200
+jpp	0.3200
+tfk	0.3200
+tfaçon	0.3200
+kiffait	0.3200
+gênance	0.3200
+malaisante	0.3200
+crari	0.3200
+bolos	0.3200
+gadjo	0.3200
+gadji	0.3200
+khey	0.3200
+taffes	0.3200
+taffé	0.3200
+yeuve	0.3200
+dégun	0.3200
+masterclass	0.3200
+réus	0.3200
+imprim	0.3200	ld
+covoit	0.3200
+visios	0.3200
+télétravailler	0.3200
+distanciel	0.3200
+weekends	0.3200
+calls	0.3200
+deadlines	0.3200
+feedbacks	0.3200
+brief	0.3200
+briefs	0.3200
+briefer	0.3200
+briefé	0.3200
+debrief	0.3200
+débriefer	0.3200
+brainstormer	0.3200
+workshop	0.3200
+workshops	0.3200
+slot	0.3200
+slots	0.3200
+reporting	0.3200
+process	0.3200
+checké	0.3200
+checkes	0.3200
+checklist	0.3200
+forwarder	0.3200
+forward	0.3200
+forwardé	0.3200
+scheduler	0.3200
+booker	0.3200
+bookée	0.3200
+booke	0.3200
+booking	0.3200
+updates	0.3200	ld
+updater	0.3200	ld
+upgrade	0.3200	ld
+upgrader	0.3200	ld
+reminder	0.3200
+follow-up	0.3200
+FYI	0.3200
+managé	0.3200
+teams	0.3200
+teambuilding	0.3200
+team-building	0.3200
+staff	0.3200
+staffé	0.3200
+lead	0.3200
+leads	0.3200
+start-up	0.3200
+start-ups	0.3200
+freelances	0.3200
+freelancer	0.3200
+burn-out	0.3200
+burnouts	0.3200
+open-space	0.3200	ld
+afterworks	0.3200	ld
+networking	0.3200
+pitch	0.3200
+pitcher	0.3200
+pitché	0.3200
+deck	0.3200
+benchmark	0.3200
+benchmarker	0.3200
+challengé	0.3200
+challengeante	0.3200
+skills	0.3200
+skill	0.3200
+background	0.3200
+mindset	0.3200
+coaching	0.3200
+overbooké	0.3200	ld
+overbookée	0.3200	ld
+speech	0.3200
+speed	0.3200
+speeder	0.3200
+speedé	0.3200
+speedée	0.3200
+rusher	0.3200
+rushé	0.3200
+focusé	0.3200
+switch	0.3200
+switché	0.3200
+swipe	0.3200
+swipé	0.3200
+scrolle	0.3200
+scrollé	0.3200
+scroll	0.3200
+scrolling	0.3200
+screens	0.3200
+screener	0.3200
+screenshots	0.3200
+reposter	0.3200
+repost	0.3200
+likée	0.3200
+follow	0.3200
+unfollow	0.3200	ld
+stalke	0.3200
+stalké	0.3200
+stalkeur	0.3200
+ghostée	0.3200
+ghosting	0.3200
+crushs	0.3200
+flag	0.3200
+flags	0.3200
+trollé	0.3200
+spammé	0.3200
+buzzer	0.3200
+fakes	0.3200
+haters	0.3200
+influenceuses	0.3200	ld
+lives	0.3200
+streameur	0.3200
+streameuse	0.3200
+streams	0.3200
+playlists	0.3200
+binge	0.3200
+binge-watcher	0.3200
+spoilé	0.3200
+spoile	0.3200
+spoilers	0.3200
+teasers	0.3200
+trailer	0.3200
+trailers	0.3200
+sitcom	0.3200
+reboot	0.3200
+prequel	0.3200
+tag	0.3200
+tags	0.3200
+tagger	0.3200
+taguée	0.3200
+reel	0.3200
+googler	0.3200
+googlé	0.3200
+uploadé	0.3200	ld
+upload	0.3200	ld
+downloader	0.3200
+download	0.3200
+buguer	0.3200
+bugué	0.3200
+bugguer	0.3200
+buggé	0.3200
+bugge	0.3200
+bugue	0.3200
+hackeur	0.3200
+hackeurs	0.3200
+hackée	0.3200
+hacking	0.3200
+login	0.3200
+logins	0.3200
+loguer	0.3200
+logué	0.3200
+backup	0.3200
+back-up	0.3200
+reset	0.3200
+rebooter	0.3200
+setup	0.3200
+set-up	0.3200
+desktop	0.3200
+laptop	0.3200
+smartwatch	0.3200
+hotspot	0.3200
+gamers	0.3200
+gameur	0.3200
+gameuse	0.3200
+gameplay	0.3200
+skin	0.3200
+skins	0.3200
+lag	0.3200
+laguer	0.3200
+lague	0.3200
+lagué	0.3200
+nerfer	0.3200
+cheat	0.3200
+cheater	0.3200
+cheaté	0.3200
+cheatée	0.3200
+random	0.3200
+low-cost	0.3200
+high-tech	0.3200
+shop	0.3200
+shops	0.3200
+packaging	0.3200
+flyer	0.3200
+flyers	0.3200
+teaser	0.3200
+goodies	0.3200
+voucher	0.3200
+sneaker	0.3200
+hoodies	0.3200
+sweats	0.3200
+croptop	0.3200
+oversize	0.3200	ld
+vintage	0.3200
+looks	0.3200
+dressing	0.3200
+outfits	0.3200	ld
+make-up	0.3200
+gloss	0.3200
+blush	0.3200
+skincare	0.3200
+workout	0.3200
+burpees	0.3200
+crossfit	0.3200
+training	0.3200
+stretching	0.3200
+warm-up	0.3200
+bruncher	0.3200
+snacker	0.3200
+nuggets	0.3200
+wrap	0.3200
+wraps	0.3200
+pancake	0.3200
+cheesecake	0.3200
+smoothie	0.3200
+smoothies	0.3200
+milkshake	0.3200
+food	0.3200
+foodie	0.3200
+foodtruck	0.3200
+rooftop	0.3200
+rooftops	0.3200
+clubbing	0.3200
+shooters	0.3200
+chillé	0.3200
+chille	0.3200
+trash	0.3200
+cheum	0.3200
+soft	0.3200
+hypé	0.3200
+hypée	0.3200
+trendy	0.3200
+cozy	0.3200
+babysitter	0.3200
+babysitting	0.3200
+boost	0.3200
+boostée	0.3200
+dropshipping	0.3200
+flopper	0.3200
+greenwashing	0.3200
+leaks	0.3200
+leaker	0.3200
+leaké	0.3200
+losers	0.3200
+must-have	0.3200
+mix	0.3200
+mug	0.3200
+nude	0.3200
+nudes	0.3200
+one-shot	0.3200	ld
+offline	0.3200	ld
+pin's	0.3200
+pop-up	0.3200
+quiz	0.3200
+roommate	0.3200
+showroom	0.3200
+slide	0.3200
+stand-up	0.3200
+sticker	0.3200
+sweatshirt	0.3200
+talk-show	0.3200
+threads	0.3200
+trader	0.3200
+trading	0.3200
+vlog	0.3200
+vlogs	0.3200
+vlogueur	0.3200
+webinaire	0.3200
+webinar	0.3200
+okok	0.3200	ld
+bodybuilding	0.3200
+feelings	0.3200
+freestyle	0.3200
+geeker	0.3200
+girly	0.3200
+hotline	0.3200
+jet-lag	0.3200
+jetlag	0.3200
+lifestyle	0.3200
+mainstream	0.3200
+malware	0.3200
+melting-pot	0.3200
+merch	0.3200
+newsletters	0.3200
+no-show	0.3200
+overthinker	0.3200	ld
+overthink	0.3200	ld
+overthinking	0.3200	ld
+piercings	0.3200
+playoffs	0.3200
+prompter	0.3200
+remix	0.3200
+scans	0.3200
+shootings	0.3200
+sponsoring	0.3200
+standby	0.3200
+stand-by	0.3200
+storytelling	0.3200
+surbooking	0.3200
+surbooké	0.3200
+teasing	0.3200
+timer	0.3200
+timeline	0.3200
+toxic	0.3200
+tracker	0.3200
+trackers	0.3200
+tracking	0.3200
+turn-over	0.3200
+workflow	0.3200
+chatbot	0.3200
+chatbots	0.3200
+GPT	0.3200
+debugger	0.3200
+debug	0.3200
+débugger	0.3200
+déboguer	0.3200
+framework	0.3200
+frameworks	0.3200
+frontend	0.3200
+backend	0.3200
+front-end	0.3200
+back-end	0.3200
+full-stack	0.3200
+commits	0.3200
+commiter	0.3200
+push	0.3200
+pusher	0.3200
+pushé	0.3200
+merge	0.3200
+merger	0.3200
+mergé	0.3200
+release	0.3200
+releases	0.3200
+rollback	0.3200
+SDK	0.3200
+plugin	0.3200
+plugins	0.3200
+open-source	0.3200	ld
+wording	0.3200
+designers	0.3200
+hardware	0.3200
+wallahi	0.3200
+inch'allah	0.3200	ld
+hamdoullah	0.3200
+starfullah	0.3200
+astaghfirullah	0.3200	ld
+mashallah	0.3200
+salamalekoum	0.3200
+aleykoum	0.3200	ld
+aleikoum	0.3200	ld
+alaykoum	0.3200	ld
+barakallah	0.3200
+barakallahou	0.3200
+chouf	0.3200
+choufi	0.3200
+chokran	0.3200
+afak	0.3200	ld
+khti	0.3200
+hbibi	0.3200
+hbiba	0.3200
+zwina	0.3200
+zwin	0.3200
+mezyan	0.3200
+mzyan	0.3200
+chouiya	0.3200
+walou	0.3200
+kifach	0.3200
+kifech	0.3200
+chkoun	0.3200
+chnou	0.3200
+chnowa	0.3200
+achno	0.3200	ld
+daba	0.3200
+drari	0.3200
+hchoum	0.3200
+meskine	0.3200
+miskina	0.3200
+zebi	0.3200
+sahha	0.3200
+sahbti	0.3200
+mabrouka	0.3200
+suhoor	0.3200
+eid	0.3200	ld
+mubarak	0.3200
+tarawih	0.3200
+jumu'a	0.3200
+joumou'a	0.3200
+djoumouha	0.3200
+harira	0.3200
+blédard	0.3200
+hbel	0.3200
+mahboul	0.3200
+kiffeur	0.3200
 académicien	0.3180	ld
 accouche	0.3180	ljnsmtq
 acharne	0.3180	ljnsmtq
@@ -23845,7 +24601,6 @@ cassant	0.3180
 celte	0.3180
 cercueils	0.3180
 cessa	0.3180
-check	0.3180
 chevalerie	0.3180
 chevreuil	0.3180
 chiche	0.3180
@@ -23919,7 +24674,6 @@ fréquentations	0.3180
 fâchée	0.3180
 gangsters	0.3180
 gautier	0.3180
-geek	0.3180
 gente	0.3180
 glissent	0.3180
 globalité	0.3180
@@ -24209,7 +24963,6 @@ fleurissent	0.3170
 fleurons	0.3170
 fleury	0.3170
 follement	0.3170
-funky	0.3170
 fuseau	0.3170
 félin	0.3170
 gagnantes	0.3170
@@ -24221,7 +24974,6 @@ guirlandes	0.3170
 guêpes	0.3170
 gâtés	0.3170
 hallucine	0.3170	ljnsmtq
-hardcore	0.3170	ld
 harmonique	0.3170	ld
 hivernal	0.3170	ld
 homosexuelles	0.3170	ld
@@ -24321,7 +25073,6 @@ rigolez	0.3170
 ringard	0.3170
 ruissellement	0.3170
 récifs	0.3170
-récup	0.3170
 récupérées	0.3170
 réincarnation	0.3170
 répartissent	0.3170
@@ -24379,7 +25130,6 @@ vomit	0.3170
 voue	0.3170
 walt	0.3170
 wolf	0.3170
-wtf	0.3170
 écrin	0.3170	ld
 écu	0.3170	ld
 égaliser	0.3170	ldnsmt
@@ -24869,7 +25619,6 @@ mir	0.3140
 mol	0.3140
 monoxyde	0.3140
 moquait	0.3140
-muffins	0.3140
 mulhouse	0.3140
 mélangée	0.3140
 métamorphoses	0.3140
@@ -24941,7 +25690,6 @@ sauvons	0.3140
 scooters	0.3140
 seigle	0.3140
 sentons	0.3140
-shampooing	0.3140
 silice	0.3140
 sismique	0.3140
 sketchs	0.3140
@@ -25136,7 +25884,6 @@ goulag	0.3120
 grand-oncle	0.3120
 grillée	0.3120
 gueule-de-loup	0.3120
-gynéco	0.3120
 gémissements	0.3120
 gênés	0.3120
 habillage	0.3120	ld
@@ -25160,7 +25907,6 @@ isle	0.3120	ld
 itinérant	0.3120	ld
 joan	0.3120
 justificatif	0.3120
-kidnappé	0.3120
 kiwi	0.3120
 lacet	0.3120
 lacrymogène	0.3120
@@ -25289,7 +26035,6 @@ viral	0.3120
 vérifient	0.3120
 vérifiés	0.3120
 waters	0.3120
-zappé	0.3120
 éclipser	0.3120	ldnsmt
 économisé	0.3120
 élans	0.3120	ld
@@ -25593,7 +26338,6 @@ tarot	0.3110
 thompson	0.3110
 théâtrales	0.3110
 tissé	0.3110
-toast	0.3110
 toboggan	0.3110
 todd	0.3110
 tolérée	0.3110
@@ -25619,7 +26363,6 @@ vice-présidente	0.3110
 vidée	0.3110
 vigiles	0.3110
 vih	0.3110
-vip	0.3110
 volait	0.3110
 xve	0.3110
 xénophobe	0.3110
@@ -25796,7 +26539,6 @@ huguenots	0.3090	ld
 humiliations	0.3090	ld
 hypnotique	0.3090	ld
 hétérogènes	0.3090	ld
-ikea	0.3090	ld
 illustrées	0.3090	ld
 impunément	0.3090	ldq
 impuretés	0.3090	ld
@@ -25820,7 +26562,6 @@ jonas	0.3090
 juste-milieux	0.3090
 justine	0.3090
 karting	0.3090
-kidnapper	0.3090
 kinshasa	0.3090
 lagon	0.3090
 lampadaire	0.3090
@@ -26016,7 +26757,6 @@ automate	0.3080	ld
 automatisme	0.3080	ld
 avant-guerres	0.3080
 aérodynamique	0.3080	ld
-aïd	0.3080	ld
 balancent	0.3080
 beaupré	0.3080
 bondit	0.3080
@@ -26189,7 +26929,6 @@ patine	0.3080
 perpétrés	0.3080
 peuplent	0.3080
 philippine	0.3080
-piercing	0.3080
 plaidoirie	0.3080
 pleins-temps	0.3080
 pollué	0.3080
@@ -27448,7 +28187,6 @@ diabétiques	0.3020
 diction	0.3020
 dispendieux	0.3020
 dispersée	0.3020
-dispos	0.3020
 disséminés	0.3020
 distribuant	0.3020
 dominion	0.3020
@@ -27723,7 +28461,6 @@ baptêmes	0.3000
 barrés	0.3000
 bernois	0.3000
 betty	0.3000
-black-out	0.3000
 bleuets	0.3000
 boisée	0.3000
 bolduc	0.3000
@@ -27821,7 +28558,6 @@ guérisseur	0.3000
 génératrice	0.3000
 habiletés	0.3000	ld
 hangars	0.3000	ld
-haram	0.3000
 hellénique	0.3000	ld
 herpès	0.3000	ld
 hors-taxes	0.3000
@@ -27873,7 +28609,6 @@ médecines	0.3000
 mélangées	0.3000
 mémorandum	0.3000
 neutralisé	0.3000
-newsletter	0.3000
 nia	0.3000
 nordistes	0.3000
 notait	0.3000
@@ -27890,7 +28625,6 @@ paralyse	0.3000
 parodies	0.3000
 parquets	0.3000
 passerons	0.3000
-paypal	0.3000
 pendue	0.3000
 percent	0.3000
 perches	0.3000
@@ -27920,7 +28654,6 @@ reculent	0.3000
 redevenue	0.3000
 regardez-vous	0.3000
 relaté	0.3000
-relou	0.3000
 remarqua	0.3000
 rendrai	0.3000
 renne	0.3000
@@ -28121,7 +28854,6 @@ fastidieux	0.2980
 fatigues	0.2980
 fifi	0.2980
 florilège	0.2980
-footing	0.2980
 forez	0.2980
 fumez	0.2980
 fétichisme	0.2980
@@ -28220,7 +28952,6 @@ pinard	0.2980
 piquets	0.2980
 planes	0.2980
 pleurais	0.2980
-podcast	0.2980
 poulette	0.2980
 pragmatiques	0.2980
 prescrite	0.2980
@@ -28273,10 +29004,8 @@ souillé	0.2980
 soumettent	0.2980
 sous-stations	0.2980
 soutenance	0.2980
-starter	0.2980
 stations-service	0.2980
 strauss	0.2980
-stream	0.2980
 subsides	0.2980
 substantielles	0.2980
 sucé	0.2980
@@ -28361,7 +29090,6 @@ bateaux-feux	0.2970
 bce	0.2970
 bercé	0.2970
 bienheureuse	0.2970
-bluetooth	0.2970
 boches	0.2970
 bock	0.2970
 boisées	0.2970
@@ -28503,7 +29231,6 @@ javier	0.2970
 jouissif	0.2970
 kitsch	0.2970
 labelle	0.2970
-latte	0.2970
 libellé	0.2970
 libertaires	0.2970
 lilloise	0.2970
@@ -28520,7 +29247,6 @@ mauritanie	0.2970
 medef	0.2970
 mehdi	0.2970
 meyer	0.2970
-micro-ondes	0.2970
 misanthrope	0.2970
 missive	0.2970
 mitraillette	0.2970
@@ -28657,7 +29383,6 @@ vallons	0.2970
 viscosité	0.2970
 volkswagen	0.2970
 weber	0.2970
-zapper	0.2970
 éblouissant	0.2970	ldnsmt
 écroulé	0.2970
 éliminées	0.2970	ld
@@ -28809,7 +29534,6 @@ gagneront	0.2950
 gagnons	0.2950
 garnir	0.2950
 gaucho	0.2950
-giga	0.2950
 gitane	0.2950
 glaçage	0.2950
 glorifier	0.2950
@@ -28947,7 +29671,6 @@ shawn	0.2950
 skateboard	0.2950
 sommé	0.2950
 soviets	0.2950
-spotify	0.2950
 stabilisée	0.2950
 statutaire	0.2950
 subconscient	0.2950
@@ -28959,7 +29682,6 @@ testent	0.2950
 tirade	0.2950
 tisse	0.2950
 titiller	0.2950
-toubib	0.2950
 tricherie	0.2950
 triomphant	0.2950
 tuba	0.2950
@@ -29576,7 +30298,6 @@ sommeille	0.2920
 soufflet	0.2920
 soumettant	0.2920
 souscripteurs	0.2920
-spam	0.2920
 spirituellement	0.2920
 squash	0.2920
 stratégiquement	0.2920
@@ -29923,8 +30644,6 @@ printanière	0.2910
 privatiser	0.2910
 privent	0.2910
 proclamant	0.2910
-prod	0.3800
-prompts	0.2910
 prospères	0.2910
 prostituer	0.2910
 prostitué	0.2910
@@ -30002,10 +30721,8 @@ traînant	0.2910
 tribales	0.2910
 tribord	0.2910
 trident	0.2910
-tuto	0.2910
 typhus	0.2910
 typographique	0.2910
-ui	0.2910
 ur	0.2910
 utiliseront	0.2910	lnsmtq
 venez-vous	0.2910
@@ -30078,7 +30795,6 @@ buttes	0.2890
 cachaient	0.2890
 campos	0.2890
 cantonner	0.2890
-cardio	0.2890
 cardiologie	0.2890
 centrées	0.2890
 cep	0.2890
@@ -30239,7 +30955,6 @@ palladium	0.2890
 partisanes	0.2890
 parée	0.2890
 pastis	0.2890
-patchs	0.2890
 perdaient	0.2890
 perfectionné	0.2890
 permissions	0.2890
@@ -30249,7 +30964,6 @@ pieds-de-poule	0.2890
 pieuvre	0.2890
 pineau	0.2890
 piteux	0.2890
-please	0.2890
 plombé	0.2890
 plut	0.2890
 poignante	0.2890
@@ -30259,7 +30973,6 @@ por	0.2890
 porcine	0.2890
 portières	0.2890
 portrait-robot	0.2890
-posts	0.2890
 potage	0.2890
 prescrites	0.2890
 processions	0.2890
@@ -30581,7 +31294,6 @@ officie	0.2880	ljnsmtq
 olé	0.2880
 onirique	0.2880	ld
 orlando	0.2880
-pancakes	0.2880
 papoter	0.2880
 paraissaient	0.2880
 paraissant	0.2880
@@ -30807,7 +31519,6 @@ demi-tarif	0.2860
 denrée	0.2860
 desservent	0.2860
 desservies	0.2860
-dev	0.2860
 diaboliques	0.2860
 diarrhées	0.2860
 dissimulés	0.2860
@@ -30999,7 +31710,6 @@ sonar	0.2860
 sortirais	0.2860
 sourciller	0.2860
 sous-couches	0.2860
-squats	0.2860
 stanislas	0.2860
 stratèges	0.2860
 subissait	0.2860
@@ -31202,7 +31912,6 @@ halluciné	0.2850	ld
 hare	0.2850
 hareng	0.2850	ld
 hargne	0.2850	ld
-hashtag	0.2850
 hautaine	0.2850	ld
 hexagonale	0.2850	ld
 hockeyeur	0.2850	ld
@@ -31236,7 +31945,6 @@ latent	0.2850
 lavés	0.2850
 leblanc	0.2850
 leipzig	0.2850
-lifting	0.2850
 lisibles	0.2850
 lisons	0.2850
 lissage	0.2850
@@ -31364,7 +32072,6 @@ tendait	0.2850
 terrifié	0.2850
 timbré	0.2850
 tournures	0.2850
-trainer	0.2850
 traitons	0.2850
 tralala	0.2850
 transversal	0.2850
@@ -31579,7 +32286,6 @@ lamentablement	0.2830
 limitrophe	0.2830
 lope	0.2830
 lotion	0.2830
-lydia	0.2830
 maggie	0.2830
 magna	0.2830
 maints	0.2830
@@ -31731,10 +32437,8 @@ viennoiseries	0.2830
 voyageait	0.2830
 véhémence	0.2830
 vésicule	0.2830
-whatsapp	0.2830
 xive	0.2830
 yougoslavie	0.2830
-zoomer	0.2830
 écaille	0.2830	ldnsmtq
 échangeant	0.2830	lnsmt
 échevins	0.2830	ld
@@ -31894,7 +32598,6 @@ feindre	0.2820
 fendue	0.2820
 figuier	0.2820
 firefox	0.2820
-flasher	0.2820
 fléaux	0.2820
 foison	0.2820
 folkloriques	0.2820
@@ -32197,7 +32900,6 @@ censeurs	0.2800
 chaires	0.2800
 chaloupe	0.2800
 charentes	0.2800
-chelou	0.2800
 cherbourg	0.2800
 choquantes	0.2800
 chronologiquement	0.2800
@@ -32300,7 +33002,6 @@ fusibles	0.2800
 féodaux	0.2800
 gabonaise	0.2800
 galet	0.2800
-gaming	0.2800
 garante	0.2800
 gardaient	0.2800
 gonflent	0.2800
@@ -32457,7 +33158,6 @@ sartre	0.2800
 saut-de-lit	0.2800
 saut-de-loup	0.2800
 scelle	0.2800
-selfie	0.2800
 shogun	0.2800
 sidéré	0.2800
 solfège	0.2800
@@ -32572,10 +33272,8 @@ cimenterie	0.2790
 cinquantième	0.2790
 clairon	0.2790
 claquent	0.2790
-clim	0.2790
 coauteur	0.2790
 columbia	0.2790
-commit	0.2790
 compensées	0.2790
 comportementales	0.2790
 compositrice	0.2790
@@ -32655,7 +33353,6 @@ fessier	0.2790
 fig	0.2790
 fige	0.2790
 finalités	0.2790
-fitness	0.2790
 fixa	0.2790
 fixez	0.2790
 fluctuation	0.2790
@@ -32720,7 +33417,6 @@ largesses	0.2790
 lavement	0.2790
 lepen	0.2790
 lesdites	0.2790
-linkedin	0.2790
 livrera	0.2790
 longuet	0.2790
 louait	0.2790
@@ -33184,7 +33880,6 @@ réfrigération	0.2770
 résiduelles	0.2770
 saturne	0.2770
 savoyards	0.2770
-scan	0.2770
 serments	0.2770
 serrage	0.2770
 serviable	0.2770
@@ -33609,7 +34304,6 @@ agen	0.2740
 agrégats	0.2740	ld
 aimées	0.2740	ld
 airbags	0.2740	ld
-airbnb	0.2740
 alim	0.2740	ld
 amortisseurs	0.2740	ld
 amorçage	0.2740	ld
@@ -33673,7 +34367,6 @@ cliniquement	0.2740
 coffre-fort	0.2740
 cohue	0.2740
 coiffés	0.2740
-coloc	0.2740
 compromettant	0.2740
 conciles	0.2740
 confinée	0.2740
@@ -33903,9 +34596,7 @@ scalpel	0.2740
 sellette	0.2740
 sensoriel	0.2740
 skieuse	0.2740
-snapchat	0.2740
 sobriquet	0.2740
-software	0.2740
 somnolence	0.2740
 somptueuses	0.2740
 sophisme	0.2740
@@ -33972,7 +34663,6 @@ anc	0.2730
 anthropologues	0.2730	ld
 antéchrist	0.2730	ld
 aplati	0.2730	ld
-applis	0.2730
 armatures	0.2730	ld
 asm	0.2730
 assailli	0.2730
@@ -34251,7 +34941,6 @@ siégeait	0.2730
 slovaques	0.2730
 solennité	0.2730
 sonnets	0.2730
-sorry	0.2730
 souffrira	0.2730
 souriants	0.2730
 sous-tend	0.2730
@@ -34743,7 +35432,6 @@ conseillerais	0.2700
 convenant	0.2700
 copiés	0.2700
 corbeil	0.2700
-cosy	0.2700
 coït	0.2700
 critiquées	0.2700
 câblage	0.2700
@@ -34909,7 +35597,6 @@ pavées	0.2700
 pennes	0.2700
 percevait	0.2700
 percy	0.2700
-playlist	0.2700
 ploucs	0.2700
 pointeurs	0.2700
 poreux	0.2700
@@ -35042,7 +35729,6 @@ antipathique	0.2680	ld
 apatrides	0.2680	ld
 apparaîtront	0.2680	lnsmtq
 apprenais	0.2680	ljnsmtq
-apéros	0.2680	ld
 arboré	0.2680
 assaisonnement	0.2680	ld
 assimilable	0.2680	ld
@@ -35375,7 +36061,6 @@ spas	0.2680
 spiritisme	0.2680
 spoliation	0.2680
 sporadiques	0.2680
-startups	0.2680
 steward	0.2680
 supersonique	0.2680
 supportez	0.2680
@@ -35384,7 +36069,6 @@ suspecter	0.2680
 syndiqué	0.2680
 sérotonine	0.2680
 sévi	0.2680
-taffe	0.2680
 tanné	0.2680
 tassement	0.2680
 tassé	0.2680
@@ -35634,7 +36318,6 @@ justiciables	0.2670
 justifierait	0.2670
 katy	0.2670
 kebabs	0.2670
-keufs	0.2670
 lançaient	0.2670
 leasing	0.2670
 limace	0.2670
@@ -35731,7 +36414,6 @@ rectifie	0.2670
 religiosité	0.2670
 reliquaire	0.2670
 reliquat	0.2670
-replay	0.2670
 ressemblais	0.2670
 retenti	0.2670
 retirera	0.2670
@@ -35751,7 +36433,6 @@ référentiel	0.2670
 réintroduire	0.2670
 réplication	0.2670
 répréhensibles	0.2670
-salem	0.2670
 samurai	0.2670
 saoulé	0.2670
 sauteuse	0.2670
@@ -35773,7 +36454,6 @@ sportivement	0.2670
 sprinteur	0.2670
 spéculatives	0.2670
 stimulante	0.2670
-stories	0.2670
 stromae	0.2670
 structurale	0.2670
 stylistiques	0.2670
@@ -36059,7 +36739,6 @@ orangée	0.2650	ld
 organisaient	0.2650	lnsmtq
 oswald	0.2650
 ouailles	0.2650	ld
-ouaip	0.2650
 outsiders	0.2650	ld
 palpitations	0.2650
 parachutes	0.2650
@@ -36802,7 +37481,6 @@ mini-ordinateurs	0.2620
 moldavie	0.2620
 monochrome	0.2620
 motors	0.2620
-muffin	0.2620
 music-hall	0.2620
 mutins	0.2620
 mécréant	0.2620
@@ -37039,7 +37717,6 @@ bottin	0.2610
 bourrin	0.2610
 brassée	0.2610
 brendan	0.2610
-bro	0.2610
 brumeux	0.2610
 brûlants	0.2610
 cabrera	0.2610
@@ -37174,7 +37851,6 @@ hermann	0.2610
 hezbollah	0.2610
 hollywoodienne	0.2610	ld
 huard	0.2610	ld
-hype	0.2610
 imbu	0.2610	ld
 immune	0.2610	ld
 immunisé	0.2610
@@ -37247,7 +37923,6 @@ oklahoma	0.2610
 olga	0.2610
 opportunément	0.2610	ldq
 opposerait	0.2610	lnsmtq
-osef	0.2610
 ostéopathie	0.2610	ld
 ougandais	0.2610	ld
 paras	0.2610
@@ -37448,7 +38123,6 @@ aérodromes	0.2590	ld
 balancés	0.2590
 balayée	0.2590
 balèze	0.2590
-baraka	0.2590
 barges	0.2590
 basses-cours	0.2590
 baudouin	0.2590
@@ -37607,7 +38281,6 @@ jalon	0.2590
 jalonnent	0.2590
 jarret	0.2590
 jihadistes	0.2590
-joystick	0.2590
 laconique	0.2590
 langlois	0.2590
 larbin	0.2590
@@ -37943,7 +38616,6 @@ filmait	0.2580
 fioles	0.2580
 flambe	0.2580
 flattée	0.2580
-flemmard	0.2580
 fonderies	0.2580
 fontes	0.2580
 foulées	0.2580
@@ -37956,7 +38628,6 @@ garrigue	0.2580
 gluant	0.2580
 glycérine	0.2580
 gonzesses	0.2580
-groupie	0.2580
 guérisons	0.2580
 génomique	0.2580
 hampe	0.2580	ld
@@ -38034,7 +38705,6 @@ panthers	0.2580
 pardonnent	0.2580
 partageront	0.2580
 passionnent	0.2580
-patchwork	0.2580
 payables	0.2580
 pectoraux	0.2580
 perchoir	0.2580
@@ -38155,7 +38825,6 @@ toutous	0.2580
 transatlantiques	0.2580
 trique	0.2580
 turco	0.2580
-tweeté	0.2580
 tziganes	0.2580
 télégrammes	0.2580
 télésiège	0.2580
@@ -38231,7 +38900,6 @@ boutons-pression	0.2560
 boycotte	0.2560
 brava	0.2560
 brioches	0.2560
-brushing	0.2560
 buck	0.2560
 buffy	0.2560
 byron	0.2560
@@ -38363,7 +39031,6 @@ gaillards	0.2560
 gallagher	0.2560
 gallon	0.2560
 gallons	0.2560
-gamer	0.2560
 gignac	0.2560
 giuseppe	0.2560
 gravitationnelle	0.2560
@@ -38541,7 +39208,6 @@ sentirai	0.2560
 shin	0.2560
 sifflements	0.2560
 signalait	0.2560
-snacks	0.2560
 socialiser	0.2560
 socio-culturel	0.2560
 socio-culturelle	0.2560
@@ -38620,7 +39286,6 @@ angevin	0.2550	ld
 angoissante	0.2550	ld
 anita	0.2550
 apparenter	0.2550	ldnsmt
-aprem	0.2550
 arabesques	0.2550	ld
 arbitrale	0.2550	ld
 argenteuil	0.2550
@@ -38954,7 +39619,6 @@ soudanaise	0.2550
 sous-exposer	0.2550
 spike	0.2550
 sponsorisée	0.2550
-sprints	0.2550
 statisticien	0.2550
 steeple	0.2550
 subissons	0.2550
@@ -39048,7 +39712,6 @@ branchies	0.2530
 brent	0.2530
 brooke	0.2530
 buralistes	0.2530
-businessman	0.2530
 byzantines	0.2530
 béatification	0.2530
 caballero	0.2530
@@ -39658,7 +40321,6 @@ joindra	0.2520
 jouxtant	0.2520
 kaboul	0.2520
 kata	0.2520
-kiffe	0.2520
 kilt	0.2520
 koh	0.2520
 kohl	0.2520
@@ -40138,7 +40800,6 @@ salafistes	0.2500
 saugrenue	0.2500
 sauvette	0.2500
 scrotum	0.2500
-selfies	0.2500
 semi-conducteurs	0.2500
 sexologue	0.2500
 singularités	0.2500
@@ -40177,7 +40838,6 @@ transversaux	0.2500
 traversier	0.2500
 triades	0.2500
 triomphante	0.2500
-trips	0.2500
 triviale	0.2500
 trônes	0.2500
 turf	0.2500
@@ -40361,7 +41021,6 @@ galvanisé	0.2480
 gargouille	0.2480
 gavage	0.2480
 gazé	0.2480
-geeks	0.2480
 gis	0.2480
 glue	0.2480
 granitique	0.2480
@@ -40451,7 +41110,6 @@ mûrement	0.2480
 natte	0.2480
 nelly	0.2480
 nitrique	0.2480
-nope	0.2480
 noués	0.2480
 néologismes	0.2480
 néonazis	0.2480
@@ -40579,7 +41237,6 @@ virils	0.2480
 voterait	0.2480
 vroum	0.2480
 vérifiables	0.2480
-véto	0.2480
 vétustes	0.2480
 wikileaks	0.2480
 yogourt	0.2480
@@ -40614,7 +41271,6 @@ amèneront	0.2470	lnsmtq
 anode	0.2470	ld
 antilope	0.2470	ld
 apocryphe	0.2470	ld
-apparts	0.2470	ld
 artistiquement	0.2470	ldq
 aryenne	0.2470	ld
 assembleur	0.2470	ld
@@ -40664,7 +41320,6 @@ confirmations	0.2470
 conjuguent	0.2470
 contribuerait	0.2470
 convainquant	0.2470
-cools	0.2470
 cordiales	0.2470
 corrigez	0.2470
 coula	0.2470
@@ -40682,7 +41337,6 @@ cultivables	0.2470
 câblé	0.2470
 dalton	0.2470
 darius	0.2470
-deezer	0.2470
 demandiez	0.2470
 demi-pensions	0.2470
 destinait	0.2470
@@ -40844,7 +41498,6 @@ négligences	0.2470
 négligez	0.2470
 occupèrent	0.2470	lnsmtq
 omc	0.2470
-omg	0.2470
 oppressant	0.2470	ldnsmt
 ouvreur	0.2470	ld
 paquette	0.2470
@@ -40951,7 +41604,6 @@ surdose	0.2470
 survolent	0.2470
 svelte	0.2470
 sénatorial	0.2470
-taguer	0.2470
 teints	0.2470
 tempérance	0.2470
 tentures	0.2470
@@ -41083,7 +41735,6 @@ choriste	0.2450
 châtier	0.2450
 cinglant	0.2450
 cisco	0.2450
-coacher	0.2450
 cob	0.2450
 cocasses	0.2450
 cohn	0.2450
@@ -41149,7 +41800,6 @@ désordonné	0.2450
 désorienté	0.2450
 déterré	0.2450
 développons	0.2450
-e-mails	0.2450	ld
 ehpad	0.2450
 emmental	0.2450	ld
 empoigne	0.2450	ldjnsmtq
@@ -41418,7 +42068,6 @@ symphoniques	0.2450
 sélectionnant	0.2450
 sémiotique	0.2450
 séparez	0.2450
-tajine	0.2450
 tang	0.2450
 tarifaire	0.2450
 titus	0.2450
@@ -41629,7 +42278,6 @@ fixations	0.2440
 fixera	0.2440
 flamboyants	0.2440
 flo	0.2440
-followers	0.2440
 formalisé	0.2440
 fouetté	0.2440
 foufou	0.2440
@@ -41643,7 +42291,6 @@ funestes	0.2440
 gabegie	0.2440
 garde-robes	0.2440
 gascogne	0.2440
-gmail	0.2440
 goals	0.2440
 gobelin	0.2440
 gourdin	0.2440
@@ -41811,9 +42458,7 @@ sanctification	0.2440
 saouls	0.2440
 sauteur	0.2440
 scandinavie	0.2440
-scanné	0.2440
 sensuelles	0.2440
-shooté	0.2440
 sidérant	0.2440
 soignez	0.2440
 sondeur	0.2440
@@ -41978,7 +42623,6 @@ courons	0.2420
 couver	0.2420
 craquage	0.2420
 crase	0.2420
-crasher	0.2420
 cristalliser	0.2420
 critiquable	0.2420
 créditer	0.2420
@@ -42162,7 +42806,6 @@ peuplades	0.2420
 philistins	0.2420
 philologue	0.2420
 philosophale	0.2420
-pickpocket	0.2420
 pique-nique	0.2420
 plagié	0.2420
 plaisanciers	0.2420
@@ -42408,11 +43051,9 @@ corbillard	0.2410
 corey	0.2410
 cotations	0.2410
 couplées	0.2410
-cracker	0.2410
 criante	0.2410
 croquette	0.2410
 croupion	0.2410
-crush	0.2410
 crématorium	0.2410
 créèrent	0.2410
 cuisinent	0.2410
@@ -42546,7 +43187,6 @@ lubrifiants	0.2410
 luciole	0.2410
 ludwig	0.2410
 léninisme	0.2410
-macbook	0.2410
 malfrat	0.2410
 mansuétude	0.2410
 marqueront	0.2410
@@ -42603,13 +43243,11 @@ pillées	0.2410
 placerait	0.2410
 plaisantant	0.2410
 planait	0.2410
-plannings	0.2410
 pmi	0.2410
 polka	0.2410
 polynésien	0.2410
 polynésiens	0.2410
 porte-bouquet	0.2410
-potos	0.2410
 pouilles	0.2410
 prismes	0.2410
 professe	0.2410
@@ -42681,7 +43319,6 @@ supportais	0.2410
 symbolisée	0.2410
 séquelle	0.2410
 taie	0.2410
-talkie	0.2410
 terminator	0.2410
 testant	0.2410
 tiare	0.2410
@@ -42834,7 +43471,6 @@ delmas	0.2390
 demandai	0.2390
 dessinatrice	0.2390
 disciplinée	0.2390
-discord	0.2390
 distraits	0.2390
 dodge	0.2390
 donneuse	0.2390
@@ -42843,7 +43479,6 @@ ducats	0.2390
 dupliquer	0.2390
 débarqua	0.2390
 déboursé	0.2390
-débriefing	0.2390
 décentes	0.2390
 décernées	0.2390
 déclassés	0.2390
@@ -43708,7 +44343,6 @@ faillis	0.2360
 falcao	0.2360
 fanfan	0.2360
 fantoche	0.2360
-fast-food	0.2360
 fatals	0.2360
 feignasse	0.2360
 ferrant	0.2360
@@ -43925,7 +44559,6 @@ souffrais	0.2360
 souhaitables	0.2360
 soulevez	0.2360
 spectral	0.2360
-sponsoriser	0.2360
 stoppeur	0.2360
 stratosphère	0.2360
 stérilisé	0.2360
@@ -43960,7 +44593,6 @@ tritium	0.2360
 tronches	0.2360
 troublants	0.2360
 trésorière	0.2360
-tweeter	0.2360
 uses	0.2360	lnsmtq
 venons-en	0.2360
 ventiler	0.2360
@@ -44033,7 +44665,6 @@ blousons	0.2350
 bonbonnes	0.2350
 borner	0.2350
 bourrasques	0.2350
-brainstorming	0.2350
 branchées	0.2350
 brandt	0.2350
 brisera	0.2350
@@ -44236,7 +44867,6 @@ lancèrent	0.2350
 lasalle	0.2350
 lavées	0.2350
 liberia	0.2350
-likes	0.2350
 lubrique	0.2350
 mack	0.2350
 malentendants	0.2350
@@ -44406,7 +45036,6 @@ transsexuelle	0.2350
 traîneaux	0.2350
 trombones	0.2350
 tuner	0.2350
-tutos	0.2350
 tzigane	0.2350
 utilités	0.2350	ld
 vautrer	0.2350
@@ -45161,7 +45790,6 @@ provienne	0.2320
 préparateurs	0.2320
 prévenues	0.2320
 pyongyang	0.2320
-pécho	0.2320
 péridurale	0.2320
 quark	0.2320
 quarto	0.2320
@@ -45210,7 +45838,6 @@ scandent	0.2320
 seigneuriaux	0.2320
 serez-vous	0.2320
 sidération	0.2320
-snowboard	0.2320
 solange	0.2320
 sopranos	0.2320
 soubrette	0.2320
@@ -45255,7 +45882,6 @@ trotskistes	0.2320
 troyen	0.2320
 trêves	0.2320
 turbulente	0.2320
-turnover	0.2320
 tâchons	0.2320
 univoque	0.2320	ld
 urologue	0.2320	ld
@@ -46376,7 +47002,6 @@ lacunaire	0.2270
 lamborghini	0.2270
 latentes	0.2270
 laïus	0.2270
-leboncoin	0.2270
 leeds	0.2270
 lenny	0.2270
 lenoir	0.2270
@@ -46658,7 +47283,6 @@ chaix	0.2260
 chauffes	0.2260
 chenu	0.2260
 cherté	0.2260
-chill	0.2260
 châtre	0.2260
 cic	0.2260
 cintré	0.2260
@@ -47100,7 +47724,6 @@ ci-joints	0.2240
 classifié	0.2240
 climatiseurs	0.2240
 climatologue	0.2240
-coaché	0.2240
 cocagne	0.2240
 cocus	0.2240
 cogneur	0.2240
@@ -47430,7 +48053,6 @@ turinois	0.2240
 uci	0.2240
 unioniste	0.2240	ld
 univ	0.2240
-ux	0.2240
 vallaud	0.2240
 veolia	0.2240
 verdoyantes	0.2240
@@ -48039,7 +48661,6 @@ coupeurs	0.2210
 courtisée	0.2210
 courtrai	0.2210
 couveuse	0.2210
-crashé	0.2210
 creusait	0.2210
 croiraient	0.2210
 cruches	0.2210
@@ -48173,7 +48794,6 @@ jauges	0.2210
 jordanienne	0.2210
 juil	0.2210
 kiff	0.2210
-kiffer	0.2210
 kip	0.2210
 kirsten	0.2210
 laisses-moi	0.2210
@@ -49793,7 +50413,6 @@ bizness	0.2150
 blasphèmes	0.2150
 bogota	0.2150
 bordier	0.2150
-bots	0.2150
 bouclées	0.2150
 breuvages	0.2150
 briançon	0.2150
@@ -51093,7 +51712,6 @@ salas	0.2120
 sautillant	0.2120
 self-made-man	0.2120
 self-made-men	0.2120
-self-service	0.2120
 self-services	0.2120
 semi-auxiliaire	0.2120
 semi-coke	0.2120
@@ -51475,7 +52093,6 @@ montreux	0.2110
 montrouge	0.2110
 moralisme	0.2110
 motets	0.2110
-moubarak	0.2110
 mouillez	0.2110
 moyenâgeux	0.2110
 multinational	0.2110
@@ -52636,7 +53253,6 @@ avirons	0.2060	ld
 babi	0.2060
 babylonien	0.2060
 bambi	0.2060
-barmaid	0.2060
 basculant	0.2060
 becky	0.2060
 becquet	0.2060
@@ -52824,7 +53440,6 @@ incommode	0.2060	ldjnsmtq
 industrialisée	0.2060	ld
 indépendantisme	0.2060	ld
 ineptes	0.2060	ld
-influenceurs	0.2060
 informatisée	0.2060	ld
 instrumentaux	0.2060	ld
 intercalaire	0.2060	ld
@@ -54001,7 +54616,6 @@ talonne	0.2030
 tanneur	0.2030
 tapissent	0.2030
 tenteraient	0.2030
-teuf	0.2030
 tgi	0.2030
 tourangeaux	0.2030
 tourniquets	0.2030
@@ -54034,7 +54648,6 @@ vieillissantes	0.2030
 violeta	0.2030
 visconti	0.2030
 vrilles	0.2030
-week-ends	0.2030
 zombi	0.2030
 échue	0.2030
 éclairement	0.2030	ld
@@ -54304,7 +54917,6 @@ jordaniens	0.2020
 jouy	0.2020
 jugerait	0.2020
 kasbah	0.2020
-keuf	0.2020
 kirghize	0.2020
 krill	0.2020
 lachine	0.2020
@@ -54814,7 +55426,6 @@ marca	0.2000
 marcellin	0.2000
 marivaux	0.2000
 maserati	0.2000
-matche	0.2000
 matrone	0.2000
 mauro	0.2000
 mazette	0.2000
@@ -54833,7 +55444,6 @@ naphtaline	0.2000
 natales	0.2000
 nathaniel	0.2000
 navarin	0.2000
-noob	0.2000
 nucléotides	0.2000
 nécromancien	0.2000
 obscurci	0.2000
@@ -54857,7 +55467,6 @@ perlé	0.2000
 permissive	0.2000
 perpétuant	0.2000
 pfizer	0.2000
-pick-up	0.2000
 picolé	0.2000
 pilotées	0.2000
 pioché	0.2000
@@ -54966,7 +55575,6 @@ thymus	0.2000
 thésaurus	0.2000
 théâtraux	0.2000
 tibère	0.2000
-toaster	0.2000
 toluène	0.2000
 topologique	0.2000
 totalitarismes	0.2000
@@ -54976,7 +55584,6 @@ traiterons	0.2000
 tranchait	0.2000
 transgresse	0.2000
 traquant	0.2000
-troller	0.2000
 trésoriers	0.2000
 tshirt	0.2000
 udc	0.2000
@@ -55575,7 +56182,6 @@ charnelles	0.1970
 chasseresse	0.1970
 chatillon	0.1970
 chatouilleux	0.1970
-cheeseburger	0.1970
 chiliennes	0.1970
 circonstanciel	0.1970
 clairsemée	0.1970
@@ -55897,7 +56503,6 @@ sauvegardée	0.1970
 scientificité	0.1970
 scintillantes	0.1970
 scythe	0.1970
-self-control	0.1970
 sibérienne	0.1970
 signalera	0.1970
 silicate	0.1970
@@ -56127,7 +56732,6 @@ jouissances	0.1950
 kalachnikov	0.1950
 kelvin	0.1950
 kicks	0.1950
-kiffé	0.1950
 kommandantur	0.1950
 laissions	0.1950
 laurens	0.1950
@@ -56245,7 +56849,6 @@ sonnantes	0.1950
 soufflante	0.1950
 sourcier	0.1950
 souriantes	0.1950
-spams	0.1950
 stasi	0.1950
 steamer	0.1950
 stipuler	0.1950
@@ -56325,7 +56928,6 @@ basa	0.1940
 bipartisme	0.1940
 bissextile	0.1940
 biélorusse	0.1940
-blablacar	0.1940
 blanchisseuse	0.1940
 blottie	0.1940
 bosphore	0.1940
@@ -56554,7 +57156,6 @@ polders	0.1940
 polychromie	0.1940
 polymères	0.1940
 positionnés	0.1940
-poto	0.1940
 prolos	0.1940
 proverbiale	0.1940
 ptits	0.1940
@@ -56638,7 +57239,6 @@ vittorio	0.1940
 vocalique	0.1940
 vouvoiement	0.1940
 welter	0.1940
-wi-fi	0.1940
 xy	0.1940
 yachting	0.1940
 zinzins	0.1940
@@ -56687,7 +57287,6 @@ bouchet	0.1920
 bouh	0.1920
 boutoir	0.1920
 brancardiers	0.1920
-brunchs	0.1920
 brunel	0.1920
 burkinabè	0.1920
 cabestan	0.1920
@@ -56966,7 +57565,6 @@ socioculturelles	0.1920
 soutiendrais	0.1920
 souviendras	0.1920
 sprays	0.1920
-streamer	0.1920
 supprimerait	0.1920
 surdosage	0.1920
 surveillons	0.1920
@@ -57085,7 +57683,6 @@ chamaillent	0.1910
 chastes	0.1910
 chauffeuse	0.1910
 check-list	0.1910
-checker	0.1910
 cheyenne	0.1910
 chiez	0.1910
 choquerait	0.1910
@@ -57175,7 +57772,6 @@ gti	0.1910
 guillot	0.1910
 gunnar	0.1910
 gunther	0.1910
-hashtags	0.1910
 hayley	0.1910
 herbeux	0.1910	ld
 heurtait	0.1910	lnsmtq
@@ -57722,7 +58318,6 @@ basaltique	0.1880
 beatrice	0.1880
 bellay	0.1880
 bicolores	0.1880
-biopic	0.1880
 botta	0.1880
 bottier	0.1880
 bouquetin	0.1880
@@ -58441,7 +59036,6 @@ contraignit	0.1850
 contrebalance	0.1850
 cormorans	0.1850
 costello	0.1850
-coworking	0.1850
 cpam	0.1850
 crevaisons	0.1850
 cérès	0.1850
@@ -58619,7 +59213,6 @@ sommant	0.1850
 souleymane	0.1850
 soumettait	0.1850
 sousa	0.1850
-spammer	0.1850
 spiritualisme	0.1850
 stafford	0.1850
 subliminale	0.1850
@@ -58686,7 +59279,6 @@ attribuaient	0.1830	lnsmtq
 automoteurs	0.1830	ld
 ayew	0.1830
 badigeonner	0.1830
-bagel	0.1830
 baroudeurs	0.1830
 battista	0.1830
 bedonnant	0.1830
@@ -59648,7 +60240,6 @@ servirais	0.1800
 sforza	0.1800
 siamoises	0.1800
 sitar	0.1800
-smileys	0.1800
 somnolent	0.1800
 sonars	0.1800
 soumettons	0.1800
@@ -60007,7 +60598,6 @@ stylisation	0.1790
 supposais	0.1790
 supputations	0.1790
 surpeuplement	0.1790
-tagué	0.1790
 takashi	0.1790
 tessin	0.1790
 thorpe	0.1790
@@ -60099,7 +60689,6 @@ biper	0.1770
 blindages	0.1770
 blogosphère	0.1770
 blottit	0.1770
-boosté	0.1770
 borgo	0.1770
 bourrelier	0.1770
 brasiers	0.1770
@@ -60690,7 +61279,6 @@ prioriser	0.1760
 profiterais	0.1760
 protectorats	0.1760
 puel	0.1760
-punchline	0.1760
 pyrex	0.1760
 quadrangulaires	0.1760
 rabaissent	0.1760
@@ -60836,7 +61424,6 @@ chancelle	0.1740
 changerez	0.1740
 chassera	0.1740
 chazal	0.1740
-chelous	0.1740
 choisissais	0.1740
 chénier	0.1740
 cicr	0.1740
@@ -60999,7 +61586,6 @@ nudisme	0.1740
 nuer	0.1740
 obstructions	0.1740	ld
 ocelot	0.1740	ld
-oki	0.1740
 omniscience	0.1740	ld
 orangistes	0.1740	ld
 outrageant	0.1740	ldnsmt
@@ -61194,7 +61780,6 @@ chino	0.1730
 clearing	0.1730
 clisson	0.1730
 clownesque	0.1730
-colocs	0.1730
 communicateurs	0.1730
 complaisamment	0.1730
 conduiraient	0.1730
@@ -61677,7 +62262,6 @@ larvaires	0.1710
 lasserre	0.1710
 laurette	0.1710
 lautner	0.1710
-legging	0.1710
 lugano	0.1710
 luisantes	0.1710
 magdalena	0.1710
@@ -62086,7 +62670,6 @@ odorants	0.1700	ld
 oenologie	0.1700	ld
 offenbach	0.1700
 ombrages	0.1700	ld
-ordis	0.1700
 orfraie	0.1700	ld
 ornano	0.1700
 osman	0.1700
@@ -62266,7 +62849,6 @@ biniou	0.1680
 binoclard	0.1680
 blackjack	0.1680
 blatter	0.1680
-boloss	0.1680
 bottas	0.1680
 bouquiniste	0.1680
 bouviers	0.1680
@@ -62634,7 +63216,6 @@ bagneux	0.1670
 bahuts	0.1670
 balsa	0.1670
 baptisant	0.1670
-barak	0.1670
 bateleur	0.1670
 bavant	0.1670
 bie	0.1670
@@ -62648,7 +63229,6 @@ bosseuse	0.1670
 bougeoir	0.1670
 bratislava	0.1670
 bronson	0.1670
-brownie	0.1670
 bussière	0.1670
 cagibi	0.1670
 cai	0.1670
@@ -62912,7 +63492,6 @@ rompait	0.1670
 rousseurs	0.1670
 rowan	0.1670
 rutilante	0.1670
-récap	0.1670
 référentiels	0.1670
 sacrifions	0.1670
 saluera	0.1670
@@ -62962,7 +63541,6 @@ vantez	0.1670
 victimiser	0.1670
 vir	0.1670
 virevolter	0.1670
-visio	0.1670
 vor	0.1670
 voua	0.1670
 voussures	0.1670
@@ -63173,7 +63751,6 @@ koffi	0.1650
 lamarck	0.1650
 lamentent	0.1650
 laroque	0.1650
-leggings	0.1650
 lesquen	0.1650
 liseron	0.1650
 logisticien	0.1650
@@ -63256,7 +63833,6 @@ rebutent	0.1650
 rectificative	0.1650
 reggio	0.1650
 regretta	0.1650
-relous	0.1650
 renaissante	0.1650
 reproduirait	0.1650
 ressemblants	0.1650
@@ -64198,7 +64774,6 @@ faiblarde	0.1610
 fcpe	0.1610
 ferrailleurs	0.1610
 finage	0.1610
-flemmarde	0.1610
 fleurant	0.1610
 fleurent	0.1610
 flottilles	0.1610
@@ -64271,7 +64846,6 @@ luchon	0.1610
 lâchez-la	0.1610
 lâchez-le	0.1610
 lâchez-moi	0.1610
-malaisant	0.1610
 malesherbes	0.1610
 managériale	0.1610
 mandelieu	0.1610
@@ -64387,7 +64961,6 @@ surplombait	0.1610
 suse	0.1610
 suspectait	0.1610
 suspendez	0.1610
-taffer	0.1610
 taille-crayons	0.1610
 taisons	0.1610
 taloche	0.1610
@@ -64637,7 +65210,6 @@ lancerais	0.1590
 lassez	0.1590
 lesbianisme	0.1590
 lettrines	0.1590
-liker	0.1590
 liseur	0.1590
 lissant	0.1590
 logea	0.1590
@@ -64746,7 +65318,6 @@ schmid	0.1590
 schreiber	0.1590
 scientologue	0.1590
 scolastiques	0.1590
-seum	0.1590
 shangri	0.1590
 sibylline	0.1590
 sierras	0.1590
@@ -65413,7 +65984,6 @@ organisationnelles	0.1560
 pailler	0.1560
 palmaire	0.1560
 pauwels	0.1560
-peeling	0.1560
 perdreau	0.1560
 pervertit	0.1560
 philémon	0.1560
@@ -65431,7 +66001,6 @@ provoqueraient	0.1560
 ptin	0.1560
 publicis	0.1560
 pudeurs	0.1560
-punchlines	0.1560
 punissez	0.1560
 pénalisant	0.1560
 quitteras	0.1560
@@ -65570,7 +66139,6 @@ aurier	0.1550
 avanies	0.1550	ld
 aveuglent	0.1550	lnsmtq
 avilissant	0.1550	ldnsmt
-bagels	0.1550
 barret	0.1550
 basera	0.1550
 bernhardt	0.1550
@@ -66004,13 +66572,11 @@ cuistre	0.1530
 cyberattaques	0.1530
 cyberpunk	0.1530
 cîteaux	0.1530
-dancefloor	0.1530
 dargaud	0.1530
 delaney	0.1530
 dermatoses	0.1530
 descendances	0.1530
 devanciers	0.1530
-devs	0.1530
 diabaté	0.1530
 dicta	0.1530
 dictatoriales	0.1530
@@ -66536,7 +67102,6 @@ magdebourg	0.1520
 marinades	0.1520
 maroni	0.1520
 martyrise	0.1520
-matcha	0.1520
 matis	0.1520
 mazurka	0.1520
 menstruelles	0.1520
@@ -66870,7 +67435,6 @@ guiraud	0.1500
 guérard	0.1500
 gén	0.1500
 götze	0.1500
-hacké	0.1500
 hantes	0.1500	lnsmtq
 haroun	0.1500
 harponner	0.1500	ldnsmt
@@ -67180,7 +67744,6 @@ camemberts	0.1480
 canaveral	0.1480
 canopée	0.1480
 captiva	0.1480
-cashback	0.1480
 casio	0.1480
 caspar	0.1480
 catwoman	0.1480
@@ -67996,7 +68559,6 @@ bossons	0.1450
 boucaniers	0.1450
 bougainville	0.1450
 broient	0.1450
-brownies	0.1450
 brusquerie	0.1450
 bull-terrier	0.1450
 cadrait	0.1450
@@ -68822,7 +69384,6 @@ violaine	0.1440
 vodkas	0.1440
 volubiles	0.1440
 vraiement	0.1440
-wallah	0.1440
 wolfram	0.1440
 wou	0.1440
 xin	0.1440
@@ -69032,7 +69593,6 @@ impertinents	0.1420	ld
 implorait	0.1420	lnsmtq
 imprimera	0.1420	lnsmtq
 impulser	0.1420
-inchallah	0.1420
 incipit	0.1420
 inconstants	0.1420	ld
 indiscernable	0.1420	ld
@@ -69586,7 +70146,6 @@ poussier	0.1410
 priapisme	0.1410
 priceminister	0.1410
 précommandes	0.1410
-présentiel	0.1410
 psychoses	0.1410
 pubescentes	0.1410
 pulluler	0.1410
@@ -70294,7 +70853,6 @@ huffpost	0.1380
 hyrule	0.1380
 indiquerons	0.1380	lnsmtq
 infester	0.1380	ldnsmt
-influenceur	0.1380
 initialiser	0.1380	ldnsmt
 invariant	0.1380
 jaden	0.1380
@@ -70316,7 +70874,6 @@ latreille	0.1380
 lavaur	0.1380
 lavinia	0.1380
 lemmes	0.1380
-liké	0.1380
 lilliputiens	0.1380
 livrerons	0.1380
 localisateur	0.1380
@@ -71643,7 +72200,6 @@ kazuo	0.1330
 keffieh	0.1330
 kellermann	0.1330
 kif-kif	0.1330
-kiffent	0.1330
 kilimandjaro	0.1330
 konaté	0.1330
 kyushu	0.1330
@@ -72125,7 +72681,6 @@ kassovitz	0.1320
 katusha	0.1320
 kayes	0.1320
 khadafi	0.1320
-kiffes	0.1320
 klimt	0.1320
 knightley	0.1320
 koji	0.1320
@@ -72571,7 +73126,6 @@ lotfi	0.1300
 lotir	0.1300
 loukoum	0.1300
 luths	0.1300
-mabrouk	0.1300
 madelaine	0.1300
 magazin	0.1300
 maintiendrons	0.1300
@@ -74521,7 +75075,6 @@ abaisserait	0.1230	lnsmtq
 accolant	0.1230	lnsmt
 accouchait	0.1230	lnsmtq
 acoss	0.1230
-afterwork	0.1230
 agassiz	0.1230
 agnel	0.1230
 agricultures	0.1230
@@ -74604,7 +75157,6 @@ chapeauter	0.1230
 chazelle	0.1230
 chevauchaient	0.1230
 choqua	0.1230
-cimer	0.1230
 clicquot	0.1230
 cligna	0.1230
 clunisien	0.1230
@@ -74636,7 +75188,6 @@ diehl	0.1230
 diffamant	0.1230
 dilettantisme	0.1230
 dimensionné	0.1230
-dinguerie	0.1230
 disjointe	0.1230
 disposerons	0.1230
 distinguerait	0.1230
@@ -74952,7 +75503,6 @@ tubize	0.1230
 tuerons	0.1230
 turbie	0.1230
 twittosphère	0.1230
-uploader	0.1230
 utf	0.1230
 uwe	0.1230
 vars	0.1230
@@ -76481,7 +77031,6 @@ cauchemarder	0.1170
 cayeux	0.1170
 chanteau	0.1170
 charlet	0.1170
-charo	0.1170
 chauffera	0.1170
 chaz	0.1170
 chedid	0.1170
@@ -76674,7 +77223,6 @@ marignan	0.1170
 masa	0.1170
 mascarons	0.1170
 masi	0.1170
-matcher	0.1170
 medicine-ball	0.1170
 meil	0.1170
 membraneux	0.1170
@@ -77192,7 +77740,6 @@ nkurunziza	0.1150
 nommerons	0.1150
 nori	0.1150
 normalienne	0.1150
-notif	0.3800
 obiang	0.1150
 oblation	0.1150	ld
 offriez	0.1150	lnsmtq
@@ -77543,7 +78090,6 @@ fadasse	0.1140
 fakirs	0.1140
 falsifications	0.1140
 fantasmez	0.1140
-fast-foods	0.1140
 fatiha	0.1140
 feignante	0.1140
 flagada	0.1140
@@ -77889,7 +78435,6 @@ autoentrepreneurs	0.1120
 avancerez	0.1120	lnsmtq
 avold	0.1120
 avouable	0.1120	ld
-baby-sitting	0.1120
 bacha	0.1120
 bagarreuse	0.1120
 baguage	0.1120
@@ -78399,7 +78944,6 @@ avit	0.1110
 avocatier	0.1110	ld
 avoines	0.1110	ld
 baader	0.1110
-balec	0.1110
 bandar	0.1110
 bantous	0.1110
 barbeaux	0.1110
@@ -79003,7 +79547,6 @@ cystique	0.1090
 damso	0.1090
 deanna	0.1090
 delaroche	0.1090
-deliveroo	0.1090
 destinais	0.1090
 deviendriez	0.1090
 dictaient	0.1090
@@ -79017,7 +79560,6 @@ donnas	0.1090
 dorent	0.1090
 drogo	0.1090
 duchêne	0.1090
-débrief	0.1090
 décidemment	0.1090
 déconnectées	0.1090
 décroit	0.1090
@@ -79303,7 +79845,6 @@ rosières	0.1090
 rotenberg	0.1090
 rougé	0.1090
 réductible	0.1090
-réu	0.1090
 sabreurs	0.1090
 sadc	0.1090
 sahélienne	0.1090
@@ -79908,7 +80449,6 @@ attelant	0.1060	lnsmt
 auderghem	0.1060
 autoproclamés	0.1060
 aéroclub	0.1060
-baby-sitter	0.1060
 bamiléké	0.1060
 banania	0.1060
 bapaume	0.1060
@@ -80948,7 +81488,6 @@ guet-apens	0.1020
 hagiographique	0.1020
 haire	0.1020	ld
 harponneur	0.1020	ld
-hater	0.1020
 illusionne	0.1020	ljnsmtq
 incisa	0.1020	lnsmtq
 inclineront	0.1020	lnsmtq
@@ -81859,7 +82398,6 @@ banjos	0.0950
 bannissons	0.0950
 barbante	0.0950
 barrons	0.0950
-basics	0.0950
 beys	0.0950
 bigotes	0.0950
 brait	0.0950
@@ -109619,7 +110157,6 @@ challengeai	0.0800
 challengeaient	0.0800
 challengeais	0.0800
 challengeait	0.0800
-challengeant	0.0800
 challengeas	0.0800
 challengeasse	0.0800
 challengeassent	0.0800
@@ -124882,7 +125419,6 @@ dinguerais	0.0800
 dinguerait	0.0800
 dingueras	0.0800
 dinguerez	0.0800
-dingueries	0.0800
 dingueriez	0.0800
 dinguerions	0.0800
 dinguerons	0.0800
@@ -127310,7 +127846,6 @@ droppassiez	0.0800
 droppassions	0.0800
 droppe	0.0800
 droppent	0.0800
-dropper	0.0800
 droppera	0.0800
 dropperai	0.0800
 dropperaient	0.0800
@@ -161434,7 +161969,6 @@ klystrons	0.0800
 knickerbockers	0.0800
 knickers	0.0800
 knock-down	0.0800
-knock-out	0.0800
 knouts	0.0800
 kobolds	0.0800
 kolas	0.0800
@@ -212793,7 +213327,6 @@ staffassiez	0.0800
 staffassions	0.0800
 staffe	0.0800
 staffent	0.0800
-staffer	0.0800
 staffera	0.0800
 stafferai	0.0800
 stafferaient	0.0800
@@ -230328,9 +230861,3 @@ zythums	0.0800
 écartez-vous	0.0800
 éloignez-vous	0.0800
 épargnez-moi	0.0800
-online	0.4200
-gpu	0.3500
-cpu	0.3500
-game	0.4300
-leak	0.3300
-update	0.3600

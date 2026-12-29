@@ -92,7 +92,7 @@ final class AppearancePage extends SettingsPage {
                 refreshLivePreviewAppearance();
             });
             LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(dp(34), dp(34));
-            slp.rightMargin = dp(8);
+            slp.setMarginEnd(dp(8));
             colorRow.addView(swatch, slp);
         }
         // Any other colour: the picker.
@@ -242,7 +242,7 @@ final class AppearancePage extends SettingsPage {
         });
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rlp.leftMargin = dp(10);
+        rlp.setMarginStart(dp(10));
         buttons.addView(remove, rlp);
         card.addView(buttons);
 
@@ -268,9 +268,7 @@ final class AppearancePage extends SettingsPage {
         tile.setOrientation(LinearLayout.VERTICAL);
         tile.setPadding(dp(8), dp(8), dp(8), dp(10));
 
-        QwertyLayoutModel.Mode layout = prefs.getDefaultLayout() == QwertyLayoutModel.Mode.ARABIC
-                ? QwertyLayoutModel.Mode.QWERTY : prefs.getDefaultLayout();
-        GestureDemoView mini = new GestureDemoView(activity, layout, t, t.defaultTrailColor,
+        GestureDemoView mini = new GestureDemoView(activity, prefs.getDefaultLayout(), t, t.defaultTrailColor,
                 prefs.getSpaceLabel(), swipeDemo(), true);
         mini.setClipToOutline(true);
         tile.addView(mini, new LinearLayout.LayoutParams(
@@ -278,8 +276,9 @@ final class AppearancePage extends SettingsPage {
 
         LinearLayout foot = new LinearLayout(activity);
         foot.setGravity(Gravity.CENTER_VERTICAL);
-        foot.setPadding(dp(4), dp(8), dp(2), 0);
+        foot.setPaddingRelative(dp(4), dp(8), dp(2), 0);
         TextView name = text(t.label(activity), 13.5f, colors.text, false);
+        name.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         name.setSingleLine(true);
         name.setEllipsize(TextUtils.TruncateAt.END);
         foot.addView(name, new LinearLayout.LayoutParams(0, dp(22), 1f));

@@ -17,7 +17,7 @@ public final class AppLocale {
     public static final String KEY = "app_language";
 
     /** Selectable app languages: "" (phone language), then each translation shipped in res/values-*. */
-    public static final String[] CHOICES = {"", "en", "fr"};
+    public static final String[] CHOICES = {"", "en", "fr", "ar"};
 
     private AppLocale() {
     }

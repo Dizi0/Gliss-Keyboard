@@ -3,6 +3,7 @@
     <string name="app_name" translatable="false">Gliss</string>
     <string name="subtype_fr_fr" translatable="false">Français (France)</string>
     <string name="subtype_en_us" translatable="false">English (US)</string>
+    <string name="subtype_ar" translatable="false">العربية</string>
     <string name="page_languages">Languages</string>
     <string name="page_keys">Typing and keys</string>
     <string name="page_appearance">Appearance</string>
@@ -27,6 +28,9 @@
     <string name="lang_mine">My languages</string>
     <string name="lang_both">French and English at the same time</string>
     <string name="lang_both_sub">Adds “Français + English” to the language menu: the keyboard recognises both at once.</string>
+    <string name="both_offer_text">You write in both: the keyboard can recognise them together, without switching.</string>
+    <string name="both_offer_yes">Turn on</string>
+    <string name="both_offer_no">No thanks</string>
     <string name="lang_switch_title">Switching language while typing</string>
     <string name="lang_switch_text">Hold the space bar: your languages appear. Release to take the highlighted one, or slide up to pick another.</string>
     <string name="keys_number_row">Number row</string>

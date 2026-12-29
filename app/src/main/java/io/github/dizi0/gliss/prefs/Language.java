@@ -16,6 +16,11 @@ public enum Language {
     EN_US("en-US", "English", "US", QwertyLayoutModel.Mode.QWERTY, KeyboardPreferences.Dictionary.EN),
     EN_GB("en-GB", "English", "UK", QwertyLayoutModel.Mode.QWERTY, KeyboardPreferences.Dictionary.EN),
     AR_SA("ar-SA", "العربية", "السعودية", QwertyLayoutModel.Mode.ARABIC, KeyboardPreferences.Dictionary.AR),
+    AR_EG("ar-EG", "العربية", "مصر", QwertyLayoutModel.Mode.ARABIC, KeyboardPreferences.Dictionary.AR),
+    /** Lebanon, Syria, Jordan, Palestine. */
+    AR_LEVANT("ar-LB", "العربية", "بلاد الشام", QwertyLayoutModel.Mode.ARABIC, KeyboardPreferences.Dictionary.AR),
+    /** Morocco, Algeria, Tunisia. */
+    AR_MAGHREB("ar-MA", "العربية", "المغرب العربي", QwertyLayoutModel.Mode.ARABIC, KeyboardPreferences.Dictionary.AR),
     AR_TASHKEEL("ar-SA-tashkeel", "العربية", "Tashkeel", QwertyLayoutModel.Mode.ARABIC, KeyboardPreferences.Dictionary.AR),
     ES_ES("es-ES", "Español", "España", QwertyLayoutModel.Mode.QWERTY, KeyboardPreferences.Dictionary.ES),
     DE_DE("de-DE", "Deutsch", "Deutschland", QwertyLayoutModel.Mode.QWERTZ, KeyboardPreferences.Dictionary.DE),
@@ -47,6 +52,22 @@ public enum Language {
     /** "Français (Canada)". */
     public String fullName() {
         return name + " (" + region + ")";
+    }
+
+    /** The Arabic written in the phone's country, or null for a phone in another language. */
+    static Language arabicOf(java.util.Locale phone) {
+        if (!"ar".equals(phone.getLanguage())) return null;
+        return switch (phone.getCountry()) {
+            case "MA", "DZ", "TN", "LY", "MR" -> AR_MAGHREB;
+            case "EG", "SD" -> AR_EG;
+            case "LB", "SY", "JO", "PS" -> AR_LEVANT;
+            default -> AR_SA;
+        };
+    }
+
+    /** Written with 1 2 3 rather than ١ ٢ ٣ (everywhere but in the Arab East). */
+    public boolean usesWesternDigits() {
+        return layout != QwertyLayoutModel.Mode.ARABIC || this == AR_MAGHREB;
     }
 
     public String layoutName() {

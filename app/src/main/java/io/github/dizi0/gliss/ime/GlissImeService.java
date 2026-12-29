@@ -119,6 +119,8 @@ public final class GlissImeService extends InputMethodService
         viewsAppLanguage = AppLocale.get(this);
         Context ui = AppLocale.localized(this);
         imeWrapper = new android.widget.FrameLayout(ui);
+        // Keys and tools keep their place in an app or a phone in Arabic.
+        imeWrapper.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         rootCard = new LinearLayout(ui);
         rootCard.setOrientation(LinearLayout.VERTICAL);
         LinearLayout root = rootCard;

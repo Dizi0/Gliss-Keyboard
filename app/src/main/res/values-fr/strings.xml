@@ -24,6 +24,9 @@
     <string name="lang_mine">Mes langues</string>
     <string name="lang_both">Français et anglais en même temps</string>
     <string name="lang_both_sub">Ajoute « Français + English » au menu des langues : le clavier reconnaît les deux à la fois.</string>
+    <string name="both_offer_text">Vous écrivez dans les deux : le clavier peut les reconnaître ensemble, sans changer de langue.</string>
+    <string name="both_offer_yes">Activer</string>
+    <string name="both_offer_no">Non merci</string>
     <string name="lang_switch_title">Changer de langue en écrivant</string>
     <string name="lang_switch_text">Maintenez la barre d\'espace : la liste de vos langues s\'ouvre. Relâchez pour prendre celle qui est surlignée, ou glissez vers le haut pour en choisir une autre.</string>
     <string name="keys_number_row">Rangée de chiffres</string>

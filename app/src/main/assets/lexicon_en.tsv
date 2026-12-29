@@ -2235,7 +2235,7 @@ studio	0.5550
 sub	0.5550
 two-year	0.5550
 weak	0.5550
-youtube	0.5550
+YouTube	0.5550
 Asia	0.5530
 Korea	0.5530
 actor	0.5530
@@ -3455,7 +3455,7 @@ grounds	0.5200
 gym	0.5200
 helpful	0.5200
 horror	0.5200
-iphone	0.5200
+iPhone	0.5200
 label	0.5200
 liverpool	0.5200
 locked	0.5200
@@ -5281,7 +5281,7 @@ mar	0.4830
 meals	0.4830
 mississippi	0.4830
 nerve	0.4830
-netflix	0.4830
+Netflix	0.4830
 nightmare	0.4830
 off-line	0.4830
 on-line	0.4830
@@ -5331,7 +5331,7 @@ uncomfortable	0.4830
 wasted	0.4830
 weakness	0.4830
 widespread	0.4830
-xbox	0.4830
+Xbox	0.4830
 accepting	0.4820
 accessible	0.4820
 acknowledge	0.4820
@@ -6129,7 +6129,7 @@ hurricane	0.4700
 implications	0.4700
 import	0.4700
 innovative	0.4700
-ipad	0.4700
+iPad	0.4700
 jurisdiction	0.4700
 laughter	0.4700
 lemon	0.4700
@@ -7721,7 +7721,7 @@ traits	0.4480
 trek	0.4480
 tricky	0.4480
 triumph	0.4480
-uber	0.4480
+Uber	0.4480
 underwear	0.4480
 unto	0.4480
 viable	0.4480
@@ -7926,7 +7926,7 @@ out-of-town	0.4450
 overtime	0.4450
 packs	0.4450
 permits	0.4450
-playstation	0.4450
+PlayStation	0.4450
 pops	0.4450
 postal	0.4450
 predictions	0.4450
@@ -9364,7 +9364,7 @@ victories	0.4290
 vikings	0.4290
 vodka	0.4290
 wholly	0.4290
-zoom	0.4290
+Zoom	0.4290
 Libya	0.4270
 accidental	0.4270
 accounted	0.4270
@@ -10255,6 +10255,48 @@ whales	0.4200
 wheeler	0.4200
 worm	0.4200
 zombies	0.4200
+dunno	0.4200
+screenshot	0.4200
+selfie	0.4200
+Spotify	0.4200
+playlist	0.4200
+Snapchat	0.4200
+gimme	0.4200
+WhatsApp	0.4200
+vibes	0.4200
+cringe	0.4200
+bruh	0.4200
+hoodie	0.4200
+Insta	0.4200
+eid	0.4200
+mubarak	0.4200
+ramadan	0.4200
+lemme	0.4200
+burnout	0.4200
+salam	0.4200
+tryna	0.4200
+Wi-Fi	0.4200
+lowkey	0.4200
+ghosted	0.4200
+bestie	0.4200
+TikTok	0.4200
+inshallah	0.4200
+wallah	0.4200
+ChatGPT	0.4200
+AI	0.4200
+sus	0.4200
+influencer	0.4200
+omw	0.4200
+lmk	0.4200
+ngl	0.4200
+rn	0.4200
+nvm	0.4200
+onboarding	0.4200
+halal	0.4200
+alhamdulillah	0.4200
+yalla	0.4200
+habibi	0.4200
+iftar	0.4200
 accountant	0.4180
 activate	0.4180
 admissions	0.4180
@@ -10277,7 +10319,7 @@ capturing	0.4180
 catalyst	0.4180
 cedar	0.4180
 celebrates	0.4180
-claude	0.4180
+Claude	0.4180
 concentrations	0.4180
 concludes	0.4180
 cons	0.4180
@@ -10299,7 +10341,6 @@ dispatch	0.4180
 disputed	0.4180
 dots	0.4180
 duchess	0.4180
-dunno	0.4180
 economists	0.4180
 eds	0.4180
 elders	0.4180
@@ -10396,7 +10437,7 @@ tories	0.4180
 transplant	0.4180
 traps	0.4180
 turf	0.4180
-twitch	0.4180
+Twitch	0.4180
 unlocked	0.4180
 unusually	0.4180
 unveiled	0.4180
@@ -10428,7 +10469,7 @@ bayern	0.4170
 bind	0.4170
 blessings	0.4170
 blu	0.4170
-bluetooth	0.4170
+Bluetooth	0.4170
 boiling	0.4170
 borrowing	0.4170
 bowls	0.4170
@@ -10511,7 +10552,7 @@ omar	0.4170
 opted	0.4170
 palestinians	0.4170
 paula	0.4170
-paypal	0.4170
+PayPal	0.4170
 pedro	0.4170
 pens	0.4170
 perfume	0.4170
@@ -10534,8 +10575,6 @@ ronaldo	0.4170
 sailors	0.4170
 samantha	0.4170
 sampling	0.4170
-screenshot	0.4170
-selfie	0.4170
 settlers	0.4170
 shattered	0.4170
 signatures	0.4170
@@ -11880,7 +11919,6 @@ sip	0.4050
 slapped	0.4050
 snail	0.4050
 somalia	0.4050
-spotify	0.4050
 spun	0.4050
 statistically	0.4050
 stimulate	0.4050
@@ -12026,7 +12064,7 @@ proportions	0.4030
 provisional	0.4030
 punches	0.4030
 ravens	0.4030
-reddit	0.4030
+Reddit	0.4030
 remark	0.4030
 repay	0.4030
 roland	0.4030
@@ -12116,7 +12154,7 @@ driveway	0.4020
 duel	0.4020
 edwin	0.4020
 elf	0.4020
-ev	0.4020
+EV	0.4020
 evenly	0.4020
 exemption	0.4020
 fashionable	0.4020
@@ -12522,7 +12560,7 @@ laurel	0.3980
 lawsuits	0.3980
 leftist	0.3980
 legitimacy	0.3980
-linkedin	0.3980
+LinkedIn	0.3980
 lizard	0.3980
 lyric	0.3980
 maximize	0.3980
@@ -12889,7 +12927,6 @@ pga	0.3950
 physiology	0.3950
 pigeon	0.3950
 plateau	0.3950
-playlist	0.3950
 possesses	0.3950
 possessing	0.3950
 precinct	0.3950
@@ -13293,7 +13330,6 @@ sister's	0.3920
 slender	0.3920
 sloppy	0.3920
 smith's	0.3920
-snapchat	0.3920
 socialists	0.3920
 societal	0.3920
 soviets	0.3920
@@ -13571,7 +13607,6 @@ flipping	0.3890
 flux	0.3890
 fueled	0.3890
 georgetown	0.3890
-gimme	0.3890
 goofy	0.3890
 hai	0.3890
 hancock	0.3890
@@ -13887,7 +13922,6 @@ waitress	0.3880
 walnut	0.3880
 waterfront	0.3880
 wembley	0.3880
-whatsapp	0.3880
 winchester	0.3880
 witty	0.3880
 woven	0.3880
@@ -14077,7 +14111,7 @@ survives	0.3860
 sustaining	0.3860
 tavern	0.3860
 teasing	0.3860
-telegram	0.3860
+Telegram	0.3860
 titanium	0.3860
 trailing	0.3860
 tuck	0.3860
@@ -14085,7 +14119,6 @@ turbulence	0.3860
 ulster	0.3860
 uneven	0.3860
 urgency	0.3860
-vibes	0.3860
 victim's	0.3860
 viktor	0.3860
 ware	0.3860
@@ -14135,7 +14168,6 @@ consoles	0.3850
 corresponds	0.3850
 counters	0.3850
 covert	0.3850
-cringe	0.3850
 crosby	0.3850
 cunningham	0.3850
 dagger	0.3850
@@ -14733,7 +14765,6 @@ brandy	0.3800
 brethren	0.3800
 brink	0.3800
 brown's	0.3800
-bruh	0.3800
 carving	0.3800
 cass	0.3800
 cecil	0.3800
@@ -15989,7 +16020,7 @@ depleted	0.3710
 diabetic	0.3710
 diaspora	0.3710
 digitally	0.3710
-discord	0.3710
+Discord	0.3710
 distractions	0.3710
 divides	0.3710
 divinity	0.3710
@@ -16901,7 +16932,7 @@ leases	0.3650
 ledge	0.3650
 levin	0.3650
 lunches	0.3650
-macbook	0.3650
+MacBook	0.3650
 mackay	0.3650
 madeleine	0.3650
 maj	0.3650
@@ -17098,7 +17129,6 @@ harp	0.3640
 hartley	0.3640
 heartfelt	0.3640
 hinted	0.3640
-hoodie	0.3640
 housewife	0.3640
 housewives	0.3640
 hubs	0.3640
@@ -17543,7 +17573,7 @@ firm's	0.3610
 flakes	0.3610
 flavours	0.3610
 geez	0.3610
-gemini	0.3610
+Gemini	0.3610
 gifs	0.3610
 gland	0.3610
 gotcha	0.3610
@@ -18878,7 +18908,7 @@ xu	0.3530
 aba	0.3520
 acknowledgement	0.3520
 adored	0.3520
-airbnb	0.3520
+Airbnb	0.3520
 alerted	0.3520
 alleges	0.3520
 alligator	0.3520
@@ -18967,7 +18997,7 @@ funerals	0.3520
 furnishings	0.3520
 giraffe	0.3520
 gma	0.3520
-gmail	0.3520
+Gmail	0.3520
 grinder	0.3520
 gunman	0.3520
 hampered	0.3520
@@ -19987,7 +20017,6 @@ hwy	0.3450
 impractical	0.3450
 indexed	0.3450
 insecurities	0.3450
-insta	0.3450
 interchangeable	0.3450
 interrupting	0.3450
 irreversible	0.3450
@@ -20724,7 +20753,6 @@ downey	0.3410
 dresden	0.3410
 eased	0.3410
 easing	0.3410
-eid	0.3410
 elevations	0.3410
 emeritus	0.3410
 emigration	0.3410
@@ -21100,7 +21128,6 @@ michelin	0.3390
 modesty	0.3390
 motherfucking	0.3390
 moustache	0.3390
-mubarak	0.3390
 muffins	0.3390
 mugs	0.3390
 museum's	0.3390
@@ -21960,7 +21987,6 @@ propane	0.3350
 publicized	0.3350
 purest	0.3350
 queues	0.3350
-ramadan	0.3350
 rambling	0.3350
 ras	0.3350
 recruiters	0.3350
@@ -22471,7 +22497,6 @@ kingsley	0.3320
 kruger	0.3320
 labourers	0.3320
 leland	0.3320
-lemme	0.3320
 lettering	0.3320
 lewd	0.3320
 lifeboat	0.3320
@@ -23472,7 +23497,6 @@ bowing	0.3260
 brewed	0.3260
 bridgewater	0.3260
 britons	0.3260
-burnout	0.3260
 buttocks	0.3260
 buyout	0.3260
 byte	0.3260
@@ -24906,6 +24930,83 @@ wrestled	0.3200
 wynn	0.3200
 yoda	0.3200
 yoruba	0.3200
+influencers	0.3200
+rollout	0.3200
+hoodies	0.3200
+freelancer	0.3200
+smartwatch	0.3200
+standup	0.3200
+yolo	0.3200
+imho	0.3200
+livestream	0.3200
+boba	0.3200
+backend	0.3200
+ikr	0.3200
+freelancers	0.3200
+hookah	0.3200
+retweet	0.3200
+EVs	0.3200
+AirPods	0.3200
+matcha	0.3200
+appt	0.3200
+fomo	0.3200
+ick	0.3200
+webinars	0.3200
+ghosting	0.3200
+yeet	0.3200
+besties	0.3200
+frontend	0.3200
+Copilot	0.3200
+unfollow	0.3200
+workflows	0.3200
+Venmo	0.3200
+chatbot	0.3200
+simp	0.3200
+alaikum	0.3200
+Shein	0.3200
+Temu	0.3200
+OpenAI	0.3200
+GPT	0.3200
+chatbots	0.3200
+rizz	0.3200
+highkey	0.3200
+delulu	0.3200
+bussin	0.3200
+goated	0.3200
+situationship	0.3200
+doomscrolling	0.3200
+doomscroll	0.3200
+livestreams	0.3200
+unfollowed	0.3200
+ily	0.3200
+brb	0.3200
+smh	0.3200
+ttyl	0.3200
+hangry	0.3200
+adulting	0.3200
+staycation	0.3200
+athleisure	0.3200
+coworking	0.3200
+upskill	0.3200
+offboarding	0.3200
+fullstack	0.3200
+rebase	0.3200
+videocall	0.3200
+e-bike	0.3200
+e-scooter	0.3200
+mashallah	0.3200
+hamdulillah	0.3200
+wallahi	0.3200
+habibti	0.3200
+assalamualaikum	0.3200
+suhoor	0.3200
+shukran	0.3200
+bismillah	0.3200
+astaghfirullah	0.3200
+subhanallah	0.3200
+akhi	0.3200
+ukhti	0.3200
+khalas	0.3200
 Riyadh	0.3180
 abolishing	0.3180
 accountancy	0.3180
@@ -25060,7 +25161,6 @@ idealism	0.3180
 illegals	0.3180
 impeach	0.3180
 improvisation	0.3180
-influencers	0.3180
 intergovernmental	0.3180
 interspersed	0.3180
 invoking	0.3180
@@ -26512,7 +26612,6 @@ requiem	0.3120
 resurrect	0.3120
 ringer	0.3120
 rockville	0.3120
-rollout	0.3120
 ronan	0.3120
 rooftops	0.3120
 rose's	0.3120
@@ -27749,7 +27848,6 @@ headlined	0.3060
 helene	0.3060
 hennessy	0.3060
 hilariously	0.3060
-hoodies	0.3060
 hottie	0.3060
 huddled	0.3060
 hypothesized	0.3060
@@ -28188,7 +28286,6 @@ roux	0.3050
 ruddy	0.3050
 rune	0.3050
 sahib	0.3050
-salam	0.3050
 sandler	0.3050
 saucepan	0.3050
 scala	0.3050
@@ -28397,7 +28494,6 @@ fowl	0.3030
 foxy	0.3030
 franken	0.3030
 freckles	0.3030
-freelancer	0.3030
 fullerton	0.3030
 fundraisers	0.3030
 furs	0.3030
@@ -28551,7 +28647,6 @@ silvery	0.3030
 silvio	0.3030
 singer's	0.3030
 sittin	0.3030
-smartwatch	0.3030
 snapper	0.3030
 snickers	0.3030
 soloist	0.3030
@@ -29647,7 +29742,6 @@ soundly	0.2980
 speculations	0.2980
 sprinkling	0.2980
 ssi	0.2980
-standup	0.2980
 steve's	0.2980
 stifling	0.2980
 strayed	0.2980
@@ -30411,7 +30505,6 @@ willem	0.2950
 wrigley	0.2950
 xy	0.2950
 yarmouth	0.2950
-yolo	0.2950
 zagreb	0.2950
 acp	0.2940
 actor's	0.2940
@@ -30951,7 +31044,6 @@ hypothetically	0.2920
 ibuprofen	0.2920
 identifiers	0.2920
 idly	0.2920
-imho	0.2920
 immigrated	0.2920
 immobile	0.2920
 impair	0.2920
@@ -31375,7 +31467,6 @@ levelling	0.2910
 linemen	0.2910
 lipsticks	0.2910
 liquefied	0.2910
-livestream	0.2910
 loaves	0.2910
 macgregor	0.2910
 madhya	0.2910
@@ -32785,7 +32876,6 @@ befitting	0.2850
 benched	0.2850
 blackface	0.2850
 bluish	0.2850
-boba	0.2850
 bombardier	0.2850
 boned	0.2850
 bookkeeper	0.2850
@@ -33580,7 +33670,6 @@ asic	0.2820
 astonishingly	0.2820
 astonishment	0.2820
 atone	0.2820
-backend	0.2820
 backhand	0.2820
 bangla	0.2820
 bankroll	0.2820
@@ -34494,7 +34583,6 @@ husk	0.2790
 hussey	0.2790
 iberian	0.2790
 ibm's	0.2790
-ikr	0.2790
 implicate	0.2790
 implore	0.2790
 impounded	0.2790
@@ -34696,7 +34784,6 @@ teething	0.2790
 toowoomba	0.2790
 tortures	0.2790
 transducer	0.2790
-tryna	0.2790
 tuba	0.2790
 turnip	0.2790
 tween	0.2790
@@ -35641,7 +35728,6 @@ flyover	0.2740
 focussing	0.2740
 foils	0.2740
 foy	0.2740
-freelancers	0.2740
 fretting	0.2740
 fuchs	0.2740
 gabriela	0.2740
@@ -35679,7 +35765,6 @@ hibbert	0.2740
 holo	0.2740
 home-cooked	0.2740
 homies	0.2740
-hookah	0.2740
 hse	0.2740
 humpback	0.2740
 hundredth	0.2740
@@ -36757,7 +36842,6 @@ watertight	0.2710
 wavering	0.2710
 wherefore	0.2710
 whoo	0.2710
-wi-fi	0.2710
 wildflowers	0.2710
 windward	0.2710
 wip	0.2710
@@ -38745,7 +38829,6 @@ lian	0.2640
 lillie	0.2640
 loaders	0.2640
 lonsdale	0.2640
-lowkey	0.2640
 ma's	0.2640
 mahi	0.2640
 maker's	0.2640
@@ -39212,7 +39295,6 @@ rebuffed	0.2620
 recuperate	0.2620
 remi	0.2620
 renoir	0.2620
-retweet	0.2620
 revoking	0.2620
 rigidly	0.2620
 ripening	0.2620
@@ -39870,7 +39952,6 @@ escalators	0.2590
 ethiopians	0.2590
 evacuees	0.2590
 evens	0.2590
-evs	0.2590
 faeces	0.2590
 faltering	0.2590
 fictions	0.2590
@@ -40228,7 +40309,6 @@ abounds	0.2580
 accumulator	0.2580
 aerosols	0.2580
 airfields	0.2580
-airpods	0.2580
 ajit	0.2580
 alaska's	0.2580
 allman	0.2580
@@ -41873,7 +41953,6 @@ mang	0.2530
 manifestly	0.2530
 manmohan	0.2530
 masa	0.2530
-matcha	0.2530
 matchbox	0.2530
 mathilde	0.2530
 mercia	0.2530
@@ -42245,7 +42324,6 @@ gallatin	0.2520
 gargantuan	0.2520
 gavel	0.2520
 geometries	0.2520
-ghosted	0.2520
 glens	0.2520
 glitz	0.2520
 goalies	0.2520
@@ -46307,7 +46385,6 @@ antalya	0.2390
 anthracite	0.2390
 appa	0.2390
 apparitions	0.2390
-appt	0.2390
 ariadne	0.2390
 arjuna	0.2390
 artifice	0.2390
@@ -47913,7 +47990,6 @@ bendy	0.2350
 benigno	0.2350
 berets	0.2350
 berry's	0.2350
-bestie	0.2350
 bevy	0.2350
 bfi	0.2350
 bidirectional	0.2350
@@ -48037,7 +48113,6 @@ fim	0.2350
 flail	0.2350
 flaked	0.2350
 foh	0.2350
-fomo	0.2350
 fondling	0.2350
 franciscans	0.2350
 freakish	0.2350
@@ -48642,7 +48717,6 @@ huffing	0.2330
 hunks	0.2330
 hyperventilating	0.2330
 hypnotize	0.2330
-ick	0.2330
 ido	0.2330
 iirc	0.2330
 immersing	0.2330
@@ -49464,7 +49538,6 @@ waterpark	0.2320
 wayback	0.2320
 weasels	0.2320
 webbed	0.2320
-webinars	0.2320
 ween	0.2320
 welshman	0.2320
 westboro	0.2320
@@ -49669,7 +49742,6 @@ gargoyles	0.2300
 gaslighting	0.2300
 gaspar	0.2300
 gerhardt	0.2300
-ghosting	0.2300
 gillan	0.2300
 gir	0.2300
 glum	0.2300
@@ -50597,7 +50669,6 @@ xanadu	0.2290
 yancey	0.2290
 yano	0.2290
 yash	0.2290
-yeet	0.2290
 yhwh	0.2290
 zealot	0.2290
 zoologist	0.2290
@@ -51777,7 +51848,6 @@ beaverton	0.2240
 belknap	0.2240
 benders	0.2240
 berryman	0.2240
-besties	0.2240
 bestows	0.2240
 betas	0.2240
 betters	0.2240
@@ -51910,7 +51980,6 @@ followings	0.2240
 forbearance	0.2240
 fournette	0.2240
 freebsd	0.2240
-frontend	0.2240
 funko	0.2240
 gabba	0.2240
 gamification	0.2240
@@ -52375,7 +52444,6 @@ convicting	0.2230
 convolution	0.2230
 cooped	0.2230
 coote	0.2230
-copilot	0.2230
 cornflakes	0.2230
 cornmeal	0.2230
 cosplayers	0.2230
@@ -52791,7 +52859,6 @@ uday	0.2230
 udon	0.2230
 unboxing	0.2230
 uncapped	0.2230
-unfollow	0.2230
 unrefined	0.2230
 unsportsmanlike	0.2230
 uppercase	0.2230
@@ -53366,7 +53433,6 @@ territory's	0.2210
 thoroughbreds	0.2210
 thoroughness	0.2210
 throttled	0.2210
-tiktok	0.2210
 tills	0.2210
 timelapse	0.2210
 timescales	0.2210
@@ -54027,7 +54093,6 @@ winston's	0.2200
 witte	0.2200
 wollaston	0.2200
 woodall	0.2200
-workflows	0.2200
 worshipper	0.2200
 yaz	0.2200
 yosef	0.2200
@@ -55710,7 +55775,6 @@ uprights	0.2150
 uscg	0.2150
 utf	0.2150
 velazquez	0.2150
-venmo	0.2150
 vesicle	0.2150
 vintages	0.2150
 virgin's	0.2150
@@ -61781,7 +61845,6 @@ infirmity	0.2000
 ingmar	0.2000
 initiators	0.2000
 inlays	0.2000
-inshallah	0.2000
 internist	0.2000
 intransitive	0.2000
 inverters	0.2000
@@ -62981,7 +63044,6 @@ cerulean	0.1970
 changeup	0.1970
 chappie	0.1970
 charterhouse	0.1970
-chatbot	0.1970
 chauvinistic	0.1970
 cheerfulness	0.1970
 chenoweth	0.1970
@@ -63415,7 +63477,6 @@ shum	0.1970
 shutterstock	0.1970
 sicken	0.1970
 signups	0.1970
-simp	0.1970
 sleeplessness	0.1970
 sleuthing	0.1970
 slumdog	0.1970
@@ -70017,7 +70078,6 @@ actuate	0.1670
 afforestation	0.1670
 agrippina	0.1670
 ahimsa	0.1670
-alaikum	0.1670
 amarna	0.1670
 anachronisms	0.1670
 analogously	0.1670
@@ -73921,7 +73981,6 @@ viscoelastic	0.1520
 voile	0.1520
 voyageurs	0.1520
 wackos	0.1520
-wallah	0.1520
 whetted	0.1520
 whimsically	0.1520
 whoso	0.1520

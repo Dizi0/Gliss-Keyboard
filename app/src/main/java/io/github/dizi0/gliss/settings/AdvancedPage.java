@@ -73,7 +73,7 @@ final class AdvancedPage extends SettingsPage {
         imp.setOnClickListener(v -> activity.files().importProfile());
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        ilp.rightMargin = dp(8);
+        ilp.setMarginEnd(dp(8));
         row.addView(imp, ilp);
 
         TextView exp = pill(getString(R.string.action_export), colors.accent, colors.onAccent);
@@ -111,7 +111,7 @@ final class AdvancedPage extends SettingsPage {
         });
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        clp.rightMargin = dp(8);
+        clp.setMarginEnd(dp(8));
         row.addView(clear, clp);
         TextView export = pill(getString(R.string.action_export), colors.accent, colors.onAccent);
         export.setOnClickListener(v -> activity.files().exportGestureLog());

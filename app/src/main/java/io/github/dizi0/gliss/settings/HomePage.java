@@ -31,10 +31,12 @@ final class HomePage extends SettingsPage {
     void build(LinearLayout content) {
         LinearLayout header = new LinearLayout(activity);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(4), 0, 0, dp(16));
+        header.setPaddingRelative(dp(4), 0, 0, dp(16));
         LinearLayout titles = new LinearLayout(activity);
         titles.setOrientation(LinearLayout.VERTICAL);
-        titles.addView(text("Gliss", 30, colors.text, true));
+        TextView name = text("Gliss", 30, colors.text, true);
+        name.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);  // on the right in Arabic
+        titles.addView(name);
         titles.addView(text(getString(R.string.home_tagline), 14, colors.text2, false));
         header.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         activePill = pill(getString(R.string.setup_active), colors.surface, colors.text);
@@ -48,6 +50,7 @@ final class HomePage extends SettingsPage {
         setupCard.setOrientation(LinearLayout.VERTICAL);
         content.addView(setupCard);
         refreshSetupCard();
+        if (prefs.shouldOfferBilingual()) content.addView(bilingualOffer(SettingsActivity.Page.HOME), cardParams());
 
         LinearLayout hero = card();
         hero.setPadding(dp(12), dp(12), dp(12), dp(12));
@@ -126,7 +129,7 @@ final class HomePage extends SettingsPage {
         row.addView(badgeIcon(icon, 40));
         LinearLayout col = new LinearLayout(activity);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(dp(14), 0, dp(8), 0);
+        col.setPaddingRelative(dp(14), 0, dp(8), 0);
         col.addView(text(title, 16, colors.text, true));
         TextView s = text(summary, 12.5f, colors.text2, false);
         s.setSingleLine(true);
@@ -187,7 +190,7 @@ final class HomePage extends SettingsPage {
 
         LinearLayout col = new LinearLayout(activity);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(dp(12), 0, dp(8), 0);
+        col.setPaddingRelative(dp(12), 0, dp(8), 0);
         col.addView(text(title, 15, colors.text, false));
         col.addView(text(subtitle, 12, colors.text2, false));
         row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));

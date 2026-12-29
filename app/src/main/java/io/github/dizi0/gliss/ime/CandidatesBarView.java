@@ -123,6 +123,7 @@ public final class CandidatesBarView extends LinearLayout {
     private int textColor = KeyboardTheme.OBSIDIAN_BLUE.keyTextColor;
     private int hintColor = KeyboardTheme.OBSIDIAN_BLUE.hintTextColor;
     private boolean showingShortcuts = false;
+    private List<SwipeEngine.CandidateItem> shownItems;
 
     public CandidatesBarView(Context context) {
         super(context);
@@ -457,6 +458,7 @@ public final class CandidatesBarView extends LinearLayout {
 
     /** Shows a short animated status message in the center pill, then restores the idle toolbar. */
     public void flashMessage(String text) {
+        shownItems = null;
         container.removeAllViews();
         setLivePreviewText(text);
         livePreviewLabel.setScaleX(0.72f);
@@ -513,6 +515,7 @@ public final class CandidatesBarView extends LinearLayout {
         removeCallbacks(hideFlash);
         resetPillAndScrollAnim();
         showingShortcuts = true;
+        shownItems = null;
         livePreviewLabel.setVisibility(View.GONE);
         scrollView.setVisibility(View.VISIBLE);
         shortcutsToggleBtn.setTextColor(primaryColor);
@@ -551,10 +554,16 @@ public final class CandidatesBarView extends LinearLayout {
         container.addView(tv, lp);
     }
 
+    /** The suggestions on show, or null (toolbar, message). */
+    List<SwipeEngine.CandidateItem> shownItems() {
+        return shownItems;
+    }
+
     public void setCandidateItems(List<SwipeEngine.CandidateItem> list) {
         removeCallbacks(hideFlash);
         resetPillAndScrollAnim();
         showingShortcuts = false;
+        shownItems = null;
         shortcutsToggleBtn.setTextColor(hintColor);
         livePreviewLabel.setVisibility(View.GONE);
         scrollView.setVisibility(View.VISIBLE);
@@ -563,7 +572,11 @@ public final class CandidatesBarView extends LinearLayout {
             showIdleToolbar();
             return;
         }
+        shownItems = list;
         int count = Math.min(list.size(), MAX_VISIBLE);
+        // Arabic suggestions are read from the right.
+        boolean rtl = ArabicTashkeel.isArabic(list.get(0).word);
+        container.setLayoutDirection(rtl ? LAYOUT_DIRECTION_RTL : LAYOUT_DIRECTION_LTR);
         // Center-first layout (like Gboard/Swype): put the #1 best candidate in the middle slot
         // [ #2 | #1 | #3 ] when 3 candidates are shown, keeping true rank indices for callbacks.
         int[] order = count == 3 ? new int[] {1, 0, 2} : null;
@@ -574,11 +587,16 @@ public final class CandidatesBarView extends LinearLayout {
             int idx = order != null ? order[i] : i;
             addCandidateChip(idx, list.get(idx).word, count);
         }
-        scrollView.scrollTo(0, 0);
+        if (rtl) {
+            scrollView.post(() -> scrollView.scrollTo(container.getWidth(), 0));
+        } else {
+            scrollView.scrollTo(0, 0);
+        }
     }
 
     /** Shows clean monochrome module pictograms (Settings, Clipboard, Emoji, Cursor Edit) when idle. */
     private void showIdleToolbar() {
+        container.setLayoutDirection(LAYOUT_DIRECTION_LTR);
         addIdleToolView(new GearGlyph(getContext()), getContext().getString(R.string.bar_settings), () -> {
             if (onSettingsClick != null) onSettingsClick.run();
         });

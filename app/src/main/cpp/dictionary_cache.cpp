@@ -14,17 +14,17 @@
 namespace gliss_native {
 
 namespace {
-constexpr uint64_t kMagic = 0x3130434944534C47ULL;  // "GLSDIC01": change it with the format
+constexpr uint64_t kMagic = 0x3230434944534C47ULL;  // "GLSDIC02": change it with the format
 
 struct DiskEntry {
     uint64_t hash;
     float freq_weight;
     int32_t cls;
+    uint16_t elidable;
     uint8_t cls_n;
-    uint8_t elidable;
     uint8_t word_len;
     uint8_t key_len;  // 0: the trace key is the word itself
-    uint32_t zero;
+    uint8_t zero[3];
 };
 
 struct Header {
@@ -135,9 +135,9 @@ bool DtwDecoder::saveDictionary(const std::string& path, uint64_t stamp) const {
         const LexiconEntry& e = lexicon_[i];
         if (e.word.size() > 255 || e.trace_key.size() > 255) return false;
         const bool same = e.trace_key == e.word;
-        entries.push_back(DiskEntry{e.hash, e.freq_weight, e.cls, e.cls_n, e.elidable,
+        entries.push_back(DiskEntry{e.hash, e.freq_weight, e.cls, e.elidable, e.cls_n,
                                     static_cast<uint8_t>(e.word.size()),
-                                    static_cast<uint8_t>(same ? 0 : e.trace_key.size()), 0});
+                                    static_cast<uint8_t>(same ? 0 : e.trace_key.size()), {}});
         text += e.word;
         if (!same) text += e.trace_key;
     }

@@ -22,7 +22,10 @@ public final class KeyAlphabet {
         if (code >= 'A' && code <= 'Z') return code - 'A';
         switch (code) {
             case 0x0623: case 0x0625: case 0x0622: case 0x0671: return LATIN;  // hamza seats on alif
-            case 0x06A9: return index(0x0643);  // ک
+            case 0x06A9: case 0x06AF: return index(0x0643);  // ک گ
+            case 0x067E: return index(0x0628);  // پ
+            case 0x0686: return index(0x062C);  // چ
+            case 0x06A4: case 0x06A8: return index(0x0641);  // ڤ ڨ
             case 0x06CC: return index(0x064A);  // ی
             case 0x0626: return index(0x0649);  // ئ (typed from ى)
             default: break;

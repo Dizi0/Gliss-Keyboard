@@ -1,6 +1,7 @@
 package io.github.dizi0.gliss.settings;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
@@ -230,5 +231,55 @@ public class SettingsActivityTest {
         Intent i = Shadows.shadowOf(activity).getNextStartedActivityForResult().intent;
         assertNotNull(i);
         return i;
+    }
+
+    @Test
+    public void bilingualModeIsOfferedOnceToThoseWhoWriteInBoth() {
+        KeyboardPreferences prefs = new KeyboardPreferences(activity);
+        prefs.setLanguageEnabled(Language.FR_FR, true);
+        prefs.setLanguageEnabled(Language.EN_US, true);
+        click(R.string.page_languages);
+        click(R.string.both_offer_yes);
+        assertTrue(prefs.isActiveBilingual());
+        assertNull("asked once", find(root(), activity.getString(R.string.both_offer_yes)));
+    }
+
+    @Test
+    public void refusingTheBilingualOfferChangesNothing() {
+        KeyboardPreferences prefs = new KeyboardPreferences(activity);
+        prefs.setLanguageEnabled(Language.FR_FR, true);
+        prefs.setLanguageEnabled(Language.EN_US, true);
+        click(R.string.page_languages);
+        click(R.string.both_offer_no);
+        assertFalse(prefs.isBilingualAllowed());
+        assertFalse(prefs.shouldOfferBilingual());
+    }
+
+    @Test
+    public void everyWritingLanguageUsesItsOwnDictionary() {
+        KeyboardPreferences prefs = new KeyboardPreferences(activity);
+        for (Language l : Language.values()) {
+            prefs.setLanguageEnabled(l, true);
+            prefs.setActiveId(l.tag);
+            assertEquals(l.tag, l.dictionary, prefs.getLanguageMode().dictionaries[0]);
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "ar-ldrtl")
+    public void appSpeaksArabicFromTheRight() {
+        assertEquals(View.LAYOUT_DIRECTION_RTL, root().getLayoutDirection());
+        click("اللغات");
+        assertNotNull(find(root(), "لغاتي"));
+        assertEquals("keys keep their place", View.LAYOUT_DIRECTION_LTR,
+                find(root(), GlissKeyboardView.class).getLayoutDirection());
+    }
+
+    @Test
+    @Config(qualifiers = "ar-rMA-ldrtl")
+    public void anArabicPhoneStartsWithTheArabicOfItsCountry() {
+        KeyboardPreferences prefs = new KeyboardPreferences(activity);
+        assertEquals(Language.AR_MAGHREB, prefs.getEnabledLanguages().get(0));
+        assertEquals(Language.AR_MAGHREB, prefs.getActiveLanguage());
     }
 }

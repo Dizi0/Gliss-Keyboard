@@ -40,6 +40,10 @@ public final class AccentMap {
             case 'و': base = "ؤ"; break;
             case 'ه': base = "ة"; break;
             case 'ك': base = "گ"; break;
+            // Sounds Arabic has no letter for (v, p, tch, and the Maghreb's hard g).
+            case 'ف': base = "ڤڨ"; break;
+            case 'ب': base = "پ"; break;
+            case 'ج': base = "چ"; break;
             case '\u061F': base = "?!\u060C"; break;
             case '\u060C': base = "\u061F\u061B!\"-"; break;  // Arabic comma: ? ; ! " -
             default: return null;

@@ -28,8 +28,11 @@ Gliss brings that experience back, written from scratch:
 - **Swipe & tap typing**: C++17 native DTW decoder with tapered swipe trail, live word preview, typo correction, and next-word predictions.
 - **French & Arabic intelligence**:
   - French elisions without the apostrophe in the gesture (`c-e-s-t` → "c'est", `j-a-i-m-e` → "j'aime") and automatic accent restoration ("deja" → "déjà").
+  - Arabic words with what is written joined to them (وسيارتي, وبالكتاب, سيكتبون) in one swipe, and everyday words of the Gulf, Egypt, the Levant or the Maghreb depending on the variant chosen.
   - Arabic keyboard with optional **Tashkeel** (automatic diacritization) and harakat long-press grid.
   - Language-aware smart punctuation spacing (French vs English) and double-space auto-closing (`« »`, `" "`, `“ ”`, `¡ !`, `¿ ?`, `. `).
+  - Everyday English words in French messages, and Arabic in Latin letters (wallah, inchallah, labes…).
+  - Suggestions shown with the capital they will have in the text.
 - **Layout modes & Gamepad**:
   - **Normal**, **Split** (animated), **One-handed** (left/right), **Draggable Floating** keyboard, and a **Gamepad** panel (unified cross D-pad + multi-touch A/B buttons) via the idle toolbar's hover menu.
 - **Productivity & editing**:
@@ -41,7 +44,7 @@ Gliss brings that experience back, written from scratch:
   - **Automatic Incognito mode** (`IME_FLAG_NO_PERSONALIZED_LEARNING` and password fields) pauses learning, gesture logging, and clipboard capture.
   - **Material You** (Android 12+) dynamic wallpaper theme, built-in presets, custom colors, and custom background image.
   - **Full ZIP profile backup & restore** (settings, personal & blocked words, snippets, learned history, and trace memory).
-- **Bilingual app UI**: English and French (follows system language by default or per-app settings).
+- **App UI in English, French and Arabic** (right to left), following the phone's language or its own setting. The Arabic translation has not been proofread by a native speaker yet.
 
 ## Languages
 
@@ -51,7 +54,8 @@ Gliss brings that experience back, written from scratch:
 | French (Canada) | QWERTY |
 | French (Switzerland) | QWERTZ |
 | English (US, UK) | QWERTY |
-| Arabic (Saudi Arabia) | Arabic, with Arabic-Indic digits, harakat, and optional Tashkeel |
+| Arabic (Saudi Arabia, Egypt, Levant) | Arabic, with Arabic-Indic digits, harakat, and optional Tashkeel (Saudi Arabia) |
+| Arabic (Maghreb) | Arabic, with Western digits (1 2 3) and harakat |
 | Spanish | QWERTY |
 | German | QWERTZ |
 | Italian | QWERTY |
@@ -89,7 +93,7 @@ then run `./gradlew assembleRelease`. Without that file, the release APK is left
 | --- | --- |
 | `app/src/main/cpp/` | Native gesture decoder |
 | `app/src/main/java/io/github/dizi0/gliss/` | Keyboard service, view, typing logic, settings |
-| `app/src/main/assets/` | Dictionaries (`lexicon_*.tsv`) and context pairs (`bigrams_*.tsv`) |
+| `app/src/main/assets/` | Dictionaries (`lexicon_*.tsv`, `words_ar_*.tsv` for the Arabic regions) and context pairs (`bigrams_*.tsv`) |
 | `tools/` | Dictionary build scripts and decoder benchmarks |
 | `docs/ENGINE.md` | Detailed technical notes: decoding, accuracy measurements, gesture log |
 

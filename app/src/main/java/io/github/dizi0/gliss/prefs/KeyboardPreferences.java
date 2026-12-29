@@ -27,6 +27,7 @@ public final class KeyboardPreferences {
     private static final String KEY_GESTURE_LOG = "gesture_log";
     private static final String KEY_LANGUAGE = "writing_language";
     private static final String KEY_BILINGUAL_ALLOWED = "bilingual_allowed";
+    private static final String KEY_BILINGUAL_ASKED = "bilingual_asked";
     private static final String KEY_LANGUAGES = "enabled_languages";
     private static final String KEY_LEFT_OF_SPACE = "key_left_of_space";
     private static final String KEY_RIGHT_OF_SPACE = "key_right_of_space";
@@ -70,7 +71,15 @@ public final class KeyboardPreferences {
         FR("Français", "FR", Dictionary.FR),
         EN("English", "EN", Dictionary.EN),
         FR_EN("Français + English", "FR · EN", Dictionary.FR, Dictionary.EN),
-        AR("العربية", "AR", Dictionary.AR);
+        AR("العربية", "AR", Dictionary.AR),
+        AR_EG("العربية", "AR", Dictionary.AR),
+        AR_LEVANT("العربية", "AR", Dictionary.AR),
+        AR_MAGHREB("العربية", "AR", Dictionary.AR),
+        ES("Español", "ES", Dictionary.ES),
+        DE("Deutsch", "DE", Dictionary.DE),
+        IT("Italiano", "IT", Dictionary.IT),
+        PT("Português", "PT", Dictionary.PT),
+        NL("Nederlands", "NL", Dictionary.NL);
 
         public final String label;
         public final String shortLabel;
@@ -80,6 +89,17 @@ public final class KeyboardPreferences {
             this.label = label;
             this.shortLabel = shortLabel;
             this.dictionaries = dictionaries;
+        }
+
+        /** Asset with the everyday words of the region, weighted higher than in the dictionary; or null. */
+        public String regionalWords() {
+            return switch (this) {
+                case AR -> "words_ar_gulf.tsv";
+                case AR_EG -> "words_ar_eg.tsv";
+                case AR_LEVANT -> "words_ar_lev.tsv";
+                case AR_MAGHREB -> "words_ar_mgh.tsv";
+                default -> null;
+            };
         }
 
         public boolean isBilingual() {
@@ -411,6 +431,8 @@ public final class KeyboardPreferences {
             }
         }
         if (out.isEmpty()) {
+            Language arabic = Language.arabicOf(java.util.Locale.getDefault());
+            if (arabic != null) out.add(arabic);
             if (systemIsFrench()) {
                 out.add(Language.FR_FR);
                 out.add(Language.EN_US);
@@ -451,12 +473,28 @@ public final class KeyboardPreferences {
 
     /** Offer "Français + English" (both dictionaries at once) in the language menu. */
     public void setBilingualAllowed(boolean allowed) {
-        SharedPreferences.Editor ed = prefs.edit().putBoolean(KEY_BILINGUAL_ALLOWED, allowed);
+        SharedPreferences.Editor ed = prefs.edit().putBoolean(KEY_BILINGUAL_ALLOWED, allowed)
+                .putBoolean(KEY_BILINGUAL_ASKED, true);
         if (!allowed && isActiveBilingual()) {
             ed.putString(KEY_ACTIVE, getActiveLanguage().tag);
         }
         bumpSeq(ed);
         ed.apply();
+    }
+
+    /** Writes in French and English but was never told about doing both at once: worth offering. */
+    public boolean shouldOfferBilingual() {
+        if (isBilingualAllowed() || prefs.getBoolean(KEY_BILINGUAL_ASKED, false)) return false;
+        java.util.List<Language> enabled = getEnabledLanguages();
+        return firstEnabled(Dictionary.FR, enabled) != null && firstEnabled(Dictionary.EN, enabled) != null;
+    }
+
+    /** Answers {@link #shouldOfferBilingual()}; yes: writes in both from now on. */
+    public void answerBilingualOffer(boolean yes) {
+        prefs.edit().putBoolean(KEY_BILINGUAL_ASKED, true).apply();
+        if (!yes) return;
+        setBilingualAllowed(true);
+        setActiveId(bilingualId(getEnabledLanguages()));
     }
 
     private Language firstEnabled(KeyboardPreferences.Dictionary dict, java.util.List<Language> enabled) {
@@ -562,10 +600,21 @@ public final class KeyboardPreferences {
     /** Dictionaries to load for the active language. */
     public LanguageMode getLanguageMode() {
         if (isActiveBilingual()) return LanguageMode.FR_EN;
-        return switch (getActiveLanguage().dictionary) {
+        Language active = getActiveLanguage();
+        return switch (active.dictionary) {
             case EN -> LanguageMode.EN;
-            case AR -> LanguageMode.AR;
-            default -> LanguageMode.FR;
+            case AR -> switch (active) {
+                case AR_EG -> LanguageMode.AR_EG;
+                case AR_LEVANT -> LanguageMode.AR_LEVANT;
+                case AR_MAGHREB -> LanguageMode.AR_MAGHREB;
+                default -> LanguageMode.AR;
+            };
+            case ES -> LanguageMode.ES;
+            case DE -> LanguageMode.DE;
+            case IT -> LanguageMode.IT;
+            case PT -> LanguageMode.PT;
+            case NL -> LanguageMode.NL;
+            case FR -> LanguageMode.FR;
         };
     }
 

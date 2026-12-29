@@ -269,7 +269,7 @@ public class TypingControllerTest {
     @Test
     public void swipeReplacedFromTheBarIsLearnedAsCorrected() {
         swipe("monde", "monte");
-        pick("monte");
+        pick("Monte");
         assertEquals(Arrays.asList("monte corrected"), engine.learned);
     }
 
@@ -298,7 +298,7 @@ public class TypingControllerTest {
     public void incognitoCorrectionsTeachNothing() {
         open(InputType.TYPE_CLASS_TEXT, EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
         swipe("monde", "monte");
-        pick("monte");
+        pick("Monte");
         swipe("lune");
         backspace();
         assertEquals("Monte ", text());
@@ -492,5 +492,76 @@ public class TypingControllerTest {
         swipe("bonjour");
         typing.onVoiceText("tout le monde");
         assertEquals("Bonjour tout le monde", text());
+    }
+
+    // Capitals of the suggestions
+
+    @Test
+    public void suggestionsOfASwipeAreWrittenAsInTheText() {
+        swipe("bonjour", "bonsoir");
+        assertTrue(suggestions().toString(), suggestions().containsAll(Arrays.asList("Bonjour", "Bonsoir")));
+        pick("Bonsoir");
+        assertEquals("Bonsoir ", text());
+        assertTrue("learned as in the dictionary", engine.learned.toString().contains("bonsoir corrected")
+                || bonuses.contains("bonsoir+"));
+        swipe("monde", "monte");
+        assertTrue("no capital inside a sentence", suggestions().containsAll(Arrays.asList("monde", "monte")));
+    }
+
+    @Test
+    public void shiftGivesTheNextSwipeAndItsSuggestionsACapital() {
+        type("a ");
+        key(QwertyLayoutModel.KEYCODE_SHIFT);
+        swipe("marie", "mairie");
+        assertEquals("a Marie", text());
+        pick("Mairie");
+        assertEquals("the capital asked for stays", "a Mairie ", text());
+    }
+
+    @Test
+    public void completionsKeepTheCapitalsTyped() {
+        engine.completions("bonjour", "bonsoir");
+        key('B');
+        assertEquals("sentence start", "B", text());
+        assertTrue(suggestions().toString(), suggestions().containsAll(Arrays.asList("Bonjour", "Bonsoir")));
+        pick("Bonjour");
+        assertEquals("Bonjour ", text());
+        key('b');
+        assertTrue(suggestions().toString(), suggestions().containsAll(Arrays.asList("bonjour", "bonsoir")));
+    }
+
+    @Test
+    public void nextWordsFollowTheShiftKey() {
+        engine.nextWords("demain", "vendredi");
+        type("a ");
+        assertTrue(suggestions().toString(), suggestions().contains("demain"));
+        key(QwertyLayoutModel.KEYCODE_SHIFT);
+        assertTrue(suggestions().toString(), suggestions().contains("Demain"));
+        pick("Demain");
+        assertEquals("a Demain ", text());
+    }
+
+    @Test
+    public void shiftAfterASwipeKeepsItsSuggestionsOnShow() {
+        engine.nextWords("demain");
+        type("a ");
+        swipe("monde", "monte");
+        key(QwertyLayoutModel.KEYCODE_SHIFT);
+        assertFalse(suggestions().toString(), suggestions().contains("Demain"));
+        assertTrue(suggestions().toString(), suggestions().contains("monte"));
+    }
+
+    // Arabic
+
+    @Test
+    public void swipesAfterArabicPunctuationGetTheirSpace() {
+        prefs.setLanguageEnabled(io.github.dizi0.gliss.prefs.Language.AR_SA, true);
+        prefs.setActiveId("ar-SA");
+        swipe("نعم");
+        key('،');
+        swipe("شكرا");
+        key('؟');
+        swipe("مرحبا");
+        assertEquals("نعم، شكرا؟ مرحبا", text());
     }
 }

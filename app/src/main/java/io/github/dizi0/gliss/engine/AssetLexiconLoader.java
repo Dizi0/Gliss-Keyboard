@@ -23,9 +23,18 @@ public final class AssetLexiconLoader {
         ByteArrayOutputStream bos = new ByteArrayOutputStream(mode.isBilingual() ? 24 << 20 : 15 << 20);
         boolean any = false;
         for (KeyboardPreferences.Dictionary dict : mode.dictionaries) {
+            byte[] lang = ("#lang\t" + dict.code + "\n").getBytes(StandardCharsets.UTF_8);
+            bos.write(lang, 0, lang.length);
+            // Before the dictionary: the first entry of a word is the one its context pairs point to.
+            if (mode.regionalWords() != null) {
+                try (InputStream is = context.getAssets().open(mode.regionalWords())) {
+                    copy(is, bos);
+                    bos.write('\n');
+                } catch (IOException ignored) {
+                    // Missing asset: the dictionary alone.
+                }
+            }
             try (InputStream is = context.getAssets().open(dict.asset)) {
-                byte[] header = ("#lang\t" + dict.code + "\n").getBytes(StandardCharsets.UTF_8);
-                bos.write(header, 0, header.length);
                 copy(is, bos);
                 bos.write('\n');
                 any = true;

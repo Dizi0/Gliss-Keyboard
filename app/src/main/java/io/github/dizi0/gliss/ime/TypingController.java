@@ -13,6 +13,7 @@ import io.github.dizi0.gliss.prefs.GestureLog;
 import io.github.dizi0.gliss.prefs.KeyboardPreferences;
 import io.github.dizi0.gliss.prefs.UserHistory;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -311,13 +312,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
     private void showWordSuggestions(String word) {
         List<SwipeEngine.CandidateItem> alts = recentSwipes.get(word.toLowerCase(Locale.ROOT));
         if (alts != null && bar != null) {
-            List<SwipeEngine.CandidateItem> shown = new ArrayList<>();
-            boolean cap = Character.isUpperCase(word.charAt(0));
-            for (SwipeEngine.CandidateItem it : alts) {
-                String w = cap && !it.word.isEmpty() ? Character.toUpperCase(it.word.charAt(0)) + it.word.substring(1) : it.word;
-                shown.add(new SwipeEngine.CandidateItem(w, it.score));
-            }
-            bar.setCandidateItems(decorator.tashkeelItems(null, shown));
+            bar.setCandidateItems(decorator.tashkeelItems(null, cased(alts, SwipeCommitHelper.Casing.of(word))));
             return;
         }
         SwipeEngine engine = host.engine();
@@ -330,7 +325,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         engine.updateTapPrefix(word);
         CharSequence before = ic != null ? ic.getTextBeforeCursor(48, 0) : null;
         dispatcher.buildItems(engine, false, (items, p) -> {
-            if (bar != null) bar.setCandidateItems(decorator.tashkeelItems(before, items));
+            if (bar != null) bar.setCandidateItems(decorator.tashkeelItems(before, cased(items, SwipeCommitHelper.Casing.of(word))));
         });
     }
 
@@ -773,10 +768,11 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                     editing--;
                 }
             }
-        } else if (!autoSpace && (ch == ',' || ch == '.' || ch == ')')) {
+        } else if (!autoSpace && (ch == ',' || ch == '.' || ch == ')'
+                || ch == '\u060C' || ch == '\u061B' || ch == '\u061F')) {
             CharSequence before = ic.getTextBeforeCursor(2, 0);
             if (before != null && before.length() == 2
-                    && Character.isLetter(before.charAt(0)) && before.charAt(1) == ' ') {
+                    && WordText.isWordChar(before.charAt(0)) && before.charAt(1) == ' ') {
                 editing++;
                 try {
                     ic.deleteSurroundingText(1, 0);
@@ -896,8 +892,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
             CharSequence before = ic.getTextBeforeCursor(typed.length(), 0);
             if (fixed != null && !fixed.equals(typed) && before != null && before.toString().equals(typed)
                     && (autoCorrected || WordText.fold(fixed).equals(WordText.fold(typed)))) {
-                String cased = Character.isUpperCase(typed.charAt(0))
-                        ? Character.toUpperCase(fixed.charAt(0)) + fixed.substring(1) : fixed;
+                String cased = SwipeCommitHelper.Casing.of(typed).apply(fixed);
                 if (autoCorrected) {
                     autoCorrectedFrom = typed;
                     autoCorrectedTo = cased;
@@ -961,9 +956,11 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         if (isPrivateSession() || tapPrefix.length() < 2) return;
         String word = tapPrefix.toString();
         CharSequence before = ic.getTextBeforeCursor(48 + word.length(), 0);
+        final int length = word.length();
+        word = ArabicTashkeel.stripHarakat(word);
         String[] pair = {"", ""};
-        if (before != null && before.length() >= word.length()) {
-            pair = SwipeCommitHelper.contextPair(before.subSequence(0, before.length() - word.length()));
+        if (before != null && before.length() >= length) {
+            pair = SwipeCommitHelper.contextPair(before.subSequence(0, before.length() - length));
         }
         String prev = pair[1];
         history.accept(pair[0], prev, word, UserHistory.TYPED);
@@ -1144,8 +1141,11 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                 if (items != null && !items.isEmpty()) emojiSearch.setQuery(items.get(0).word);
                 return;
             }
+            InputConnection field = host.inputConnection();
+            SwipeCommitHelper.Casing casing = SwipeCommitHelper.casingAt(wasShifted, wasCaps, prefs.isAutoCap(),
+                    field != null ? field.getTextBeforeCursor(48, 0) : null);
             List<SwipeEngine.CandidateItem> displayItems = decorateWithShortcutsAndEmoji(
-                    items, items != null && !items.isEmpty() ? items.get(0).word : null);
+                    cased(items, casing), items != null && !items.isEmpty() ? items.get(0).word : null);
             if (bar != null) {
                 bar.setLivePreviewText(null);
                 bar.setCandidateItems(displayItems);
@@ -1229,6 +1229,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
             return;
         }
         offers.clear();
+        final String learned = spellingOf(word);
         String offered = offerWord;
         offerWord = null;
         boolean offerAdd = false;
@@ -1246,13 +1247,13 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                 CharSequence before = ic.getTextBeforeCursor(24, 0);
                 String cased = SwipeCommitHelper.applyCasing(word, false, keyboard.isCapsLock(), prefs.isAutoCap(), before);
                 ic.commitText(cased, 1);
-                if (!isPrivateSession() && !word.equalsIgnoreCase(oldWord)) {
+                if (!isPrivateSession() && !learned.equalsIgnoreCase(oldWord)) {
                     history.unaccept(prev, oldWord, UserHistory.KEPT_SWIPE);
                     history.reject(oldWord);
-                    history.accept(prev, word, UserHistory.PICKED);
+                    history.accept(prev, learned, UserHistory.PICKED);
                 }
                 swipePrev = prev;
-                journal.onSuggestionPicked(word);
+                journal.onSuggestionPicked(learned);
                 List<SwipeEngine.CandidateItem> alts = oldWord != null
                         ? recentSwipes.get(oldWord.toLowerCase(Locale.ROOT)) : null;
                 if (alts != null) {
@@ -1267,7 +1268,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                     autoSpace = true;
                 } else {
                     swipeText = (lead ? " " : "") + cased;
-                    swipeWord = word;
+                    swipeWord = learned;
                     if (swipeEnd >= 0) swipeEnd = swipeEnd - wordLen + cased.length();
                 }
             } else if (tapPrefix.length() > 0 || !cursorWord.isEmpty()) {
@@ -1299,7 +1300,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                     if (!cursorWord.isEmpty() && !old.isEmpty() && !word.equalsIgnoreCase(old)) {
                         history.reject(old.toLowerCase(Locale.ROOT));  // an earlier word, corrected
                     }
-                    history.accept(prev, word, UserHistory.PICKED);
+                    history.accept(prev, learned, UserHistory.PICKED);
                 }
                 CharSequence after = ic.getTextAfterCursor(1, 0);
                 boolean spaceFollows = after != null && after.length() > 0 && Character.isWhitespace(after.charAt(0));
@@ -1320,13 +1321,15 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
             } else {
                 // Next-word (or multi-word phrase) suggestion.
                 CharSequence before = ic.getTextBeforeCursor(48, 0);
-                String cased = SwipeCommitHelper.applyCasing(word, false, keyboard.isCapsLock(), prefs.isAutoCap(), before);
+                // As shown: the shift key may say otherwise than the start of the sentence.
+                String cased = showsNextWords() ? word
+                        : SwipeCommitHelper.applyCasing(word, false, keyboard.isCapsLock(), prefs.isAutoCap(), before);
                 boolean lead = SwipeCommitHelper.needsLeadingSpace(before, true);
                 String[] pair = SwipeCommitHelper.contextPair(before);
                 String p2 = pair[0], p1 = pair[1];
                 if (!isPrivateSession()) {
-                    if (word.indexOf(' ') >= 0) {
-                        for (String part : word.split(" ")) {
+                    if (learned.indexOf(' ') >= 0) {
+                        for (String part : learned.split(" ")) {
                             if (!part.isEmpty()) {
                                 history.accept(p2, p1, part, UserHistory.PICKED);
                                 p2 = p1.isEmpty() ? "<s>" : p1;
@@ -1334,7 +1337,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                             }
                         }
                     } else {
-                        history.accept(p2, p1, word, UserHistory.PICKED);
+                        history.accept(p2, p1, learned, UserHistory.PICKED);
                     }
                 }
                 ic.commitText((lead ? " " : "") + cased + " ", 1);
@@ -1349,7 +1352,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
 
         SwipeEngine engine = host.engine();
         if (engine != null) {
-            engine.onCandidateAccepted(index, word);
+            engine.onCandidateAccepted(index, learned);
         }
         if (offerAdd && bar != null) {
             updateAutoShift();
@@ -1388,16 +1391,35 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                 bar.setCandidateItems(null);
                 return;
             }
-            boolean capitalize = SwipeCommitHelper.shouldAutoCapitalize(before, prefs.isAutoCap());
-            List<SwipeEngine.CandidateItem> shown = new ArrayList<>();
-            for (SwipeEngine.CandidateItem it : items) {
-                String w = capitalize && !it.word.isEmpty()
-                        ? Character.toUpperCase(it.word.charAt(0)) + it.word.substring(1) : it.word;
-                shown.add(new SwipeEngine.CandidateItem(w, it.score));
-            }
-            shown = decorator.tashkeelItems(before, shown);
-            bar.setCandidateItems(shown);
+            setNextWords(before, items, SwipeCommitHelper.casingAt(
+                    keyboard.isShifted(), keyboard.isCapsLock(), prefs.isAutoCap(), before));
         });
+    }
+
+    private void setNextWords(CharSequence before, List<SwipeEngine.CandidateItem> items,
+                              SwipeCommitHelper.Casing casing) {
+        nextWords = items;
+        nextWordsShown = decorator.tashkeelItems(before, cased(items, casing));
+        bar.setCandidateItems(nextWordsShown);
+    }
+
+    /** Next-word suggestions are what the bar shows now. */
+    private boolean showsNextWords() {
+        return bar != null && nextWordsShown != null && bar.shownItems() == nextWordsShown;
+    }
+
+    /** Shift pressed while suggestions are on show: they follow it. */
+    private void recaseSuggestions() {
+        if (bar == null || passwordMode || emojiSearch.isActive()) return;
+        if (tapPrefix.length() > 0 && cursorWord.isEmpty()) {
+            refreshTapPredictions();
+        } else if (showsNextWords()) {
+            SwipeCommitHelper.Casing casing = keyboard.isCapsLock() ? SwipeCommitHelper.Casing.ALL
+                    : keyboard.isShifted() ? SwipeCommitHelper.Casing.FIRST : SwipeCommitHelper.Casing.NONE;
+            InputConnection ic = host.inputConnection();
+            CharSequence before = ic != null ? ic.getTextBeforeCursor(24, 0) : null;
+            setNextWords(before, nextWords, casing);
+        }
     }
 
     private void refreshTapPredictions() {
@@ -1436,7 +1458,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
             if (typed.length() >= 2 && typed.equals(prefix) && WordText.isPlainWord(typed) && !engine.isKnownWord(typed)) {
                 List<SwipeEngine.CandidateItem> shown = new ArrayList<>();
                 shown.add(new SwipeEngine.CandidateItem(typed, 1f));
-                for (SwipeEngine.CandidateItem it : items) {
+                for (SwipeEngine.CandidateItem it : cased(items, typedCasing(typed))) {
                     if (!it.word.equalsIgnoreCase(typed)) shown.add(it);
                 }
                 offerWord = typed;
@@ -1447,7 +1469,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                 bar.setCandidateItems(decorateWithShortcutsAndEmoji(shown, typed, before));
             } else {
                 String top = (items != null && !items.isEmpty()) ? items.get(0).word : typed;
-                bar.setCandidateItems(decorateWithShortcutsAndEmoji(items, top, before));
+                bar.setCandidateItems(decorateWithShortcutsAndEmoji(cased(items, typedCasing(typed)), top, before));
             }
         });
     }
@@ -1463,6 +1485,36 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         return passwordMode ? items : decorator.decorate(items, triggerWord, beforeCtx);
     }
 
+    /**
+     * Suggestions written as they will be in the text: a capital at the start of a sentence, or when
+     * shift is on. The dictionary's own spelling is kept aside for what the keyboard learns.
+     */
+    private List<SwipeEngine.CandidateItem> cased(List<SwipeEngine.CandidateItem> items, SwipeCommitHelper.Casing casing) {
+        spelling.clear();
+        if (items == null || casing == SwipeCommitHelper.Casing.NONE) return items;
+        List<SwipeEngine.CandidateItem> out = new ArrayList<>(items.size());
+        for (SwipeEngine.CandidateItem it : items) {
+            String shown = casing.apply(it.word);
+            if (spelling.containsKey(shown)) continue;  // "pierre" and "Pierre" are now the same
+            spelling.put(shown, it.word);
+            out.add(new SwipeEngine.CandidateItem(shown, it.score));
+        }
+        return out;
+    }
+
+    /** What to learn for a suggestion picked in the bar: as in the dictionary. */
+    private String spellingOf(String shown) {
+        return ArabicTashkeel.stripHarakat(spelling.getOrDefault(shown, shown));
+    }
+
+    /** The word being typed: its own capitals, and those of the caps lock. */
+    private SwipeCommitHelper.Casing typedCasing(CharSequence typed) {
+        return keyboard.isCapsLock() ? SwipeCommitHelper.Casing.ALL : SwipeCommitHelper.Casing.of(typed);
+    }
+
+    private final Map<String, String> spelling = new HashMap<>();
+    private List<SwipeEngine.CandidateItem> nextWords;  // last next-word suggestions, as in the dictionary
+    private List<SwipeEngine.CandidateItem> nextWordsShown;  // the same, as the bar got them
     private String offerWord;      // unknown word shown as typed in the bar
     private String pendingAddOnSpace;  // unknown word just typed: the space bar offers to add it
 
@@ -1487,6 +1539,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
             }
         }
         keyboard.toggleShiftOrCapsLock();
+        recaseSuggestions();
     }
 
     @Override
@@ -1495,7 +1548,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
             return;
         }
         if (!WordText.isSingleEmojiCandidate(word)) {
-            offers.offerDelete(word);
+            offers.offerDelete(spellingOf(word));
         }
     }
 

@@ -22,6 +22,7 @@ final class FakeEngine implements SwipeEngine {
     String corrected;
     private volatile List<CandidateItem> swipe = new ArrayList<>();
     private volatile List<CandidateItem> completions = new ArrayList<>();
+    private volatile List<CandidateItem> nextWords = new ArrayList<>();
 
     void nextSwipe(String... words) {
         swipe = items(words);
@@ -30,6 +31,12 @@ final class FakeEngine implements SwipeEngine {
     void completions(String... words) {
         completions = items(words);
     }
+
+    void nextWords(String... words) {
+        nextWords = items(words);
+    }
+
+    @Override public List<CandidateItem> predictNext(int max) { return new ArrayList<>(nextWords); }
 
     private static List<CandidateItem> items(String... words) {
         List<CandidateItem> out = new ArrayList<>();

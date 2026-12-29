@@ -1,0 +1,999 @@
+# Everyday words the French dictionary lacks or ranks too low, one per line, by theme.
+# "word" alone: usual weight; "word +": very common in messages; "word -": known but rare.
+# Merged into the dictionary by tools/add_words.py.
+
+# Brands, apps
+ChatGPT +
+TikTok +
+WhatsApp +
+Insta +
+Snap +
+Snapchat +
+YouTube +
+Netflix +
+Spotify
+Deezer
+Uber +
+Deliveroo
+Airbnb
+BlaBlaCar
+Vinted +
+Leboncoin
+Doctolib +
+PayPal
+Lydia
+Discord
+Twitch
+LinkedIn
+Telegram
+iPhone +
+iPad
+AirPods
+MacBook
+PlayStation
+Xbox
+Bluetooth
+Wi-Fi +
+Google +
+Gmail
+Shein
+Temu
+Ikea
+Gemini
+Copilot
+Claude
+
+# Text-message French
+chépa
+wsh
+wesh +
+frérot +
+reuf
+reum
+daron
+daronne
+darons
+meuf +
+meufs +
+keuf
+keufs
+relou +
+relous
+chelou +
+cheloue
+chelous
+ouf +
+teuf
+teufs
+zarbi
+vénère
+véner
+cimer
+askip +
+osef
+tkt +
+jsp
+mdr +
+ptdr +
+stp +
+svp +
+bcp +
+dsl +
+pcq +
+psk
+rdv +
+slt
+bjr
+bsr
+jpp
+tfk
+tfaçon
+nan +
+ouais +
+ouaip
+bah +
+bof
+ben +
+nickel +
+trop
+grave +
+kiffer +
+kiffe +
+kiffes
+kiffé
+kiffait
+kiffent
+flemme +
+flemmard
+flemmarde
+seum +
+charo
+gênance
+malaisant +
+malaisante
+crari
+boloss
+bolos
+gadjo
+gadji
+frère +
+poto +
+potos
+khey
+taff +
+taffe +
+taffer +
+taffes
+taffé
+clope
+clopes
+thune
+thunes
+balec
+choper
+chopé
+pécho
+yeuve
+dinguerie +
+dingueries
+dégun
+giga
+masterclass
+coloc +
+colocs
+appart +
+apparts
+resto +
+restos
+apéro +
+apéros
+aprem +
+dodo
+perso +
+persos
+récap
+récup +
+réu +
+réus
+dispo +
+dispos +
+info +
+infos +
+ordi +
+ordis
+kiné
+gynéco
+psy
+véto
+imprim
+clim
+frigo
+micro-ondes
+trottinette
+covoit
+covoiturage
+visio +
+visios
+télétravail +
+télétravailler
+présentiel
+distanciel
+confinement
+
+# Everyday anglicisms
+week-end +
+weekend +
+week-ends
+weekends
+mail +
+mails +
+e-mail
+e-mails
+call +
+calls
+meeting +
+meetings
+deadline +
+deadlines
+feedback +
+feedbacks
+brief
+briefs
+briefer
+briefé
+debrief
+débrief +
+débriefer
+débriefing
+brainstorming
+brainstormer
+workshop
+workshops
+planning +
+plannings
+timing +
+slot
+slots
+reporting
+process
+checker +
+checke +
+check +
+checké
+checkes
+checklist
+forwarder
+forward
+forwardé
+scheduler
+booker
+booké +
+bookée
+booke
+booking
+updates
+updater
+upgrade
+upgrader
+reminder
+follow-up
+asap +
+FYI
+ASAP
+job +
+jobs
+boss
+manager +
+managers
+management
+managé
+team +
+teams
+teambuilding
+team-building
+staff
+staffer
+staffé
+leader
+leaders
+leadership
+lead
+leads
+business
+businessman
+startup +
+startups
+start-up
+start-ups
+freelance +
+freelances
+freelancer
+burnout +
+burn-out
+burnouts
+open-space
+coworking
+afterwork +
+afterworks
+networking
+pitch
+pitcher
+pitché
+deck
+benchmark
+benchmarker
+marketing
+digital
+digitale
+cibler
+challenge +
+challenges
+challenger
+challengé
+challengeant
+challengeante
+skills
+skill
+background
+mindset
+coach
+coachs
+coaching
+coacher
+coaché
+overbooké
+overbookée
+bosser
+speech
+speed
+speeder
+speedé
+speedée
+stress
+stresser
+stressé
+rush
+rusher
+rushé
+focus +
+focusé
+switch
+switcher +
+switché
+swiper +
+swipe
+swipé
+scroller +
+scrolle
+scrollé
+scroll
+scrolling
+cliquer
+screen +
+screens
+screener
+screenshot +
+screenshots
+story +
+stories +
+post +
+posts +
+poster
+reposter
+repost
+like +
+likes +
+liker +
+liké +
+likée
+follow
+follower +
+followers +
+unfollow
+stalker +
+stalke
+stalké
+stalkeur
+ghoster +
+ghosté +
+ghostée
+ghosting
+matcher +
+matché +
+matche
+match +
+matchs
+crush +
+crushs
+date +
+dates
+flag
+flags
+troll
+trolls
+troller +
+trollé
+spam
+spams
+spammer
+spammé
+buzz
+buzzer
+fake +
+fakes
+hater
+haters
+influenceur +
+influenceurs
+influenceuse +
+influenceuses
+live +
+lives
+streamer
+streameur
+streameuse
+streaming +
+stream
+streams
+replay +
+podcast +
+podcasts +
+playlist +
+playlists
+binge
+binge-watcher
+spoiler +
+spoil +
+spoilé
+spoile
+spoilers
+teasers
+trailer
+trailers
+casting
+biopic
+sitcom
+remake
+reboot
+prequel
+hashtag
+hashtags
+tag
+tags
+tagger
+taguer +
+tagué
+taguée
+reel
+reels +
+bio
+selfie +
+selfies
+filtre
+googler
+googlé
+uploader
+uploadé
+upload
+downloader
+download
+télécharger
+bug +
+bugs +
+bugger +
+buguer
+bugué
+bugguer
+buggé
+bugge
+bugue
+crash
+crasher
+crashé
+cracker
+hacker
+hackeur
+hackeurs
+hacké +
+hackée
+hacking
+login
+logins
+loguer
+logué
+cloud
+backup
+back-up
+reset
+rebooter
+setup
+set-up
+desktop
+laptop
+smartphone +
+smartphones
+smartwatch
+hotspot
+wifi +
+gaming
+gamer
+gamers
+gameur
+gameuse
+gameplay
+skin
+skins
+lag
+laguer
+lague
+lagué
+nerf
+nerfer
+noob
+cheat
+cheater
+cheaté
+cheatée
+random
+low-cost
+high-tech
+shopping +
+shop
+shops
+drive +
+packaging
+flyer
+flyers
+teaser
+goodies
+voucher
+cashback
+sneakers +
+sneaker
+baskets
+hoodie +
+hoodies
+sweat +
+sweats
+jogging
+jean
+jeans
+legging +
+leggings
+croptop
+top +
+tops
+oversize
+vintage
+look +
+looks
+dressing
+outfit +
+outfits
+make-up
+makeup +
+gloss
+blush
+mascara
+skincare
+brushing
+shampooing
+fitness +
+gym
+running +
+run +
+footing
+workout
+cardio
+squat
+squats
+burpees
+crossfit
+training
+trainer
+stretching
+warm-up
+brunch +
+brunchs
+bruncher
+snack
+snacks
+snacker
+fast-food +
+fast-foods
+burger +
+burgers +
+cheeseburger
+nuggets
+wrap
+wraps
+bagel
+bagels
+cookie +
+cookies +
+brownie
+brownies
+muffin
+muffins
+pancake
+pancakes +
+cheesecake
+smoothie
+smoothies
+milkshake
+latte
+matcha
+food
+foodie
+foodtruck
+rooftop
+rooftops
+dancefloor
+clubbing
+club
+bar
+barmaid
+barman
+cocktail
+cocktails
+shooter
+shooters
+chill +
+chiller +
+chillé
+chille
+cool +
+cools
+fun +
+funky
+sexy
+trash
+cringe +
+cheap +
+cheum
+clean +
+soft
+hardcore
+hype +
+hypé
+hypée
+trendy
+cosy
+cozy
+lol +
+omg
+wtf
+bro +
+baby
+baby-sitter
+babysitter
+baby-sitting
+babysitting
+best
+boost
+booster +
+boosté
+boostée
+dropper
+dropshipping
+flash
+flasher
+flop
+flopper
+greenwashing
+kit
+leak +
+leaks
+leaker
+leaké
+loser +
+losers
+mood +
+must-have
+mix
+mixer
+mug
+nude
+nudes
+one-shot
+offline
+online
+pick-up
+pickpocket
+pin's
+pop-up
+puzzle
+quiz
+roadtrip +
+roommate
+self-control
+showroom
+slide
+slides +
+sniper
+snowboard
+spot +
+spots
+sprint
+sprints
+squad +
+stand-up
+sticker
+stickers +
+stop +
+stopper
+stock
+stocks
+style
+surf
+sweatshirt
+talk-show
+talkie
+test
+tester
+testé
+thread +
+threads
+tips +
+tour
+trader
+trading
+trend +
+trends +
+tuto +
+tutos +
+tweet
+tweets
+tweeter
+tweeté
+twist
+vibe +
+vibes +
+vlog
+vlogs
+vlogueur
+VIP
+webinaire
+webinar
+yes
+nope
+okay +
+ok +
+oki +
+okok
+bye
+hello +
+hey +
+please
+sorry +
+basic
+basics
+black-out
+bodybuilding
+bullshit +
+feeling +
+feelings
+freestyle
+geek +
+geeks
+geeker
+gentleman
+girly
+groupie
+happy
+hotline
+interview +
+interviews
+interviewer
+jackpot
+joystick
+jet-lag
+jetlag
+kidnapper
+kidnappé
+knock-out
+lifting
+lifestyle
+lobby
+lobbying
+mainstream
+malware
+melting-pot
+merch
+minimum
+newsletter +
+newsletters
+no-show
+overdose
+overthinker
+overthink
+overthinking
+parking
+patchs
+peeling
+penalty
+piercing
+piercings
+pipeline
+playoffs
+prime
+punchline +
+punchlines
+prompt +
+prompts
+prompter
+patchwork
+rap
+rappeur
+remix
+sandwich
+scan
+scans
+scanner
+scanné
+scoop
+scooter
+score
+script
+scripts
+self
+self-service
+shooting +
+shootings
+shooté
+smash
+smileys
+smiley +
+sponsor
+sponsoring
+sponsoriser
+sponsorisé
+standby
+stand-by
+star
+starter
+steak
+storytelling
+supporter
+supporters
+surbooking
+surbooké
+tacos +
+teasing
+timer
+timeline
+toast
+toaster
+toxic
+tracker
+trackers
+tracking
+trip +
+trips
+turnover
+turn-over
+underground
+van
+web
+webcam
+workflow
+yoga
+zapper
+zappé +
+zoom +
+zoomer
+
+# IA, technique
+IA +
+chatbot
+chatbots
+GPT
+app +
+apps +
+appli +
+applis +
+dev +
+devs
+développeur
+debugger
+debug
+débugger
+déboguer
+framework
+frameworks
+frontend
+backend
+front-end
+back-end
+full-stack
+commit
+commits
+commiter
+push
+pusher
+pushé
+merge
+merger
+mergé
+release
+releases
+rollback
+ticket +
+tickets +
+API
+SDK
+bot
+bots
+plugin
+plugins
+open-source
+wording
+design +
+designer
+designers
+UX
+UI
+hardware
+software
+
+# Arabe en lettres latines (France, Maghreb)
+wallah +
+wallahi
+inchallah +
+inshallah +
+inch'allah
+hamdoulilah +
+hamdoulillah +
+hamdoullah
+starfoullah +
+starfullah
+astaghfirullah
+machallah +
+mashallah
+bismillah +
+salam +
+salem
+salamalekoum
+aleykoum
+aleikoum
+alaykoum
+barakallah
+barakallahou
+barak
+baraka
+labes +
+labas +
+hamdullah +
+wach +
+chouf
+choufi
+choukran +
+chokran
+afak
+yallah +
+yalla +
+habibi +
+habibti +
+khoya +
+khouya +
+khti
+hbibi
+hbiba
+zwina
+zwin
+mezyan
+mzyan
+bezaf +
+bzef +
+bzaf +
+chwiya +
+chouia +
+chouiya
+walou
+kifach
+kifech
+chkoun
+chnou
+chnowa
+achno
+daba
+drari
+hchouma +
+hchoum
+haram +
+halal +
+miskine +
+meskine
+miskina
+hassoul +
+zebi
+kho +
+sahbi +
+saha +
+sahha
+sahbti
+mabrouk +
+mabrouka
+ramadan +
+ftour +
+iftar +
+suhoor
+aïd +
+eid
+moubarak +
+mubarak
+tarawih
+jumu'a
+joumou'a
+djoumouha
+couscous
+tajine
+harira
+bled +
+blédard
+maghreb
+toubib
+hbel
+mahboul
+kiffeur
+tranquille

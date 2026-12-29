@@ -64,7 +64,7 @@ abstract class SettingsUi {
 
     void addTitle(LinearLayout parent, String title) {
         TextView header = text(title, 14, colors.accent, true);
-        header.setPadding(dp(6), dp(18), 0, dp(8));
+        header.setPaddingRelative(dp(6), dp(18), 0, dp(8));
         parent.addView(header);
     }
 

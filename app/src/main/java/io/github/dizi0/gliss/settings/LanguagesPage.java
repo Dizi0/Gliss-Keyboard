@@ -22,6 +22,11 @@ final class LanguagesPage extends SettingsPage {
     void build(LinearLayout content) {
         content.addView(intro(getString(R.string.lang_intro)));
 
+        boolean offerBoth = prefs.shouldOfferBilingual();
+        if (offerBoth) {
+            content.addView(bilingualOffer(SettingsActivity.Page.LANGUAGES), cardParams());
+        }
+
         LinearLayout mine = card();
         List<Language> others = new ArrayList<>();
         for (Language l : Language.values()) {
@@ -36,6 +41,7 @@ final class LanguagesPage extends SettingsPage {
         addSection(content, getString(R.string.lang_mine), mine);
         if (!others.isEmpty()) addOtherLanguages(content, others);
 
+        // Offered at the top of the page the first time; then a setting like any other.
         LinearLayout both = card();
         addSwitchRow(both, getString(R.string.lang_both),
                 getString(R.string.lang_both_sub),
@@ -44,8 +50,10 @@ final class LanguagesPage extends SettingsPage {
                     onLanguagesChanged();
                     activity.reopenPage(SettingsActivity.Page.LANGUAGES);
                 });
-        content.addView(spacer(8));
-        content.addView(both, cardParams());
+        if (!offerBoth) {
+            content.addView(spacer(8));
+            content.addView(both, cardParams());
+        }
 
         LinearLayout how = card();
         how.addView(text(getString(R.string.lang_switch_title), 15, colors.text, true));

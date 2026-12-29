@@ -12,6 +12,7 @@ import android.graphics.Typeface;
 import android.os.SystemClock;
 import android.view.View;
 import io.github.dizi0.gliss.ime.QwertyLayoutModel;
+import io.github.dizi0.gliss.prefs.KeyboardPreferences;
 import io.github.dizi0.gliss.prefs.KeyboardTheme;
 import java.text.Normalizer;
 import java.util.ArrayList;
@@ -56,7 +57,7 @@ final class GestureDemoView extends View {
         /** Swipe through the letters of {@code word}. */
         static Demo swipe(String word, String before, String result) {
             String folded = Normalizer.normalize(word.toLowerCase(Locale.ROOT), Normalizer.Form.NFD)
-                    .replaceAll("[^a-z]", "");
+                    .replaceAll("[^a-z\\p{InArabic}]", "");
             List<Integer> codes = new ArrayList<>();
             for (int i = 0; i < folded.length(); i++) {
                 int c = folded.charAt(i);
@@ -65,6 +66,18 @@ final class GestureDemoView extends View {
             int[] k = new int[codes.size()];
             for (int i = 0; i < k.length; i++) k[i] = codes.get(i);
             return new Demo(Kind.SWIPE, k, null, false, -1, -1, before, result);
+        }
+
+        /** The word it writes is Arabic. */
+        boolean isArabic() {
+            return isArabic(result);
+        }
+
+        static boolean isArabic(String s) {
+            for (int i = 0; i < s.length(); i++) {
+                if (Character.getDirectionality(s.charAt(i)) == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC) return true;
+            }
+            return false;
         }
 
         /** Slide from one key to another (x -> space, Gliss key -> C...). */
@@ -137,6 +150,7 @@ final class GestureDemoView extends View {
         this.spaceLabel = demo.fromLabel != null ? demo.fromLabel : spaceLabel;
         this.density = context.getResources().getDisplayMetrics().density;
         model.setMode(demo.fromMode != null ? demo.fromMode : mode);
+        model.setWesternDigits(new KeyboardPreferences(context).getActiveLanguage().usesWesternDigits());
         if (demo.toMode != null) {
             afterModel = new QwertyLayoutModel();
             afterModel.setMode(demo.toMode);
@@ -305,12 +319,14 @@ final class GestureDemoView extends View {
         // Keep the end of long text visible.
         float w = fieldTextPaint.measureText(text);
         float maxW = r.width() - 24f * density;
-        if (w > maxW) x -= w - maxW;
+        boolean rtl = Demo.isArabic(demo.result) && demo.kind == Demo.Kind.SWIPE;
+        if (rtl) x = r.right - 10f * density * scale - w;
+        else if (w > maxW) x -= w - maxW;
         c.save();
         c.clipRect(r);
         c.drawText(text, x, baseline, fieldTextPaint);
         if (!still && (SystemClock.uptimeMillis() / 500) % 2 == 0) {
-            float cx = x + w + 2f * density;
+            float cx = rtl ? x - 3.5f * density : x + w + 2f * density;
             fieldTextPaint.setAlpha(170);
             c.drawRect(cx, r.top + 7f * density, cx + 1.5f * density, r.bottom - 7f * density, fieldTextPaint);
             fieldTextPaint.setAlpha(255);

@@ -241,7 +241,8 @@ public final class SettingsActivity extends Activity {
         if (!moved) return;
         View column = pageHost.getChildAt(0);
         column.setAlpha(0f);
-        column.setTranslationX(page.dp(back ? -28 : 28));
+        boolean rtl = getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        column.setTranslationX(page.dp(back != rtl ? -28 : 28));
         column.animate().alpha(1f).translationX(0f).setDuration(220)
                 .setInterpolator(new DecelerateInterpolator(1.6f)).start();
     }
@@ -308,7 +309,7 @@ public final class SettingsActivity extends Activity {
     private View buildTopBar(String title) {
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(page.dp(4), page.dp(8), page.dp(12), page.dp(8));
+        bar.setPaddingRelative(page.dp(4), page.dp(8), page.dp(12), page.dp(8));
         View back = page.iconButton(R.drawable.ic_back, palette.text, getString(R.string.action_back),
                 v -> showPage(Page.HOME));
         bar.addView(back, new LinearLayout.LayoutParams(page.dp(48), page.dp(48)));

@@ -31,4 +31,14 @@ public class SpokenPunctuationTest {
         assertTrue(SpokenPunctuation.endsSentence("Quoi?"));
         assertFalse(SpokenPunctuation.endsSentence("Bonjour,"));
     }
+
+    @Test
+    public void convertsArabicSpokenPunctuation() {
+        assertEquals("مرحبا، كيف حالك؟", SpokenPunctuation.apply("مرحبا فاصلة كيف حالك علامة استفهام", "ar-SA", true));
+        assertEquals("شكرا؛ إلى اللقاء.", SpokenPunctuation.apply("شكرا فاصلة منقوطة إلى اللقاء نقطة", "ar-MA", true));
+        assertEquals("نعم\nلا", SpokenPunctuation.apply("نعم سطر جديد لا", "ar-EG", false));
+        assertEquals("inside the sentence, the word stays", "نقطة مهمة جدا", SpokenPunctuation.apply("نقطة مهمة جدا", "ar-SA", true));
+        assertTrue(SpokenPunctuation.startsWithSign("، نعم"));
+        assertTrue(SpokenPunctuation.endsSentence("كيف حالك؟"));
+    }
 }
