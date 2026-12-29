@@ -490,14 +490,13 @@ int DtwDecoder::zoneFor(float x, float y) const {
 }
 
 void DtwDecoder::updateZoneBias(float raw_x, float raw_y, int key_idx) {
-    const float max_step = 0.35f * key_width_px_;
-    const float max_bias = 0.22f * key_width_px_;
-    const float dx = std::max(-max_step, std::min(max_step, key_x_[key_idx] - raw_x));
-    const float dy = std::max(-max_step, std::min(max_step, key_y_[key_idx] - raw_y));
+    const float max_step = 0.35f;
+    const float dx = std::max(-max_step, std::min(max_step, (key_x_[key_idx] - raw_x) / key_width_px_));
+    const float dy = std::max(-max_step, std::min(max_step, (key_y_[key_idx] - raw_y) / key_width_px_));
     const int z = zoneFor(key_x_[key_idx], key_y_[key_idx]);
     const float alpha = 0.08f;
-    bias_x_[z] = std::max(-max_bias, std::min(max_bias, bias_x_[z] * (1.0f - alpha) + dx * alpha));
-    bias_y_[z] = std::max(-max_bias, std::min(max_bias, bias_y_[z] * (1.0f - alpha) + dy * alpha));
+    bias_x_[z] = std::max(-kMaxBias, std::min(kMaxBias, bias_x_[z] * (1.0f - alpha) + dx * alpha));
+    bias_y_[z] = std::max(-kMaxBias, std::min(kMaxBias, bias_y_[z] * (1.0f - alpha) + dy * alpha));
     if (bias_n_[z] < 1000) bias_n_[z]++;
 }
 
@@ -977,8 +976,8 @@ std::vector<CandidateResult> DtwDecoder::decode(const float* raw_x, const float*
     for (int i = 0; i < n_; ++i) {
         const int z = zoneFor(trace_x_[i], trace_y_[i]);
         if (bias_n_[z] >= 5) {
-            trace_x_[i] += bias_x_[z];
-            trace_y_[i] += bias_y_[z];
+            trace_x_[i] += bias_x_[z] * key_width_px_;
+            trace_y_[i] += bias_y_[z] * key_width_px_;
         }
     }
     extractPivots();
@@ -1240,9 +1239,46 @@ void DtwDecoder::learnTrace(const float* raw_x, const float* raw_y, int point_co
     memory_.push_back(std::move(ex));
 }
 
+// First line of the exported memory, when a finger offset was learned: "#bias<TAB>x,y,n;x,y,n;...",
+// one group per zone, offsets in key widths. A single tab: older versions skip the line.
+static constexpr char kBiasTag[] = "#bias\t";
+
+void DtwDecoder::clearTraceMemory() {
+    memory_.clear();
+    bias_x_.fill(0.0f);
+    bias_y_.fill(0.0f);
+    bias_n_.fill(0);
+}
+
+void DtwDecoder::parseBiasLine(const char* p) {
+    std::array<float, kZones> x{}, y{};
+    std::array<int, kZones> n{};
+    for (int z = 0; z < kZones; ++z) {
+        int used = 0;
+        if (sscanf(p, "%f,%f,%d%n", &x[z], &y[z], &n[z], &used) != 3) return;  // damaged: start afresh
+        if (!std::isfinite(x[z]) || !std::isfinite(y[z])) return;
+        x[z] = std::max(-kMaxBias, std::min(kMaxBias, x[z]));
+        y[z] = std::max(-kMaxBias, std::min(kMaxBias, y[z]));
+        n[z] = std::max(0, std::min(1000, n[z]));
+        p += used;
+        if (*p == ';') ++p;
+    }
+    bias_x_ = x;
+    bias_y_ = y;
+    bias_n_ = n;
+}
+
 std::string DtwDecoder::exportTraceMemory() const {
     std::string out;
-    char buf[32];
+    char buf[64];
+    if (std::any_of(bias_n_.begin(), bias_n_.end(), [](int n) { return n > 0; })) {
+        out += kBiasTag;
+        for (size_t z = 0; z < bias_n_.size(); ++z) {
+            snprintf(buf, sizeof(buf), "%s%.4f,%.4f,%d", z ? ";" : "", bias_x_[z], bias_y_[z], bias_n_[z]);
+            out += buf;
+        }
+        out += '\n';
+    }
     for (const auto& e : memory_) {
         out += e.word;
         out += '\t';
@@ -1258,13 +1294,17 @@ std::string DtwDecoder::exportTraceMemory() const {
 }
 
 void DtwDecoder::importTraceMemory(const std::string& tsv) {
-    memory_.clear();
+    clearTraceMemory();
     size_t pos = 0;
     while (pos < tsv.size() && memory_.size() < kMemMax) {
         size_t eol = tsv.find('\n', pos);
         if (eol == std::string::npos) eol = tsv.size();
         const std::string line = tsv.substr(pos, eol - pos);
         pos = eol + 1;
+        if (line.compare(0, sizeof(kBiasTag) - 1, kBiasTag) == 0) {
+            parseBiasLine(line.c_str() + sizeof(kBiasTag) - 1);
+            continue;
+        }
         const size_t t1 = line.find('\t');
         const size_t t2 = t1 == std::string::npos ? t1 : line.find('\t', t1 + 1);
         if (t2 == std::string::npos || t1 == 0) continue;

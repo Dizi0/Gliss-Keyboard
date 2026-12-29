@@ -15,8 +15,8 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * Local-only clipboard history with pinned snippets. Never records clips while a password field is
- * active or when Android marks the clip as sensitive (EXTRA_IS_SENSITIVE on Android 13+).
+ * Local-only clipboard history with pinned snippets. Never records clips copied while a password or
+ * incognito field is active, or when Android marks the clip as sensitive (EXTRA_IS_SENSITIVE on Android 13+).
  */
 public final class ClipboardStore {
 
@@ -46,6 +46,8 @@ public final class ClipboardStore {
     private final List<Entry> entries = new ArrayList<>();
     private String pendingClipText;
     private String consumedClipText;
+    /** The clip seen in a private field: still on the clipboard later, it must not be recorded then. */
+    private String privateClip;
 
     public static synchronized ClipboardStore get(Context context) {
         if (instance == null) {
@@ -169,8 +171,7 @@ public final class ClipboardStore {
     }
 
     /** Captures the current primary clip if it is non-sensitive text. */
-    public void captureFromSystem(Context context, boolean passwordMode) {
-        if (passwordMode) return;
+    public void captureFromSystem(Context context, boolean privateField) {
         ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
         if (cm == null || !cm.hasPrimaryClip()) return;
         ClipDescription desc = cm.getPrimaryClipDescription();
@@ -184,6 +185,13 @@ public final class ClipboardStore {
         if (clip == null || clip.getItemCount() == 0) return;
         CharSequence cs = clip.getItemAt(0).coerceToText(context);
         if (cs != null && cs.length() > 0) {
+            // The time tells a new copy of the same text from the private one (Android 8+).
+            String id = (Build.VERSION.SDK_INT >= 26 && desc != null ? desc.getTimestamp() + ":" : "") + cs;
+            if (privateField) {
+                privateClip = id;
+                return;
+            }
+            if (id.equals(privateClip)) return;
             recordClip(cs.toString());
         }
     }

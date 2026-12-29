@@ -139,10 +139,14 @@ public:
      * Uses the current layout: call after updateLayout().
      */
     void learnTrace(const float* raw_x, const float* raw_y, int point_count, const std::string& word, bool corrected);
-    /** One example per line: "word<TAB>weight<TAB>x,y,x,y..." (normalised trace). */
+    /**
+     * Everything learned from the traces: the finger offset of each zone ("#bias" line, see
+     * updateZoneBias), then one example per line: "word<TAB>weight<TAB>x,y,x,y..." (normalised trace).
+     */
     std::string exportTraceMemory() const;
+    /** Replaces both; an empty text forgets them. */
     void importTraceMemory(const std::string& tsv);
-    void clearTraceMemory() { memory_.clear(); }
+    void clearTraceMemory();
     size_t traceMemorySize() const { return memory_.size(); }
 
     /** Whether the dictionary has `word` (any case), elided forms included (l'ami). */
@@ -250,10 +254,14 @@ private:
     void extractPivots();
     float pivotPenalty(int len, float norm_scale) const;
 
-    // Per-zone motor bias (3 cols x 2 rows) learned from validated gestures ("rodage moteur").
-    std::array<float, 6> bias_x_{};
-    std::array<float, 6> bias_y_{};
-    std::array<int, 6> bias_n_{};
+    // Per-zone motor bias (3 cols x 2 rows) learned from validated gestures ("rodage moteur"), in
+    // key widths so it holds on any keyboard size. Saved with the trace memory.
+    static constexpr int kZones = 6;
+    static constexpr float kMaxBias = 0.22f;
+    std::array<float, kZones> bias_x_{};
+    std::array<float, kZones> bias_y_{};
+    std::array<int, kZones> bias_n_{};
+    void parseBiasLine(const char* p);
     int zoneFor(float x, float y) const;
     void updateZoneBias(float raw_x, float raw_y, int key_idx);
 

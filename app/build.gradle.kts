@@ -20,8 +20,8 @@ android {
         applicationId = "io.github.dizi0.gliss"
         minSdk = 21
         targetSdk = 34
-        versionCode = 4090000
-        versionName = "4.9.0"
+        versionCode = 4100000
+        versionName = "4.10.0"
         ndk {
             abiFilters += listOf("arm64-v8a", "x86_64")
         }
@@ -62,12 +62,15 @@ android {
     }
 
     testOptions {
+        unitTests.isIncludeAndroidResources = true  // Robolectric: real views and strings
         unitTests.all {
             it.maxHeapSize = "1536m"
+            it.maxParallelForks = 2  // the two Robolectric classes side by side
         }
     }
 }
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
 }

@@ -601,7 +601,7 @@ public final class CandidatesBarView extends LinearLayout {
             badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
             badge.setGravity(Gravity.CENTER);
             badge.setPadding(dp(4), 0, dp(4), 0);
-            badge.setContentDescription("Incognito");
+            badge.setContentDescription(getContext().getString(R.string.bar_incognito));
             container.addView(badge, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT));
         }
     }

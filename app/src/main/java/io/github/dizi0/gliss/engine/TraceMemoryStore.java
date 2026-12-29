@@ -17,7 +17,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Keeps the decoder's memory of the user's traces (DtwDecoder::learnTrace) in
- * files/trace_memory.tsv. The first time, it is rebuilt from the gesture journal if there is one.
+ * files/trace_memory.tsv, finger offset included. The first time, it is rebuilt from the gesture journal if there is one.
  */
 final class TraceMemoryStore {
 
