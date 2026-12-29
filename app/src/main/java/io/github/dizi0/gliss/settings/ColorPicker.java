@@ -32,12 +32,18 @@ final class ColorPicker extends SettingsUi {
     };
 
     private final FrameLayout host;
+    private final Runnable onClosed;
     /** Closes the open panel as "Annuler"; null when none is open. */
     private Runnable cancelAction;
 
-    ColorPicker(Context ctx, FrameLayout host) {
-        super(ctx);
+    ColorPicker(Context ctx, Palette colors, FrameLayout host, Runnable onClosed) {
+        super(ctx, colors);
         this.host = host;
+        this.onClosed = onClosed;
+    }
+
+    boolean isOpen() {
+        return cancelAction != null;
     }
 
     /** Back button: closes the panel, false when none is open. */
@@ -66,7 +72,7 @@ final class ColorPicker extends SettingsUi {
         box.setPadding(dp(20), dp(8), dp(20), dp(4));
 
         View preview = new View(ctx);
-        TextView hex = text("", 13, TEXT_2, false);
+        TextView hex = text("", 13, colors.text2, false);
         hex.setGravity(Gravity.CENTER);
         box.addView(preview, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)));
         box.addView(hex);
@@ -74,7 +80,7 @@ final class ColorPicker extends SettingsUi {
         SeekBar[] bars = new SeekBar[3];
         Runnable[] paintBars = new Runnable[1];
         Runnable show = () -> {
-            preview.setBackground(rounded(chosen[0], STROKE, dp(12)));
+            preview.setBackground(rounded(chosen[0], colors.stroke, dp(12)));
             hex.setText(String.format("#%06X", chosen[0] & 0xFFFFFF));
             paintBars[0].run();
             onPick.accept(chosen[0]);
@@ -86,6 +92,7 @@ final class ColorPicker extends SettingsUi {
         for (int c : PICKER_PRESETS) {
             View sw = new View(ctx);
             sw.setBackground(swatchDrawable(c, false));
+            shrinkOnPress(sw);
             sw.setOnClickListener(v -> {
                 Color.colorToHSV(c, hsv);
                 chosen[0] = c;
@@ -145,16 +152,16 @@ final class ColorPicker extends SettingsUi {
             bars[2].setBackground(track(new int[] {
                 Color.BLACK, Color.HSVToColor(new float[] {hsv[0], hsv[1], 1f})}));
         };
-        preview.setBackground(rounded(initial, STROKE, dp(12)));
+        preview.setBackground(rounded(initial, colors.stroke, dp(12)));
         hex.setText(String.format("#%06X", initial & 0xFFFFFF));
         paintBars[0].run();
 
         // Shown over the page, above the test keyboard, so the change is visible live.
-        TextView heading = text(title, 18, TEXT, true);
+        TextView heading = text(title, 18, colors.text, true);
         heading.setPadding(dp(20), dp(18), dp(20), dp(4));
         LinearLayout panel = new LinearLayout(ctx);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackground(rounded(SURFACE, STROKE, dp(20)));
+        panel.setBackground(rounded(colors.surface, colors.stroke, dp(20)));
         panel.setClickable(true);
         panel.addView(heading);
         ScrollView scroll = new ScrollView(ctx);
@@ -163,8 +170,8 @@ final class ColorPicker extends SettingsUi {
         LinearLayout actions = new LinearLayout(ctx);
         actions.setGravity(Gravity.END);
         actions.setPadding(dp(16), dp(8), dp(16), dp(16));
-        TextView cancel = pill(getString(R.string.cancel), SURFACE_2, TEXT);
-        TextView ok = pill("OK", ACCENT, ON_ACCENT);
+        TextView cancel = pill(getString(R.string.cancel), colors.surface2, colors.text);
+        TextView ok = pill("OK", colors.accent, colors.onAccent);
         actions.addView(cancel);
         LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -180,6 +187,7 @@ final class ColorPicker extends SettingsUi {
         Runnable close = () -> {
             host.removeView(scrim);
             cancelAction = null;
+            onClosed.run();
         };
         Runnable putBack = () -> {
             onPick.accept(initial);

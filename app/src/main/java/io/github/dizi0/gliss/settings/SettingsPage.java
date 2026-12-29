@@ -18,7 +18,7 @@ abstract class SettingsPage extends SettingsUi {
     final List<Runnable> selectionRefreshers = new ArrayList<>();
 
     SettingsPage(SettingsActivity activity) {
-        super(activity);
+        super(activity, activity.palette());
         this.activity = activity;
         this.prefs = activity.prefs();
     }
@@ -76,15 +76,28 @@ abstract class SettingsPage extends SettingsUi {
                 .switchingKeyboard(prefs.languageOf(from).layout, prefs.spaceLabelFor(from), toMode, toLabel);
     }
 
+    /** Sideways scroll to keep when the page is rebuilt in other colours. */
+    int sideScroll() {
+        return 0;
+    }
+
+    void restoreSideScroll(int x) {}
+
     View demo(GestureDemoView.Demo d) {
         // The tips show Latin words: an Arabic keyboard demonstrates them on QWERTY.
         QwertyLayoutModel.Mode mode = prefs.getDefaultLayout() == QwertyLayoutModel.Mode.ARABIC
                 ? QwertyLayoutModel.Mode.QWERTY : prefs.getDefaultLayout();
         GestureDemoView v = new GestureDemoView(activity, mode, prefs.getTheme(),
-                prefs.getEffectiveTrailColor(), prefs.getSpaceLabel(), d);
+                prefs.getEffectiveTrailColor(), prefs.getSpaceLabel(), d, false);
         v.setClipToOutline(true);
-        v.setBackground(rounded(prefs.getTheme().boardBgColor, STROKE, dp(12)));
+        v.setBackground(rounded(prefs.getTheme().boardBgColor, prefs.getTheme().boardBgColor, dp(14)));
         return v;
+    }
+
+    /** The word the demos write, in the language in use. */
+    GestureDemoView.Demo swipeDemo() {
+        String word = prefs.getActiveLanguage().dictionary == KeyboardPreferences.Dictionary.EN ? "hello" : "bonjour";
+        return GestureDemoView.Demo.swipe(word, "", word + " ");
     }
 
     LinearLayout.LayoutParams demoParams() {

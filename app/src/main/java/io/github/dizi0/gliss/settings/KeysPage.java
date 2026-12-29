@@ -1,6 +1,5 @@
 package io.github.dizi0.gliss.settings;
 
-import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -79,21 +78,19 @@ final class KeysPage extends SettingsPage {
             char cur = left ? prefs.getLeftOfSpace() : prefs.getRightOfSpace();
             for (int i = 0; i < chips.size(); i++) {
                 boolean on = KeyboardPreferences.SIDE_KEY_CHOICES[i] == cur;
-                chips.get(i).setTextColor(on ? ON_ACCENT : TEXT);
-                chips.get(i).setBackground(rounded(on ? ACCENT : BG, on ? ACCENT : STROKE, dp(10)));
+                paintChoice(chips.get(i), on);
             }
         };
         for (char ch : KeyboardPreferences.SIDE_KEY_CHOICES) {
-            TextView chip = text(String.valueOf(ch), 18, TEXT, true);
-            chip.setGravity(Gravity.CENTER);
+            TextView chip = choiceChip(String.valueOf(ch), 18);
             chip.setOnClickListener(v -> {
                 if (left) prefs.setSideKeys(ch, prefs.getRightOfSpace());
                 else prefs.setSideKeys(prefs.getLeftOfSpace(), ch);
                 refreshLivePreviewAppearance();
             });
             chips.add(chip);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(40), 1f);
-            lp.rightMargin = dp(5);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(42), 1f);
+            if (row.getChildCount() > 0) lp.setMarginStart(dp(5));
             row.addView(chip, lp);
         }
         selectionRefreshers.add(refresh);

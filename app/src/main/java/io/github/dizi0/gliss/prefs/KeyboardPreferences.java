@@ -38,6 +38,7 @@ public final class KeyboardPreferences {
     private static final String KEY_BG_IMAGE = "background_image_seq";
     private static final String KEY_BG_DIM = "background_dim";
     private static final String KEY_HAND_MODE = "hand_mode";
+    private static final String KEY_APP_LOOK = "app_look";
     /** File (in the app's files dir) holding the keyboard background image. */
     public static final String BACKGROUND_FILE = "keyboard_background.jpg";
 
@@ -120,6 +121,21 @@ public final class KeyboardPreferences {
     /** The letters layout: the active language's (not a separate choice). */
     public QwertyLayoutModel.Mode getDefaultLayout() {
         return getActiveLanguage().layout;
+    }
+
+    /** Look of the settings app: like the phone, or always light or dark. */
+    public enum AppLook { PHONE, LIGHT, DARK }
+
+    public AppLook getAppLook() {
+        try {
+            return AppLook.valueOf(prefs.getString(KEY_APP_LOOK, AppLook.PHONE.name()));
+        } catch (IllegalArgumentException e) {
+            return AppLook.PHONE;
+        }
+    }
+
+    public void setAppLook(AppLook look) {
+        prefs.edit().putString(KEY_APP_LOOK, look.name()).apply();  // the keyboard does not care
     }
 
     public KeyboardTheme getTheme() {

@@ -1,15 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Gliss" parent="android:Theme.Material.NoActionBar">
+    <!-- What the system shows before the app draws; SettingsActivity then sets one of the two below. -->
+    <style name="Theme.Gliss" parent="@style/Theme.GlissLight" />
+
+    <style name="Theme.Gliss.Light" parent="@style/Theme.GlissLight" />
+    <style name="Theme.Gliss.Dark" parent="@style/Theme.GlissDark" />
+
+    <style name="Theme.GlissLight" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#1F6FC4</item>
+        <item name="android:colorPrimary">@color/settings_bg_light</item>
+        <item name="android:colorPrimaryDark">@color/settings_bg_light</item>
+        <item name="android:windowBackground">@color/settings_bg_light</item>
+        <item name="android:statusBarColor">@color/settings_bg_light</item>
+        <item name="android:navigationBarColor">@color/settings_bg_light</item>
+        <item name="android:textColorPrimary">#161B22</item>
+        <item name="android:textColorSecondary">#566273</item>
+    </style>
+
+    <style name="Theme.GlissDark" parent="android:Theme.Material.NoActionBar">
         <item name="android:colorAccent">#5CA8FF</item>
-        <item name="android:colorPrimary">#0E1117</item>
-        <item name="android:colorPrimaryDark">#0E1117</item>
-        <item name="android:windowBackground">@color/settings_bg</item>
-        <item name="android:statusBarColor">@color/settings_bg</item>
-        <item name="android:navigationBarColor">@color/settings_bg</item>
+        <item name="android:colorPrimary">@color/settings_bg_dark</item>
+        <item name="android:colorPrimaryDark">@color/settings_bg_dark</item>
+        <item name="android:windowBackground">@color/settings_bg_dark</item>
+        <item name="android:statusBarColor">@color/settings_bg_dark</item>
+        <item name="android:navigationBarColor">@color/settings_bg_dark</item>
         <item name="android:textColorPrimary">#E9EDF3</item>
         <item name="android:textColorSecondary">#93A0B2</item>
     </style>
 
-    <color name="settings_bg">#0E1117</color>
+    <!-- As in settings/Palette.java -->
+    <color name="settings_bg_light">#F1F3F8</color>
+    <color name="settings_bg_dark">#0E1117</color>
 </resources>

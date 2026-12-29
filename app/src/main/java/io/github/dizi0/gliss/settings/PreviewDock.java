@@ -4,13 +4,14 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.drawable.GradientDrawable;
+import android.graphics.Color;
 import android.os.SystemClock;
 import android.speech.RecognizerIntent;
 import android.text.InputType;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.DecelerateInterpolator;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethodManager;
@@ -46,6 +47,8 @@ final class PreviewDock extends SettingsUi {
 
     private final LinearLayout root;
     private EditText testInput;
+    private final List<TextView> fieldChips = new ArrayList<>();
+    private int fieldChosen;
     private InputConnection testConnection;
     private TypingController previewTyping;
     private CandidatesBarView previewBar;
@@ -56,7 +59,7 @@ final class PreviewDock extends SettingsUi {
     private boolean wanted = true;
 
     PreviewDock(SettingsActivity activity) {
-        super(activity);
+        super(activity, activity.palette());
         this.activity = activity;
         this.prefs = activity.prefs();
         root = buildRoot();
@@ -77,7 +80,14 @@ final class PreviewDock extends SettingsUi {
     }
 
     void showIfWanted() {
+        boolean rises = wanted && root.getVisibility() != View.VISIBLE && root.isAttachedToWindow();
         root.setVisibility(wanted ? View.VISIBLE : View.GONE);
+        if (rises) {
+            root.setTranslationY(dp(56));
+            root.setAlpha(0f);
+            root.animate().translationY(0f).alpha(1f).setDuration(200)
+                    .setInterpolator(new DecelerateInterpolator(1.6f)).start();
+        }
     }
 
     /** For a moment: a field of the page is using the system keyboard. */
@@ -115,8 +125,6 @@ final class PreviewDock extends SettingsUi {
             }
         };
         testInput.setHint(getString(R.string.test_area));
-        testInput.setHintTextColor(TEXT_2);
-        testInput.setTextColor(TEXT);
         testInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         testInput.setMaxLines(3);
         testInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
@@ -129,7 +137,6 @@ final class PreviewDock extends SettingsUi {
             Toast.makeText(activity, getString(R.string.test_action, actionId), Toast.LENGTH_SHORT).show();
             return true;
         });
-        testInput.setBackground(rounded(SURFACE, STROKE, dp(12)));
         testInput.setPadding(dp(14), dp(10), dp(14), dp(10));
 
         // Quick field-type switcher to test Send, Search, Email, Numpad, Password directly
@@ -146,10 +153,9 @@ final class PreviewDock extends SettingsUi {
             {getString(R.string.field_number), InputType.TYPE_CLASS_NUMBER, EditorInfo.IME_ACTION_DONE},
             {getString(R.string.field_password), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD, EditorInfo.IME_ACTION_DONE},
         };
-        List<TextView> fieldChips = new ArrayList<>();
         for (int i = 0; i < fieldModes.length; i++) {
             final int idx = i;
-            TextView chip = pill((String) fieldModes[i][0], i == 0 ? ACCENT : SURFACE_2, i == 0 ? ON_ACCENT : TEXT);
+            TextView chip = pill((String) fieldModes[i][0], 0, 0);
             LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             clp.rightMargin = dp(6);
@@ -162,11 +168,8 @@ final class PreviewDock extends SettingsUi {
                 ei.inputType = it;
                 ei.imeOptions = ime;
                 previewTyping.setEditorInfo(ei);
-                for (int j = 0; j < fieldChips.size(); j++) {
-                    GradientDrawable bg = (GradientDrawable) fieldChips.get(j).getBackground();
-                    bg.setColor(j == idx ? ACCENT : SURFACE_2);
-                    fieldChips.get(j).setTextColor(j == idx ? ON_ACCENT : TEXT);
-                }
+                fieldChosen = idx;
+                paintTestArea();
             });
             fieldChips.add(chip);
             fieldRow.addView(chip, clp);
@@ -354,10 +357,28 @@ final class PreviewDock extends SettingsUi {
         }
     }
 
+    /** The test field and its types sit on the keyboard's board: they take the keyboard's colours. */
+    private void paintTestArea() {
+        KeyboardTheme t = prefs.getTheme();
+        int accent = prefs.getEffectiveTrailColor();
+        int onAccent = KeyboardTheme.isLightColor(accent) ? Color.BLACK : Color.WHITE;
+        for (int i = 0; i < fieldChips.size(); i++) {
+            boolean on = i == fieldChosen;
+            int fill = on ? accent : t.keyBgColor;
+            fieldChips.get(i).setBackground(touchable(rounded(fill, fill, dp(20)), dp(20)));
+            fieldChips.get(i).setTextColor(on ? onAccent : t.keyTextColor);
+        }
+        testInput.setBackground(rounded(t.keyBgColor, t.keyBgColor, dp(14)));
+        testInput.setTextColor(t.keyTextColor);
+        testInput.setHintTextColor(t.hintTextColor);
+        testInput.setPadding(dp(14), dp(10), dp(14), dp(10));
+    }
+
     void refreshAppearance() {
         KeyboardTheme theme = prefs.getTheme();
         root.setBackgroundColor(theme.boardBgColor);
         previewBar.applyTheme(theme, prefs.getEffectiveTrailColor());
+        paintTestArea();
         if (previewEmoji != null) previewEmoji.applyTheme(theme, prefs.getEffectiveTrailColor());
 
         QwertyLayoutModel.Mode cur = previewKeyboard.getLayoutMode();

@@ -3,8 +3,10 @@ package io.github.dizi0.gliss.settings;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.CornerPathEffect;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.os.SystemClock;
@@ -18,7 +20,8 @@ import java.util.Locale;
 
 /**
  * A small looping animation of one gesture on a mini keyboard: a finger swipes, slides, holds or
- * taps, and what it writes appears in the little text line above. Used by the tips page.
+ * taps, and what it writes appears in the little text line above. Used by the home and tips pages;
+ * still, it shows the finished gesture (theme previews, or when the phone wants no animations).
  */
 final class GestureDemoView extends View {
 
@@ -97,18 +100,21 @@ final class GestureDemoView extends View {
 
     private final QwertyLayoutModel model = new QwertyLayoutModel();
     private final QwertyLayoutModel afterModel;  // language demos: the keyboard switched to
-    private final KeyboardTheme theme;
-    private final int accent;
+    private KeyboardTheme theme;
     private final Demo demo;
     private final String spaceLabel;
     private final float density;
+    private final boolean still;
+    private final Rect visible = new Rect();
+    private float scale = 1f;  // small previews: everything smaller
 
     private final Paint keyPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint labelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint hintPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint trailPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint touchPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint handPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint fingerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint fingerRingPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint fieldPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint fieldTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint menuPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -124,10 +130,9 @@ final class GestureDemoView extends View {
     private boolean running;
 
     GestureDemoView(Context context, QwertyLayoutModel.Mode mode, KeyboardTheme theme, int accent,
-                    String spaceLabel, Demo demo) {
+                    String spaceLabel, Demo demo, boolean still) {
         super(context);
-        this.theme = theme;
-        this.accent = accent;
+        this.still = still || !SettingsUi.animationsOn(context);
         this.demo = demo;
         this.spaceLabel = demo.fromLabel != null ? demo.fromLabel : spaceLabel;
         this.density = context.getResources().getDisplayMetrics().density;
@@ -140,41 +145,51 @@ final class GestureDemoView extends View {
         }
 
         Typeface medium = Typeface.create("sans-serif-medium", Typeface.NORMAL);
-        labelPaint.setColor(theme.keyTextColor);
         labelPaint.setTextAlign(Paint.Align.CENTER);
         labelPaint.setTypeface(medium);
-        hintPaint.setColor(theme.hintTextColor);
         hintPaint.setTextAlign(Paint.Align.RIGHT);
-        hintPaint.setTextSize(7.5f * density);
-        trailPaint.setColor(accent);
         trailPaint.setStyle(Paint.Style.STROKE);
-        trailPaint.setStrokeWidth(4f * density);
         trailPaint.setStrokeCap(Paint.Cap.ROUND);
         trailPaint.setStrokeJoin(Paint.Join.ROUND);
+        fingerRingPaint.setStyle(Paint.Style.STROKE);
+        fingerRingPaint.setStrokeWidth(2.5f * density);
+        fieldTextPaint.setTypeface(medium);
+        menuPaint.setShadowLayer(6f * density, 0, 2f * density, Color.argb(120, 0, 0, 0));
+        menuTextPaint.setTypeface(medium);
+        if (demo.kind == Demo.Kind.HOLD_MENU) setLayerType(LAYER_TYPE_SOFTWARE, null);  // the menu's shadow
+        setColors(theme, accent);
+    }
+
+    /** The keyboard's look changed (the custom theme's colours). */
+    void setColors(KeyboardTheme theme, int accent) {
+        this.theme = theme;
+        labelPaint.setColor(theme.keyTextColor);
+        hintPaint.setColor(theme.hintTextColor);
+        trailPaint.setColor(accent);
         touchPaint.setColor(accent);
-        handPaint.setTextSize(26f * density);
-        handPaint.setTextAlign(Paint.Align.CENTER);
+        fingerRingPaint.setColor(accent);
         fieldPaint.setColor(theme.barBgColor);
         fieldTextPaint.setColor(theme.keyTextColor);
-        fieldTextPaint.setTextSize(14f * density);
-        fieldTextPaint.setTypeface(medium);
         menuPaint.setColor(theme.fnKeyBgColor);
-        menuPaint.setShadowLayer(6f * density, 0, 2f * density, Color.argb(120, 0, 0, 0));
         menuSelPaint.setColor(accent);
         menuTextPaint.setColor(theme.keyTextColor);
-        menuTextPaint.setTypeface(medium);
-        setLayerType(LAYER_TYPE_SOFTWARE, null);  // the menu's shadow
+        invalidate();
     }
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int w = MeasureSpec.getSize(widthMeasureSpec);
-        setMeasuredDimension(w, Math.round(w * 0.56f));
+        setMeasuredDimension(w, Math.round(Math.min(w * 0.56f, 220f * density)));  // capped on its side
     }
 
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
-        stripH = 34f * density;
+        scale = Math.min(1f, w / (320f * density));
+        stripH = 34f * density * scale;
+        hintPaint.setTextSize(7.5f * density * scale);
+        fieldTextPaint.setTextSize(14f * density * scale);
+        trailPaint.setStrokeWidth(4.5f * density * Math.max(0.65f, scale));
+        trailPaint.setPathEffect(new CornerPathEffect(16f * density * scale));  // as a finger rounds the turns
         model.layout(w, Math.round(h - stripH));
         if (afterModel != null) afterModel.layout(w, Math.round(h - stripH));
         labelPaint.setTextSize(Math.min(15f * density, w / 30f));
@@ -222,7 +237,7 @@ final class GestureDemoView extends View {
         long total = IDLE_MS + gestureMs() + RESULT_MS;
         long t = (SystemClock.uptimeMillis() - start) % total - IDLE_MS;  // < 0: idle
         long g = gestureMs();
-        boolean done = t >= g;
+        boolean done = still || t >= g;
 
         c.drawColor(theme.boardBgColor);
         drawField(c, done, t);
@@ -235,20 +250,44 @@ final class GestureDemoView extends View {
         }
         c.restore();
 
+        if (still) {
+            if (demo.kind == Demo.Kind.SWIPE) drawTrail(c, 1f);
+            return;
+        }
         if (t >= 0 && !done) {
             switch (demo.kind) {
-                case SWIPE -> drawSwipe(c, t, g);
+                case SWIPE -> {
+                    trailPaint.setAlpha(220);
+                    float[] at = drawTrail(c, (float) t / g);
+                    drawFinger(c, at[0], at[1], true, 1f);
+                }
                 case HOLD_MENU -> drawHold(c, t);
                 case DOUBLE_TAP -> drawTaps(c, t);
             }
         } else if (done && t < g + 250) {
             // The finger lifts off where it ended.
             float[] end = endPoint();
-            handPaint.setAlpha((int) (255 * (1f - (t - g) / 250f)));
-            drawHand(c, end[0], end[1], false);
-            handPaint.setAlpha(255);
+            float left = 1f - (t - g) / 250f;
+            if (demo.kind == Demo.Kind.SWIPE) {
+                trailPaint.setAlpha(Math.round(220 * left));
+                drawTrail(c, 1f);
+            }
+            drawFinger(c, end[0], end[1], false, left);
         }
-        if (running) postInvalidateOnAnimation();
+        if (running) scheduleNextFrame(t, g);
+    }
+
+    /** Full speed only while something moves, and is on screen. */
+    private void scheduleNextFrame(long t, long g) {
+        if (!getLocalVisibleRect(visible)) {
+            postInvalidateDelayed(300);
+        } else if (t < 0) {
+            postInvalidateDelayed(Math.min(100, -t));
+        } else if (t > g + 250) {
+            postInvalidateDelayed(100);  // the cursor blinks
+        } else {
+            postInvalidateOnAnimation();
+        }
     }
 
     private float[] endPoint() {
@@ -257,12 +296,12 @@ final class GestureDemoView extends View {
     }
 
     private void drawField(Canvas c, boolean done, long t) {
-        float pad = 6f * density;
+        float pad = 6f * density * scale;
         r.set(pad, pad * 0.8f, getWidth() - pad, stripH - pad * 0.6f);
-        c.drawRoundRect(r, 8f * density, 8f * density, fieldPaint);
+        c.drawRoundRect(r, 8f * density * scale, 8f * density * scale, fieldPaint);
         String text = demo.before + (done ? demo.result : "");
         float baseline = r.centerY() - (fieldTextPaint.descent() + fieldTextPaint.ascent()) / 2f;
-        float x = r.left + 10f * density;
+        float x = r.left + 10f * density * scale;
         // Keep the end of long text visible.
         float w = fieldTextPaint.measureText(text);
         float maxW = r.width() - 24f * density;
@@ -270,7 +309,7 @@ final class GestureDemoView extends View {
         c.save();
         c.clipRect(r);
         c.drawText(text, x, baseline, fieldTextPaint);
-        if ((SystemClock.uptimeMillis() / 500) % 2 == 0) {
+        if (!still && (SystemClock.uptimeMillis() / 500) % 2 == 0) {
             float cx = x + w + 2f * density;
             fieldTextPaint.setAlpha(170);
             c.drawRect(cx, r.top + 7f * density, cx + 1.5f * density, r.bottom - 7f * density, fieldTextPaint);
@@ -280,7 +319,7 @@ final class GestureDemoView extends View {
     }
 
     private void drawKeys(Canvas c, QwertyLayoutModel model, String spaceLabel) {
-        float rad = 5f * density;
+        float rad = 5f * density * Math.max(0.7f, scale);
         for (QwertyLayoutModel.KeySpec k : model.getKeys()) {
             boolean fn = k.code < 0 || k.code == QwertyLayoutModel.KEYCODE_ENTER;
             keyPaint.setColor(fn ? theme.fnKeyBgColor : theme.keyBgColor);
@@ -297,7 +336,7 @@ final class GestureDemoView extends View {
             c.drawText(label, r.centerX(), r.centerY() - (m.descent + m.ascent) / 2f, labelPaint);
             labelPaint.setTextSize(size);
             labelPaint.setColor(theme.keyTextColor);
-            if (k.hint != null) {
+            if (k.hint != null && scale > 0.75f) {
                 c.drawText(k.hint, r.right - 2.5f * density, r.top + 8.5f * density, hintPaint);
             }
         }
@@ -315,20 +354,21 @@ final class GestureDemoView extends View {
         };
     }
 
-    private void drawSwipe(Canvas c, long t, long g) {
+    /** The trail up to `progress` (0..1) of the gesture; returns where it ends. */
+    private float[] drawTrail(Canvas c, float progress) {
         int n = px.length;
-        float pos = n <= 1 ? 0 : (float) t / g * (n - 1);
+        if (n < 2) return new float[] {px[0], py[0]};
+        float pos = Math.min(1f, progress) * (n - 1);
         int seg = Math.min(n - 2, (int) pos);
-        float f = n <= 1 ? 0 : pos - Math.max(0, seg);
+        float f = pos - seg;
         trail.reset();
         trail.moveTo(px[0], py[0]);
         for (int i = 1; i <= seg; i++) trail.lineTo(px[i], py[i]);
-        float x = n <= 1 ? px[0] : px[Math.max(0, seg)] + (px[Math.max(0, seg) + 1] - px[Math.max(0, seg)]) * f;
-        float y = n <= 1 ? py[0] : py[Math.max(0, seg)] + (py[Math.max(0, seg) + 1] - py[Math.max(0, seg)]) * f;
+        float x = px[seg] + (px[seg + 1] - px[seg]) * f;
+        float y = py[seg] + (py[seg + 1] - py[seg]) * f;
         trail.lineTo(x, y);
-        trailPaint.setAlpha(220);
         c.drawPath(trail, trailPaint);
-        drawHand(c, x, y, true);
+        return new float[] {x, y};
     }
 
     private void drawHold(Canvas c, long t) {
@@ -342,7 +382,7 @@ final class GestureDemoView extends View {
             r.set(x - rr, y - rr, x + rr, y + rr);
             c.drawArc(r, -90, 360f * t / HOLD_MS, false, touchPaint);
             touchPaint.setStyle(Paint.Style.FILL);
-            drawHand(c, x, y, true);
+            drawFinger(c, x, y, true, 1f);
             return;
         }
         long m = t - HOLD_MS;
@@ -351,7 +391,7 @@ final class GestureDemoView extends View {
         drawMenu(c, sel);
         float[] to = demo.pick >= 0 ? menuItemCenter(demo.pick) : new float[] {x, y};
         float ease = f * f * (3 - 2 * f);
-        drawHand(c, x + (to[0] - x) * ease, y + (to[1] - y) * ease, true);
+        drawFinger(c, x + (to[0] - x) * ease, y + (to[1] - y) * ease, true, 1f);
     }
 
     private void drawTaps(Canvas c, long t) {
@@ -361,7 +401,7 @@ final class GestureDemoView extends View {
             touchPaint.setAlpha(90);
             c.drawCircle(x, y, 16f * density, touchPaint);
         }
-        drawHand(c, x, y, down);
+        drawFinger(c, x, y, down, 1f);
     }
 
     // Menu geometry: above the held key, rows (vertical) or cells (horizontal).
@@ -420,15 +460,18 @@ final class GestureDemoView extends View {
         }
     }
 
-    /** A pointing hand whose fingertip is at (x, y), and the touch spot when pressing. */
-    private void drawHand(Canvas c, float x, float y, boolean pressing) {
+    /** The fingertip: a light disc ringed with the accent, wider when it presses. */
+    private void drawFinger(Canvas c, float x, float y, boolean pressing, float opacity) {
         if (pressing) {
             touchPaint.setStyle(Paint.Style.FILL);
-            touchPaint.setAlpha(70);
-            c.drawCircle(x, y, 13f * density, touchPaint);
+            touchPaint.setAlpha(60);
+            c.drawCircle(x, y, 17f * density, touchPaint);
         }
-        Paint.FontMetrics fm = handPaint.getFontMetrics();
-        // The emoji's fingertip is near the top centre of its glyph.
-        c.drawText("👆", x + 3f * density, y - fm.ascent * 0.88f, handPaint);
+        fingerPaint.setColor(Color.WHITE);
+        fingerPaint.setAlpha(Math.round(235 * opacity));
+        fingerRingPaint.setAlpha(Math.round(255 * opacity));
+        float rad = (pressing ? 9f : 8f) * density;
+        c.drawCircle(x, y, rad, fingerPaint);
+        c.drawCircle(x, y, rad, fingerRingPaint);
     }
 }

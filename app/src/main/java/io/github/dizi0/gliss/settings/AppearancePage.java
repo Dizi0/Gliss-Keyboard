@@ -1,21 +1,21 @@
 package io.github.dizi0.gliss.settings;
 
+import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.FrameLayout;
-import android.widget.GridLayout;
 import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import io.github.dizi0.gliss.R;
+import io.github.dizi0.gliss.ime.QwertyLayoutModel;
 import io.github.dizi0.gliss.prefs.KeyboardPreferences;
 import io.github.dizi0.gliss.prefs.KeyboardTheme;
 import java.io.File;
-import java.util.ArrayList;
-import java.util.List;
 
 /** Theme, trail, background image and keyboard size. */
 final class AppearancePage extends SettingsPage {
@@ -25,6 +25,10 @@ final class AppearancePage extends SettingsPage {
         Color.parseColor("#2ECC71"), Color.parseColor("#BB86FC"), Color.parseColor("#FFD54F"),
         Color.parseColor("#FFFFFF"),
     };
+
+    private static final int TILE_DP = 208;
+
+    private HorizontalScrollView carousel;
 
     AppearancePage(SettingsActivity activity) {
         super(activity);
@@ -37,24 +41,21 @@ final class AppearancePage extends SettingsPage {
         int[] custom = prefs.getCustomColors();
         KeyboardTheme.CUSTOM.setCustomColors(custom[0], custom[1], custom[2], custom[3]);
 
-        LinearLayout themes = card();
-        GridLayout grid = new GridLayout(activity);
-        grid.setColumnCount(3);
-        for (KeyboardTheme t : KeyboardTheme.values()) {
-            GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
-                    GridLayout.spec(GridLayout.UNDEFINED),
-                    GridLayout.spec(GridLayout.UNDEFINED, 1f));
-            lp.width = 0;
-            lp.setMargins(dp(3), dp(3), dp(3), dp(3));
-            grid.addView(themeTile(t), lp);
-        }
-        themes.addView(grid);
+        addTitle(content, getString(R.string.look_theme));
+        // Edge to edge: the themes slide in from the side of the screen.
+        View themesRow = themeCarousel();
+        content.setClipToPadding(false);
+        themesRow.setPadding(content.getPaddingLeft(), 0, content.getPaddingRight(), 0);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tlp.leftMargin = -content.getPaddingLeft();
+        tlp.rightMargin = -content.getPaddingRight();
+        content.addView(themesRow, tlp);
 
+        LinearLayout themes = card();
         // "Personnalisé": four colours to choose, shown while that theme is selected.
         LinearLayout mine = new LinearLayout(activity);
         mine.setOrientation(LinearLayout.VERTICAL);
-        mine.setPadding(0, dp(10), 0, 0);
-        mine.addView(divider());
         String[] names = {getString(R.string.look_bg), getString(R.string.look_keys), getString(R.string.look_letters), getString(R.string.look_accent)};
         String[] subs = {getString(R.string.look_bg_sub), getString(R.string.look_keys_sub), getString(R.string.look_letters_sub),
                 getString(R.string.look_accent_sub)};
@@ -67,12 +68,14 @@ final class AppearancePage extends SettingsPage {
                 refreshLivePreviewAppearance();
             }));
         }
-        Runnable mineRefresh = () -> mine.setVisibility(
+        Runnable mineRefresh = () -> themes.setVisibility(
                 prefs.getTheme() == KeyboardTheme.CUSTOM ? View.VISIBLE : View.GONE);
         selectionRefreshers.add(mineRefresh);
         mineRefresh.run();
         themes.addView(mine);
-        addSection(content, getString(R.string.look_theme), themes);
+        LinearLayout.LayoutParams clp = cardParams();
+        clp.topMargin = dp(10);
+        content.addView(themes, clp);
 
         LinearLayout trail = card();
         trail.addView(label(getString(R.string.look_colour)));
@@ -83,6 +86,7 @@ final class AppearancePage extends SettingsPage {
             Runnable refresh = () -> swatch.setBackground(swatchDrawable(col, prefs.getEffectiveTrailColor() == col));
             selectionRefreshers.add(refresh);
             refresh.run();
+            shrinkOnPress(swatch);
             swatch.setOnClickListener(v -> {
                 prefs.setTrailColorOverride(col);
                 refreshLivePreviewAppearance();
@@ -92,14 +96,16 @@ final class AppearancePage extends SettingsPage {
             colorRow.addView(swatch, slp);
         }
         // Any other colour: the picker.
-        TextView more = text("+", 18, TEXT, true);
-        more.setGravity(Gravity.CENTER);
+        ImageView more = icon(R.drawable.ic_plus, colors.text, 18);
+        more.setContentDescription(getString(R.string.look_other_colour));
+        shrinkOnPress(more);
         Runnable moreRefresh = () -> {
             int cur = prefs.getEffectiveTrailColor();
             boolean other = true;
             for (int c : TRAIL_SWATCHES) if (c == cur) other = false;
-            more.setBackground(other ? swatchDrawable(cur, true) : rounded(SURFACE_2, STROKE, dp(17)));
-            more.setTextColor(other ? (KeyboardTheme.isLightColor(cur) ? Color.BLACK : Color.WHITE) : TEXT);
+            more.setBackground(other ? swatchDrawable(cur, true) : rounded(colors.surface2, colors.stroke, dp(17)));
+            more.setImageTintList(ColorStateList.valueOf(
+                    other ? (KeyboardTheme.isLightColor(cur) ? Color.BLACK : Color.WHITE) : colors.text));
         };
         selectionRefreshers.add(moreRefresh);
         moreRefresh.run();
@@ -131,6 +137,68 @@ final class AppearancePage extends SettingsPage {
             refreshLivePreviewAppearance();
         });
         addSection(content, getString(R.string.look_size), size);
+
+        LinearLayout app = card();
+        app.addView(caption(getString(R.string.look_app_sub)));
+        app.addView(spacer(8));
+        app.addView(appLookChooser());
+        addSection(content, getString(R.string.look_app), app);
+    }
+
+    /** Light or dark settings: the phone's choice, or the user's. */
+    private View appLookChooser() {
+        LinearLayout row = new LinearLayout(activity);
+        int[] names = {R.string.app_lang_system, R.string.look_app_light, R.string.look_app_dark};
+        KeyboardPreferences.AppLook[] looks = KeyboardPreferences.AppLook.values();
+        for (int i = 0; i < looks.length; i++) {
+            KeyboardPreferences.AppLook look = looks[i];
+            TextView chip = choiceChip(getString(names[i]), 14);
+            paintChoice(chip, look == prefs.getAppLook());
+            chip.setOnClickListener(v -> {
+                if (look == prefs.getAppLook()) return;
+                prefs.setAppLook(look);
+                activity.recreate();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(42), 1f);
+            if (i > 0) lp.setMarginStart(dp(6));
+            row.addView(chip, lp);
+        }
+        return row;
+    }
+
+    @Override
+    int sideScroll() {
+        return carousel.getScrollX();
+    }
+
+    @Override
+    void restoreSideScroll(int x) {
+        carousel.scrollTo(x, 0);
+    }
+
+    /** Every theme as a small keyboard, to slide through; opens on the one in use. */
+    private View themeCarousel() {
+        carousel = new HorizontalScrollView(activity);
+        carousel.setHorizontalScrollBarEnabled(false);
+        carousel.setClipToPadding(false);
+        LinearLayout row = new LinearLayout(activity);
+        for (KeyboardTheme t : KeyboardTheme.values()) {
+            t.resolveSystemColors(activity);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(TILE_DP), ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMarginEnd(dp(10));
+            row.addView(themeTile(t), lp);
+        }
+        carousel.addView(row);
+        int inUse = prefs.getTheme().ordinal();
+        carousel.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View v, int l, int t, int right, int b, int ol, int ot, int or, int ob) {
+                v.removeOnLayoutChangeListener(this);
+                View tile = row.getChildAt(inUse);
+                carousel.scrollTo(row.getLeft() + tile.getLeft() - (right - l - tile.getWidth()) / 2, 0);
+            }
+        });
+        return carousel;
     }
 
     private interface ColorSupplier {
@@ -144,14 +212,16 @@ final class AppearancePage extends SettingsPage {
         row.setPadding(0, dp(10), 0, dp(10));
         LinearLayout col = new LinearLayout(activity);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.addView(text(title, 15, TEXT, false));
-        col.addView(text(subtitle, 12.5f, TEXT_2, false));
+        col.addView(text(title, 15, colors.text, false));
+        col.addView(text(subtitle, 12.5f, colors.text2, false));
         row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         View swatch = new View(activity);
-        Runnable refresh = () -> swatch.setBackground(rounded(current.get(), STROKE, dp(10)));
+        Runnable refresh = () -> swatch.setBackground(rounded(current.get(), colors.stroke, dp(10)));
         selectionRefreshers.add(refresh);
         refresh.run();
         row.addView(swatch, new LinearLayout.LayoutParams(dp(48), dp(34)));
+        rowTouch(row);
+        row.setPadding(0, dp(10), 0, dp(10));
         row.setOnClickListener(v -> activity.colorPicker().open(title, current.get(), onPick));
         return row;
     }
@@ -161,10 +231,10 @@ final class AppearancePage extends SettingsPage {
         card.addView(caption(getString(R.string.look_image_intro)));
         LinearLayout buttons = new LinearLayout(activity);
         buttons.setPadding(0, dp(8), 0, dp(4));
-        TextView choose = pill(getString(R.string.look_choose_image), ACCENT, ON_ACCENT);
+        TextView choose = pill(getString(R.string.look_choose_image), colors.accent, colors.onAccent);
         choose.setOnClickListener(v -> activity.files().pickBackground());
         buttons.addView(choose);
-        TextView remove = pill(getString(R.string.remove), SURFACE_2, TEXT);
+        TextView remove = pill(getString(R.string.remove), colors.surface2, colors.text);
         remove.setOnClickListener(v -> {
             prefs.setBackgroundImageSeq(0);
             new File(activity.getFilesDir(), KeyboardPreferences.BACKGROUND_FILE).delete();
@@ -196,58 +266,41 @@ final class AppearancePage extends SettingsPage {
     private View themeTile(KeyboardTheme t) {
         LinearLayout tile = new LinearLayout(activity);
         tile.setOrientation(LinearLayout.VERTICAL);
-        tile.setGravity(Gravity.CENTER_HORIZONTAL);
-        tile.setPadding(dp(6), dp(6), dp(6), dp(6));
+        tile.setPadding(dp(8), dp(8), dp(8), dp(10));
 
-        // Mini keyboard: board background, three rows of keys, a trail stroke.
-        FrameLayout mini = new FrameLayout(activity);
-        LinearLayout rows = new LinearLayout(activity);
-        rows.setOrientation(LinearLayout.VERTICAL);
-        rows.setPadding(dp(5), dp(6), dp(5), dp(6));
-        List<View> keyViews = new ArrayList<>();
-        List<Boolean> fnFlags = new ArrayList<>();
-        for (int r = 0; r < 3; r++) {
-            LinearLayout keys = new LinearLayout(activity);
-            int n = r == 2 ? 3 : 5;
-            for (int k = 0; k < n; k++) {
-                View key = new View(activity);
-                keyViews.add(key);
-                fnFlags.add(r == 2 && k != 1);
-                LinearLayout.LayoutParams klp = new LinearLayout.LayoutParams(0, dp(10), r == 2 && k == 1 ? 3f : 1f);
-                klp.setMargins(dp(1), dp(1), dp(1), dp(1));
-                keys.addView(key, klp);
-            }
-            rows.addView(keys, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT));
-        }
-        mini.addView(rows);
-        View trail = new View(activity);
-        trail.setRotation(-14f);
-        mini.addView(trail, new FrameLayout.LayoutParams(dp(44), dp(3), Gravity.CENTER));
-        tile.addView(mini, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
+        QwertyLayoutModel.Mode layout = prefs.getDefaultLayout() == QwertyLayoutModel.Mode.ARABIC
+                ? QwertyLayoutModel.Mode.QWERTY : prefs.getDefaultLayout();
+        GestureDemoView mini = new GestureDemoView(activity, layout, t, t.defaultTrailColor,
+                prefs.getSpaceLabel(), swipeDemo(), true);
+        mini.setClipToOutline(true);
+        tile.addView(mini, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextView name = text(t.label(activity), 11.5f, TEXT_2, false);
-        name.setGravity(Gravity.CENTER);
+        LinearLayout foot = new LinearLayout(activity);
+        foot.setGravity(Gravity.CENTER_VERTICAL);
+        foot.setPadding(dp(4), dp(8), dp(2), 0);
+        TextView name = text(t.label(activity), 13.5f, colors.text, false);
         name.setSingleLine(true);
         name.setEllipsize(TextUtils.TruncateAt.END);
-        name.setPadding(0, dp(6), 0, 0);
-        tile.addView(name, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
+        foot.addView(name, new LinearLayout.LayoutParams(0, dp(22), 1f));
+        ImageView check = icon(R.drawable.ic_check, colors.onAccent, 14);
+        check.setBackground(rounded(colors.accent, colors.accent, dp(11)));
+        foot.addView(check, new LinearLayout.LayoutParams(dp(22), dp(22)));
+        tile.addView(foot);
 
         Runnable refresh = () -> {
             boolean sel = prefs.getTheme() == t;  // also refreshes the custom theme's colours
-            mini.setBackground(rounded(t.boardBgColor, t.boardBgColor, dp(10)));
-            for (int i = 0; i < keyViews.size(); i++) {
-                int c = fnFlags.get(i) ? t.fnKeyBgColor : t.keyBgColor;
-                keyViews.get(i).setBackground(rounded(c, c, dp(3)));
-            }
-            trail.setBackground(rounded(t.defaultTrailColor, t.defaultTrailColor, dp(2)));
-            tile.setBackground(rounded(sel ? SURFACE_2 : SURFACE, sel ? ACCENT : SURFACE, dp(12)));
-            name.setTextColor(sel ? TEXT : TEXT_2);
+            mini.setBackground(rounded(t.boardBgColor, t.boardBgColor, dp(12)));
+            mini.setColors(t, sel ? prefs.getEffectiveTrailColor() : t.defaultTrailColor);
+            GradientDrawable shape = rounded(colors.surface, colors.surface, dp(20));
+            if (sel) shape.setStroke(dp(2), colors.accent);
+            tile.setBackground(touchable(shape, dp(20)));
+            tile.setSelected(sel);
+            check.setVisibility(sel ? View.VISIBLE : View.INVISIBLE);
         };
         selectionRefreshers.add(refresh);
         refresh.run();
+        shrinkOnPress(tile);
         tile.setOnClickListener(v -> {
             if (t == KeyboardTheme.CUSTOM) {
                 prefs.setCustomColors(prefs.getCustomColors());

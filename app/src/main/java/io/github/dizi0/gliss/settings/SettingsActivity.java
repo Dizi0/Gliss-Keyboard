@@ -4,11 +4,14 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.WindowManager;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -43,6 +46,9 @@ public final class SettingsActivity extends Activity {
 
     private final SettingsFiles files = new SettingsFiles(this);
     private KeyboardPreferences prefs;
+    private Palette palette;
+    private LinearLayout screen;
+    private ScrollView scroll;
     private PreviewDock dock;
     private ColorPicker colorPicker;
     private FrameLayout pageHost;
@@ -57,8 +63,11 @@ public final class SettingsActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
         prefs = new KeyboardPreferences(this);
+        palette = Palette.of(this, prefs);
+        setTheme(palette.dark ? R.style.Theme_Gliss_Dark : R.style.Theme_Gliss_Light);
+        super.onCreate(savedInstanceState);
+        paintSystemBars();
         if (getIntent() != null && getIntent().getBooleanExtra(EXTRA_REQUEST_MIC, false)) {
             requestMicPermission();
         }
@@ -66,12 +75,12 @@ public final class SettingsActivity extends Activity {
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
                 | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
 
-        LinearLayout screen = new LinearLayout(this);
+        screen = new LinearLayout(this);
         screen.setOrientation(LinearLayout.VERTICAL);
-        screen.setBackgroundColor(SettingsUi.BG);
+        screen.setBackgroundColor(palette.bg);
         screen.setFitsSystemWindows(true);
         pageHost = new FrameLayout(this);
-        colorPicker = new ColorPicker(this, pageHost);
+        colorPicker = newColorPicker();
         dock = new PreviewDock(this);
         screen.addView(pageHost, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         screen.addView(dock.view());
@@ -85,7 +94,7 @@ public final class SettingsActivity extends Activity {
                 // Unknown page name: home.
             }
         }
-        showPage(start);
+        openPage(start);
         dock.initEngineAsync();
     }
 
@@ -140,6 +149,10 @@ public final class SettingsActivity extends Activity {
         return prefs;
     }
 
+    Palette palette() {
+        return palette;
+    }
+
     PreviewDock dock() {
         return dock;
     }
@@ -169,13 +182,71 @@ public final class SettingsActivity extends Activity {
     void refreshLivePreviewAppearance() {
         if (page != null) page.refreshSelections();
         dock.refreshAppearance();
+        followAccent();
+    }
+
+    private ColorPicker newColorPicker() {
+        return new ColorPicker(this, palette, pageHost, this::followAccent);
+    }
+
+    /** The app wears the keyboard's accent: another one repaints the page, in place. */
+    private void followAccent() {
+        if (colorPicker.isOpen() || palette.sameAs(Palette.of(this, prefs))) return;
+        pageHost.post(() -> {
+            Palette now = Palette.of(this, prefs);
+            if (colorPicker.isOpen() || palette.sameAs(now)) return;
+            palette = now;
+            colorPicker = newColorPicker();
+            int y = scroll.getScrollY();
+            int x = page.sideScroll();
+            boolean dockWanted = dock.isWanted();
+            openPage(currentPage);
+            dock.setWanted(dockWanted);
+            refreshDockToggle();
+            ScrollView s = scroll;
+            SettingsPage p = page;
+            // Before the first frame, so nothing jumps.
+            s.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+                @Override
+                public boolean onPreDraw() {
+                    s.getViewTreeObserver().removeOnPreDrawListener(this);
+                    s.scrollTo(0, y);
+                    p.restoreSideScroll(x);
+                    return false;
+                }
+            });
+        });
+    }
+
+    @SuppressWarnings("deprecation")
+    private void paintSystemBars() {
+        if (palette.dark) return;
+        int flags = 0;
+        if (Build.VERSION.SDK_INT >= 23) flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        else getWindow().setStatusBarColor(palette.text);
+        if (Build.VERSION.SDK_INT >= 26) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        else getWindow().setNavigationBarColor(palette.text);
+        getWindow().getDecorView().setSystemUiVisibility(flags);
     }
 
     // ------------------------------------------------------------------------------------------
     // Navigation
     // ------------------------------------------------------------------------------------------
 
+    /** Goes to a page: it slides in from the side it is on. */
     void showPage(Page target) {
+        boolean moved = target != currentPage;
+        boolean back = target == Page.HOME;
+        openPage(target);
+        if (!moved) return;
+        View column = pageHost.getChildAt(0);
+        column.setAlpha(0f);
+        column.setTranslationX(page.dp(back ? -28 : 28));
+        column.animate().alpha(1f).translationX(0f).setDuration(220)
+                .setInterpolator(new DecelerateInterpolator(1.6f)).start();
+    }
+
+    private void openPage(Page target) {
         currentPage = target;
         colorPicker.forget();
         dockToggle = null;
@@ -197,7 +268,8 @@ public final class SettingsActivity extends Activity {
         column.setOrientation(LinearLayout.VERTICAL);
         if (target != Page.HOME) column.addView(buildTopBar(pageTitle(target)));
 
-        ScrollView scroll = new ScrollView(this);
+        scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(false);
         scroll.setFillViewport(true);
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -212,7 +284,12 @@ public final class SettingsActivity extends Activity {
 
     /** Rebuilds a page once the current event is handled. */
     void reopenPage(Page target) {
-        pageHost.post(() -> showPage(target));
+        pageHost.post(() -> {
+            int y = scroll.getScrollY();
+            showPage(target);
+            ScrollView s = scroll;
+            s.post(() -> s.scrollTo(0, y));
+        });
     }
 
     private String pageTitle(Page page) {
@@ -232,19 +309,19 @@ public final class SettingsActivity extends Activity {
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(page.dp(4), page.dp(8), page.dp(12), page.dp(8));
-        TextView back = page.text("←", 22, SettingsUi.TEXT, false);
-        back.setGravity(Gravity.CENTER);
-        back.setOnClickListener(v -> showPage(Page.HOME));
+        View back = page.iconButton(R.drawable.ic_back, palette.text, getString(R.string.action_back),
+                v -> showPage(Page.HOME));
         bar.addView(back, new LinearLayout.LayoutParams(page.dp(48), page.dp(48)));
-        bar.addView(page.text(title, 20, SettingsUi.TEXT, true),
+        bar.addView(page.text(title, 22, palette.text, true),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        bar.addView(newDockToggle());
+        bar.addView(newDockToggle(false));
         return bar;
     }
 
     /** The button that shows or hides the test keyboard, labelled once the page is built. */
-    TextView newDockToggle() {
-        dockToggle = page.pill("", SettingsUi.SURFACE_2, SettingsUi.TEXT);
+    TextView newDockToggle(boolean prominent) {
+        dockToggle = page.pill("", prominent ? palette.accent : palette.surface2, prominent ? palette.onAccent : palette.text);
+        if (!prominent) page.leadingIcon(dockToggle, R.drawable.ic_keys, palette.text);
         dockToggle.setOnClickListener(v -> {
             dock.setWanted(!dock.isWanted());
             refreshDockToggle();

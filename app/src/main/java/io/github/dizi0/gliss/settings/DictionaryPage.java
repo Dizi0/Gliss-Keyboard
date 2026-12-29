@@ -1,6 +1,8 @@
 package io.github.dizi0.gliss.settings;
 
+import android.animation.LayoutTransition;
 import android.content.Context;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -20,7 +22,8 @@ import java.util.List;
 final class DictionaryPage extends SettingsPage {
 
     private final UserDictionaryStore userDict = new UserDictionaryStore(ctx);
-    private LinearLayout userWordsContainer;
+    private FlowLayout wordChips;
+    private View noWords;
 
     DictionaryPage(SettingsActivity activity) {
         super(activity);
@@ -35,28 +38,14 @@ final class DictionaryPage extends SettingsPage {
 
     private View buildTextShortcutsCard() {
         LinearLayout card = card();
-        TextView sub = text(getString(R.string.shortcuts_sub), 12.5f, TEXT_2, false);
+        TextView sub = text(getString(R.string.shortcuts_sub), 12.5f, colors.text2, false);
         sub.setPadding(0, 0, 0, dp(10));
         card.addView(sub);
 
         TextShortcutsStore store = TextShortcutsStore.get(activity);
-        EditText trigInput = new EditText(activity);
-        trigInput.setHint(getString(R.string.shortcuts_trigger_hint));
-        trigInput.setHintTextColor(TEXT_2);
-        trigInput.setTextColor(TEXT);
-        trigInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        trigInput.setSingleLine(true);
-        trigInput.setBackground(rounded(BG, STROKE, dp(10)));
-        trigInput.setPadding(dp(12), dp(8), dp(12), dp(8));
+        EditText trigInput = field(getString(R.string.shortcuts_trigger_hint));
 
-        EditText expInput = new EditText(activity);
-        expInput.setHint(getString(R.string.shortcuts_expansion_hint));
-        expInput.setHintTextColor(TEXT_2);
-        expInput.setTextColor(TEXT);
-        expInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        expInput.setSingleLine(true);
-        expInput.setBackground(rounded(BG, STROKE, dp(10)));
-        expInput.setPadding(dp(12), dp(8), dp(12), dp(8));
+        EditText expInput = field(getString(R.string.shortcuts_expansion_hint));
 
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -78,27 +67,23 @@ final class DictionaryPage extends SettingsPage {
             list.removeAllViews();
             List<TextShortcutsStore.Shortcut> all = store.getAll();
             if (all.isEmpty()) {
-                list.addView(text(getString(R.string.shortcuts_empty), 12.5f, TEXT_2, false));
+                list.addView(text(getString(R.string.shortcuts_empty), 12.5f, colors.text2, false));
                 return;
             }
             for (TextShortcutsStore.Shortcut s : all) {
                 LinearLayout item = new LinearLayout(activity);
                 item.setGravity(Gravity.CENTER_VERTICAL);
-                item.setPadding(0, dp(4), 0, dp(4));
-                TextView tv = text(s.trigger + "  →  " + s.expansion, 13.5f, TEXT, false);
+                TextView tv = text(s.trigger + "  →  " + s.expansion, 13.5f, colors.text, false);
                 item.addView(tv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                TextView del = text("✕", 14, TEXT_2, true);
-                del.setPadding(dp(10), dp(4), dp(4), dp(4));
-                del.setOnClickListener(v -> {
+                item.addView(iconButton(R.drawable.ic_close, colors.text2, getString(R.string.remove), v -> {
                     store.remove(s.trigger);
                     refresh[0].run();
-                });
-                item.addView(del);
+                }), new LinearLayout.LayoutParams(dp(44), dp(44)));
                 list.addView(item);
             }
         };
 
-        TextView addBtn = pill(getString(R.string.add), ACCENT, ON_ACCENT);
+        TextView addBtn = pill(getString(R.string.add), colors.accent, colors.onAccent);
         addBtn.setOnClickListener(v -> {
             String t = trigInput.getText().toString().trim();
             String e = expInput.getText().toString().trim();
@@ -118,22 +103,10 @@ final class DictionaryPage extends SettingsPage {
 
     private View buildUserDictionaryCard() {
         LinearLayout card = card();
-        TextView sub = text(getString(R.string.words_card),
-                12.5f, TEXT_2, false);
-        sub.setPadding(0, 0, 0, dp(10));
-        card.addView(sub);
-
         LinearLayout addRow = new LinearLayout(activity);
         addRow.setGravity(Gravity.CENTER_VERTICAL);
-        EditText wordInput = new EditText(activity);
-        wordInput.setHint(getString(R.string.words_new));
-        wordInput.setHintTextColor(TEXT_2);
-        wordInput.setTextColor(TEXT);
-        wordInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        wordInput.setSingleLine(true);
+        EditText wordInput = field(getString(R.string.words_new));
         wordInput.setImeOptions(EditorInfo.IME_ACTION_DONE);
-        wordInput.setBackground(rounded(BG, STROKE, dp(10)));
-        wordInput.setPadding(dp(12), dp(10), dp(12), dp(10));
         // This field uses the system keyboard: hide the docked one meanwhile (never two keyboards).
         wordInput.setOnFocusChangeListener((v, hasFocus) -> {
             if (hasFocus) {
@@ -149,13 +122,14 @@ final class DictionaryPage extends SettingsPage {
         wlp.rightMargin = dp(8);
         addRow.addView(wordInput, wlp);
 
-        TextView addBtn = pill(getString(R.string.add), ACCENT, ON_ACCENT);
+        TextView addBtn = pill(getString(R.string.add), colors.accent, colors.onAccent);
         Runnable add = () -> {
             String w = wordInput.getText().toString().trim();
             if (userDict.addWord(w)) {
                 wordInput.setText("");
                 prefs.setAutoSpace(prefs.isAutoSpace());  // bumps the change counter for the IME
-                refreshUserWordsList();
+                wordChips.addView(wordChip(w));
+                showEmptyWords();
                 activity.dock().reloadDictionary();
                 Toast.makeText(activity, getString(R.string.word_added, w), Toast.LENGTH_SHORT).show();
             } else if (w.length() < 2) {
@@ -170,42 +144,72 @@ final class DictionaryPage extends SettingsPage {
         addRow.addView(addBtn);
         card.addView(addRow);
 
-        userWordsContainer = new LinearLayout(activity);
-        userWordsContainer.setOrientation(LinearLayout.VERTICAL);
-        userWordsContainer.setPadding(0, dp(8), 0, 0);
-        card.addView(userWordsContainer);
-        refreshUserWordsList();
+        wordChips = new FlowLayout(activity, dp(8));
+        wordChips.setPadding(0, dp(14), 0, 0);
+        LayoutTransition moves = new LayoutTransition();
+        moves.setDuration(180);
+        wordChips.setLayoutTransition(moves);  // the others close the gap
+        for (String w : userDict.getWords()) wordChips.addView(wordChip(w));
+        card.addView(wordChips);
+        noWords = emptyWords();
+        card.addView(noWords);
+        showEmptyWords();
         return card;
     }
 
-    private void refreshUserWordsList() {
-        if (userWordsContainer == null) return;
-        userWordsContainer.removeAllViews();
-        List<String> words = userDict.getWords();
-        if (words.isEmpty()) {
-            TextView empty = text(getString(R.string.words_none), 13, TEXT_2, false);
-            empty.setPadding(0, dp(6), 0, 0);
-            userWordsContainer.addView(empty);
-            return;
-        }
-        for (int i = 0; i < words.size(); i++) {
-            String w = words.get(i);
-            if (i > 0) userWordsContainer.addView(divider());
-            LinearLayout row = new LinearLayout(activity);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(0, dp(8), 0, dp(8));
-            row.addView(text(w, 15, TEXT, false),
-                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            TextView del = text(getString(R.string.remove), 13, WARN, true);
-            del.setPadding(dp(10), dp(4), 0, dp(4));
-            del.setOnClickListener(v -> {
-                userDict.removeWord(w);
-                prefs.setAutoSpace(prefs.isAutoSpace());
-                refreshUserWordsList();
-                activity.dock().reloadDictionary();
-            });
-            row.addView(del);
-            userWordsContainer.addView(row);
-        }
+    /** A word and its cross. */
+    private View wordChip(String word) {
+        LinearLayout chip = new LinearLayout(activity);
+        chip.setGravity(Gravity.CENTER_VERTICAL);
+        chip.setBackground(rounded(colors.surface2, colors.surface2, dp(20)));
+        TextView name = text(word, 14.5f, colors.text, false);
+        name.setPadding(dp(14), 0, 0, 0);
+        name.setSingleLine(true);
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        name.setMaxWidth(dp(220));
+        chip.addView(name);
+        chip.addView(iconButton(R.drawable.ic_close, colors.text2, getString(R.string.delete_word_prompt, word), v -> {
+            v.setOnClickListener(null);
+            userDict.removeWord(word);
+            prefs.setAutoSpace(prefs.isAutoSpace());  // bumps the change counter for the IME
+            wordChips.removeView(chip);
+            showEmptyWords();
+            activity.dock().reloadDictionary();
+        }), new LinearLayout.LayoutParams(dp(40), dp(40)));
+        return chip;
+    }
+
+    private View emptyWords() {
+        LinearLayout empty = new LinearLayout(activity);
+        empty.setOrientation(LinearLayout.VERTICAL);
+        empty.setGravity(Gravity.CENTER_HORIZONTAL);
+        empty.setPadding(dp(16), dp(22), dp(16), dp(14));
+        empty.addView(badgeIcon(R.drawable.ic_words, 56));
+        TextView title = text(getString(R.string.words_none), 15, colors.text, true);
+        title.setGravity(Gravity.CENTER);
+        title.setPadding(0, dp(12), 0, dp(2));
+        empty.addView(title);
+        TextView sub = text(getString(R.string.words_none_sub), 13, colors.text2, false);
+        sub.setGravity(Gravity.CENTER);
+        empty.addView(sub);
+        return empty;
+    }
+
+    private void showEmptyWords() {
+        boolean none = userDict.getWords().isEmpty();
+        noWords.setVisibility(none ? View.VISIBLE : View.GONE);
+        wordChips.setVisibility(none ? View.GONE : View.VISIBLE);
+    }
+
+    private EditText field(String hint) {
+        EditText f = new EditText(activity);
+        f.setHint(hint);
+        f.setHintTextColor(colors.text2);
+        f.setTextColor(colors.text);
+        f.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        f.setSingleLine(true);
+        f.setBackground(rounded(colors.bg, colors.stroke, dp(14)));
+        f.setPadding(dp(14), dp(10), dp(14), dp(10));
+        return f;
     }
 }

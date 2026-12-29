@@ -1,6 +1,7 @@
 package io.github.dizi0.gliss.settings;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -8,11 +9,14 @@ import static org.junit.Assert.assertTrue;
 import android.content.Intent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.TextView;
 import io.github.dizi0.gliss.R;
 import io.github.dizi0.gliss.ime.GlissKeyboardView;
 import io.github.dizi0.gliss.prefs.KeyboardPreferences;
 import io.github.dizi0.gliss.prefs.KeyboardTheme;
+import io.github.dizi0.gliss.prefs.Language;
+import io.github.dizi0.gliss.prefs.UserDictionaryStore;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -60,6 +64,24 @@ public class SettingsActivityTest {
         return null;
     }
 
+    private static View find(View v, java.util.function.Predicate<View> wanted) {
+        if (wanted.test(v)) return v;
+        if (v instanceof ViewGroup g) {
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View hit = find(g.getChildAt(i), wanted);
+                if (hit != null) return hit;
+            }
+        }
+        return null;
+    }
+
+    private void clickIcon(String description) {
+        View v = find(root(), x -> description.equals(x.getContentDescription()));
+        assertNotNull(description + " not on screen", v);
+        v.performClick();
+        ShadowLooper.idleMainLooper();
+    }
+
     private void click(String text) {
         View v = find(root(), text);
         assertNotNull(text + " not on screen", v);
@@ -80,7 +102,7 @@ public class SettingsActivityTest {
     public void everyPageOpensAndBackReturnsHome() {
         int[][] pages = {
             {R.string.page_languages, R.string.lang_both}, {R.string.page_keys, R.string.keys_auto_space},
-            {R.string.page_appearance, R.string.look_choose_image}, {R.string.page_words, R.string.words_card},
+            {R.string.page_appearance, R.string.look_choose_image}, {R.string.page_words, R.string.words_none},
             {R.string.page_tips, R.string.tip_swipe}, {R.string.page_advanced, R.string.adv_log_record},
         };
         for (int[] p : pages) {
@@ -131,9 +153,62 @@ public class SettingsActivityTest {
     }
 
     @Test
+    public void theAppWearsTheAccentOfTheTheme() {
+        int before = activity.palette().accent;
+        click(R.string.page_appearance);
+        click(KeyboardTheme.DRAGON_CLASSIC.label(activity));
+        assertNotEquals(before, activity.palette().accent);
+        assertNotNull("still on the page", find(root(), activity.getString(R.string.look_choose_image)));
+        assertEquals(true, keyboardShown());
+    }
+
+    @Test
+    public void everyAccentIsReadableInLightAndDark() {
+        int[] accents = {0xFF000000, 0xFFFFFFFF, 0xFF00E5FF, 0xFFFFD54F, 0xFF1A237E, 0xFF5CA8FF, 0xFFFF5722, 0xFF808080};
+        for (int accent : accents) {
+            for (boolean dark : new boolean[] {false, true}) {
+                Palette p = new Palette(dark, accent);
+                String which = Integer.toHexString(accent) + (dark ? " dark" : " light");
+                assertTrue(which, Palette.contrast(p.accent, p.surface) >= 4.5);
+                assertTrue(which, Palette.contrast(p.accent, p.bg) >= 4.5);
+                assertTrue(which, Palette.contrast(p.onAccent, p.accent) >= 4.5);
+                assertTrue(which, Palette.contrast(p.text2, p.surface2) >= 4.5);
+            }
+        }
+    }
+
+    @Test
+    public void languagesAreAddedAndRemoved() {
+        KeyboardPreferences prefs = new KeyboardPreferences(activity);
+        click(R.string.page_languages);
+        assertEquals(false, prefs.isLanguageEnabled(Language.DE_DE));
+        click(R.string.lang_add);
+        click(Language.DE_DE.fullName());
+        assertEquals(true, prefs.isLanguageEnabled(Language.DE_DE));
+        assertEquals("used at once", Language.DE_DE, prefs.getActiveLanguage());
+        clickIcon(activity.getString(R.string.lang_remove, Language.DE_DE.fullName()));
+        assertEquals(false, prefs.isLanguageEnabled(Language.DE_DE));
+    }
+
+    @Test
+    public void wordsAreAddedAndRemoved() {
+        UserDictionaryStore words = new UserDictionaryStore(activity);
+        click(R.string.page_words);
+        assertTrue(find(root(), activity.getString(R.string.words_none)).isShown());
+        ((TextView) find(root(), v -> v instanceof EditText e && e.isShown()
+                && activity.getString(R.string.words_new).contentEquals(e.getHint()))).setText("Zorglub");
+        click(R.string.add);
+        assertTrue(words.getWords().contains("Zorglub"));
+        assertTrue(find(root(), "Zorglub").isShown());
+        clickIcon(activity.getString(R.string.delete_word_prompt, "Zorglub"));
+        assertTrue(words.getWords().isEmpty());
+        assertTrue(find(root(), activity.getString(R.string.words_none)).isShown());
+    }
+
+    @Test
     public void backClosesTheColourPickerBeforeThePage() {
         click(R.string.page_appearance);
-        click("+");
+        clickIcon(activity.getString(R.string.look_other_colour));
         assertNotNull(find(root(), activity.getString(R.string.look_hue)));
         activity.onBackPressed();
         assertNull(find(root(), activity.getString(R.string.look_hue)));

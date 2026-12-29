@@ -16,10 +16,9 @@ final class TipsPage extends SettingsPage {
     @Override
     void build(LinearLayout content) {
         boolean english = prefs.getActiveLanguage().dictionary == KeyboardPreferences.Dictionary.EN;
-        String word = english ? "hello" : "bonjour";
         addTip(content, getString(R.string.tip_swipe),
                 getString(R.string.tip_swipe_text),
-                GestureDemoView.Demo.swipe(word, "", word + " "));
+                swipeDemo());
         addTip(content, getString(R.string.tip_hints),
                 getString(R.string.tip_hints_text),
                 GestureDemoView.Demo.slide('x', QwertyLayoutModel.KEYCODE_SPACE, english ? "Great" : "Super", "!"));
@@ -56,8 +55,8 @@ final class TipsPage extends SettingsPage {
             LinearLayout col = new LinearLayout(activity);
             col.setOrientation(LinearLayout.VERTICAL);
             col.setPadding(0, dp(10), 0, dp(10));
-            col.addView(text(tips[i][0], 15, TEXT, true));
-            col.addView(text(tips[i][1], 13, TEXT_2, false));
+            col.addView(text(tips[i][0], 15, colors.text, true));
+            col.addView(text(tips[i][1], 13, colors.text2, false));
             more.addView(col);
         }
         addSection(content, getString(R.string.tip_more), more);
@@ -65,7 +64,7 @@ final class TipsPage extends SettingsPage {
 
     private void addTip(LinearLayout content, String title, String body, GestureDemoView.Demo demo) {
         LinearLayout card = card();
-        card.addView(text(title, 16, TEXT, true));
+        card.addView(text(title, 16, colors.text, true));
         card.addView(caption(body));
         card.addView(demo(demo), demoParams());
         content.addView(card, cardParams());

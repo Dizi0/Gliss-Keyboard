@@ -41,11 +41,11 @@ final class AdvancedPage extends SettingsPage {
         row.setPadding(0, dp(12), 0, dp(12));
         LinearLayout texts = new LinearLayout(activity);
         texts.setOrientation(LinearLayout.VERTICAL);
-        texts.addView(text(getString(R.string.adv_habits), 15, TEXT, true));
-        TextView sub = text(learningSummary(history.size()), 12.5f, TEXT_2, false);
+        texts.addView(text(getString(R.string.adv_habits), 15, colors.text, true));
+        TextView sub = text(learningSummary(history.size()), 12.5f, colors.text2, false);
         texts.addView(sub);
         row.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView reset = pill(getString(R.string.adv_forget), SURFACE_2, TEXT);
+        TextView reset = pill(getString(R.string.adv_forget), colors.surface2, colors.text);
         reset.setOnClickListener(v -> {
             history.clear();
             sub.setText(learningSummary(0));
@@ -62,21 +62,21 @@ final class AdvancedPage extends SettingsPage {
 
     private View buildProfileBackupCard() {
         LinearLayout card = card();
-        TextView sub = text(getString(R.string.adv_backup_sub), 12.5f, TEXT_2, false);
+        TextView sub = text(getString(R.string.adv_backup_sub), 12.5f, colors.text2, false);
         sub.setPadding(0, 0, 0, dp(10));
         card.addView(sub);
 
         LinearLayout row = new LinearLayout(activity);
         row.setGravity(Gravity.CENTER_VERTICAL);
 
-        TextView imp = pill(getString(R.string.action_import), SURFACE_2, TEXT);
+        TextView imp = pill(getString(R.string.action_import), colors.surface2, colors.text);
         imp.setOnClickListener(v -> activity.files().importProfile());
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         ilp.rightMargin = dp(8);
         row.addView(imp, ilp);
 
-        TextView exp = pill(getString(R.string.action_export), ACCENT, ON_ACCENT);
+        TextView exp = pill(getString(R.string.action_export), colors.accent, colors.onAccent);
         exp.setOnClickListener(v -> activity.files().exportProfile());
         row.addView(exp, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         card.addView(row);
@@ -89,7 +89,7 @@ final class AdvancedPage extends SettingsPage {
      */
     private View buildGestureLogCard() {
         LinearLayout card = card();
-        TextView sub = text(getString(R.string.adv_log_sub), 12.5f, TEXT_2, false);
+        TextView sub = text(getString(R.string.adv_log_sub), 12.5f, colors.text2, false);
         sub.setPadding(0, 0, 0, dp(4));
         card.addView(sub);
         addSwitchRow(card, getString(R.string.adv_log_record), null, prefs.isGestureLog(), checked -> {
@@ -101,9 +101,9 @@ final class AdvancedPage extends SettingsPage {
         LinearLayout row = new LinearLayout(activity);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(0, dp(12), 0, dp(4));
-        gestureLogStatus = text("", 13.5f, TEXT_2, false);
+        gestureLogStatus = text("", 13.5f, colors.text2, false);
         row.addView(gestureLogStatus, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView clear = pill(getString(R.string.clear), SURFACE_2, TEXT);
+        TextView clear = pill(getString(R.string.clear), colors.surface2, colors.text);
         clear.setOnClickListener(v -> {
             GestureLog.get(activity).clear();
             gestureLogStatus.postDelayed(this::refreshGestureLogStatus, 300);
@@ -113,7 +113,7 @@ final class AdvancedPage extends SettingsPage {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         clp.rightMargin = dp(8);
         row.addView(clear, clp);
-        TextView export = pill(getString(R.string.action_export), ACCENT, ON_ACCENT);
+        TextView export = pill(getString(R.string.action_export), colors.accent, colors.onAccent);
         export.setOnClickListener(v -> activity.files().exportGestureLog());
         row.addView(export);
         card.addView(row);
