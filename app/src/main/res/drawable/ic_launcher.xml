@@ -1,19 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Before Android 8: the same drawing on a rounded square, enlarged as launchers do. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="#121418"
-        android:pathData="M18,0h72c9.94,0 18,8.06 18,18v72c0,9.94 -8.06,18 -18,18H18C8.06,108 0,99.94 0,90V18C0,8.06 8.06,0 18,0z" />
+        android:fillColor="#2468E5"
+        android:pathData="M24,0h60a24,24 0,0 1,24 24v60a24,24 0,0 1,-24 24H24a24,24 0,0 1,-24 -24V24a24,24 0,0 1,24 -24z" />
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="1.4"
+        android:scaleY="1.4">
+    <!-- The swipe -->
     <path
-        android:fillColor="#2B2F38"
-        android:pathData="M20,32h18v14H20zM45,32h18v14H45zM70,32h18v14H70zM26,52h18v14H26zM51,52h18v14H51zM30,72h48v12H30z" />
-    <path
-        android:strokeColor="#5CA8FF"
-        android:strokeWidth="6"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="10"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M26,39 C40,26 48,60 62,58 C74,56 76,41 82,39" />
+        android:pathData="M33,67 C41,37 51.5,37 55,54 C57.6,66.7 64.2,68.2 69.2,56.5" />
+    <!-- The finger, detached from the trail so it still shows in one colour -->
+    <path
+        android:fillColor="#0B1F4D"
+        android:pathData="M73.5,40m-8.5,0a8.5,8.5 0,1 1,17 0a8.5,8.5 0,1 1,-17 0" />
+    </group>
 </vector>
