@@ -9,7 +9,7 @@ import android.view.inputmethod.EditorInfo;
 /**
  * Vector keycap icon drawing helpers (Shift, Backspace, Enter, Gliss, Spacebar grip).
  */
-final class KeyboardIconPainter {
+public final class KeyboardIconPainter {
 
     private KeyboardIconPainter() {}
 
@@ -138,16 +138,23 @@ final class KeyboardIconPainter {
         strokePaint.setColor(textColor);
     }
 
-    static void drawGlissIcon(
+    /** The app's logo in the theme's colours: the trail, then the finger, detached from it. */
+    public static void drawGlissIcon(
             Canvas c, Path path, Paint strokePaint, Paint fillPaint,
             float cx, float cy, float r, int accentColor, int textColor) {
         strokePaint.setColor(accentColor);
         path.rewind();
-        path.moveTo(cx - r * 0.85f, cy + r * 0.55f);
-        path.cubicTo(cx - r * 0.95f, cy - r * 0.85f, cx + r * 0.95f, cy + r * 0.85f, cx + r * 0.85f, cy - r * 0.55f);
+        // Same curve as res/drawable/ic_launcher_foreground.xml, around its centre.
+        float u = r / 21f;
+        path.moveTo(cx - 21f * u, cy + 13f * u);
+        path.cubicTo(cx - 13f * u, cy - 17f * u, cx - 2.5f * u, cy - 17f * u, cx + u, cy);
+        path.cubicTo(cx + 3.6f * u, cy + 12.7f * u, cx + 10.2f * u, cy + 14.2f * u, cx + 15.2f * u, cy + 2.5f * u);
+        float width = strokePaint.getStrokeWidth();
+        strokePaint.setStrokeWidth(r * 0.32f);
         c.drawPath(path, strokePaint);
-        fillPaint.setColor(accentColor);
-        c.drawCircle(cx + r * 0.85f, cy - r * 0.55f, r * 0.22f, fillPaint);
+        strokePaint.setStrokeWidth(width);
+        fillPaint.setColor(textColor);
+        c.drawCircle(cx + 19.5f * u, cy - 14f * u, r * 0.34f, fillPaint);
         strokePaint.setColor(textColor);
         fillPaint.setColor(textColor);
     }

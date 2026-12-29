@@ -11,6 +11,7 @@ import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.os.SystemClock;
 import android.view.View;
+import io.github.dizi0.gliss.ime.KeyboardIconPainter;
 import io.github.dizi0.gliss.ime.QwertyLayoutModel;
 import io.github.dizi0.gliss.prefs.KeyboardPreferences;
 import io.github.dizi0.gliss.prefs.KeyboardTheme;
@@ -135,6 +136,9 @@ final class GestureDemoView extends View {
     private final Paint menuTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF r = new RectF();
     private final Path trail = new Path();
+    private final Path logoPath = new Path();
+    private final Paint logoStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint logoFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     private float stripH;
     private float[] px = new float[0];
@@ -163,6 +167,9 @@ final class GestureDemoView extends View {
         labelPaint.setTypeface(medium);
         hintPaint.setTextAlign(Paint.Align.RIGHT);
         trailPaint.setStyle(Paint.Style.STROKE);
+        logoStrokePaint.setStyle(Paint.Style.STROKE);
+        logoStrokePaint.setStrokeCap(Paint.Cap.ROUND);
+        logoStrokePaint.setStrokeJoin(Paint.Join.ROUND);
         trailPaint.setStrokeCap(Paint.Cap.ROUND);
         trailPaint.setStrokeJoin(Paint.Join.ROUND);
         fingerRingPaint.setStyle(Paint.Style.STROKE);
@@ -341,6 +348,11 @@ final class GestureDemoView extends View {
             keyPaint.setColor(fn ? theme.fnKeyBgColor : theme.keyBgColor);
             r.set(k.left, k.top, k.right, k.bottom);
             c.drawRoundRect(r, rad, rad, keyPaint);
+            if (k.code == QwertyLayoutModel.KEYCODE_GLISS) {
+                KeyboardIconPainter.drawGlissIcon(c, logoPath, logoStrokePaint, logoFillPaint, r.centerX(), r.centerY(),
+                        Math.min(r.width(), r.height()) * 0.25f, trailPaint.getColor() | 0xFF000000, theme.keyTextColor);
+                continue;
+            }
             String label = label(k, spaceLabel);
             if (label.isEmpty()) continue;
             float size = labelPaint.getTextSize();
@@ -362,7 +374,6 @@ final class GestureDemoView extends View {
         if (k.code >= 'a' && k.code <= 'z') return k.label.toUpperCase(Locale.ROOT);
         return switch (k.code) {
             case QwertyLayoutModel.KEYCODE_SPACE -> spaceLabel;
-            case QwertyLayoutModel.KEYCODE_GLISS -> "∿";
             case QwertyLayoutModel.KEYCODE_ENTER -> "↵";
             case QwertyLayoutModel.KEYCODE_SHIFT -> "⇧";
             case QwertyLayoutModel.KEYCODE_BACKSPACE -> "⌫";
