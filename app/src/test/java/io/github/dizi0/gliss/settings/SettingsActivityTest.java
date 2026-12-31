@@ -13,6 +13,8 @@ import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.TextView;
 import io.github.dizi0.gliss.R;
+import io.github.dizi0.gliss.prefs.TypingStats;
+import io.github.dizi0.gliss.ime.TypingController;
 import io.github.dizi0.gliss.ime.GlissKeyboardView;
 import io.github.dizi0.gliss.prefs.KeyboardPreferences;
 import io.github.dizi0.gliss.prefs.KeyboardTheme;
@@ -104,7 +106,8 @@ public class SettingsActivityTest {
         int[][] pages = {
             {R.string.page_languages, R.string.lang_both}, {R.string.page_keys, R.string.keys_auto_space},
             {R.string.page_appearance, R.string.look_choose_image}, {R.string.page_words, R.string.words_none},
-            {R.string.page_tips, R.string.tip_swipe}, {R.string.page_advanced, R.string.adv_log_record},
+            {R.string.page_tips, R.string.tip_swipe}, {R.string.page_stats, R.string.stats_none},
+            {R.string.page_advanced, R.string.adv_log_record},
         };
         for (int[] p : pages) {
             click(p[0]);
@@ -113,6 +116,52 @@ public class SettingsActivityTest {
             activity.onBackPressed();
             assertNotNull("back to home", find(root(), activity.getString(R.string.home_tagline)));
         }
+    }
+
+    @Test
+    public void tourFollowsTheGesturesAndNeverHoldsTheUser() {
+        assertNotNull(find(root(), activity.getString(R.string.tour_word_sub)));
+        click(R.string.page_keys);  // everything else stays open
+        activity.onBackPressed();
+        click(R.string.dock_try);
+        activity.onGesture(TypingController.Gesture.ERASE);  // any order
+        assertNotNull("the first one is still next", find(root(), activity.getString(R.string.tour_word_sub)));
+        activity.onGesture(TypingController.Gesture.WORD);
+        assertNotNull(find(root(), activity.getString(R.string.tour_sign_sub)));
+        activity.onGesture(TypingController.Gesture.SIGN);
+        assertNotNull(find(root(), activity.getString(R.string.tour_done)));
+        clickIcon(activity.getString(R.string.tour_close));
+        assertNull(find(root(), activity.getString(R.string.tour_word)));
+        click(R.string.page_tips);
+        click(R.string.tour_replay);
+        assertNotNull(find(root(), activity.getString(R.string.tour_word_sub)));
+        clickIcon(activity.getString(R.string.tour_close));
+        assertNull("closed at once", find(root(), activity.getString(R.string.tour_title)));
+    }
+
+    @Test
+    public void nightThemeIsChosenDuringTheDay() {
+        click(R.string.page_appearance);
+        activity.prefs().setAutoTheme(true);
+        activity.reopenPage(SettingsActivity.Page.APPEARANCE);
+        ShadowLooper.idleMainLooper();
+        click(R.string.look_night);  // rebuilds the page twice: once for the choice, once for the accent
+        root().getViewTreeObserver().dispatchOnPreDraw();
+        assertFalse("the screen is drawn again", root().getViewTreeObserver().dispatchOnPreDraw());
+        click(KeyboardTheme.BOTTLE_DARK.label(activity));
+        assertEquals(KeyboardTheme.BOTTLE_DARK, activity.prefs().getTheme());
+        activity.onBackPressed();
+        assertTrue("it is day", activity.prefs().getTheme() != KeyboardTheme.BOTTLE_DARK);
+    }
+
+    @Test
+    public void statsShowWhatWasSwiped() {
+        for (int i = 0; i < 3; i++) TypingStats.add(activity.prefs(), "bonjour", 100000f);
+        click(R.string.page_stats);
+        assertNotNull(find(root(), "300 m"));
+        assertNotNull(find(root(), "bonjour"));
+        click(R.string.stats_reset);
+        assertNotNull(find(root(), activity.getString(R.string.stats_none)));
     }
 
     @Test
@@ -154,10 +203,21 @@ public class SettingsActivityTest {
     }
 
     @Test
+    public void keyShapeIsChosenAndKeptWithAnotherTheme() {
+        KeyboardPreferences prefs = new KeyboardPreferences(activity);
+        assertEquals(KeyboardPreferences.KeyShape.ROUNDED, prefs.getKeyShape());
+        click(R.string.page_appearance);
+        click(R.string.look_shape_square);
+        assertEquals(KeyboardPreferences.KeyShape.SQUARE, prefs.getKeyShape());
+        click(KeyboardTheme.RETRO_DARK.label(activity));
+        assertEquals(KeyboardPreferences.KeyShape.SQUARE, prefs.getKeyShape());
+    }
+
+    @Test
     public void theAppWearsTheAccentOfTheTheme() {
         int before = activity.palette().accent;
         click(R.string.page_appearance);
-        click(KeyboardTheme.DRAGON_CLASSIC.label(activity));
+        click(KeyboardTheme.RETRO_DARK.label(activity));
         assertNotEquals(before, activity.palette().accent);
         assertNotNull("still on the page", find(root(), activity.getString(R.string.look_choose_image)));
         assertEquals(true, keyboardShown());

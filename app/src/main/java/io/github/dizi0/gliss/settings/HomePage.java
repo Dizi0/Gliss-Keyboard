@@ -5,15 +5,22 @@ import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.provider.Settings;
 import android.text.TextUtils;
+import android.graphics.Rect;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodInfo;
 import android.view.inputmethod.InputMethodManager;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import io.github.dizi0.gliss.R;
+import io.github.dizi0.gliss.ime.QwertyLayoutModel;
+import io.github.dizi0.gliss.ime.TypingController;
+import io.github.dizi0.gliss.prefs.KeyboardPreferences;
+import io.github.dizi0.gliss.prefs.TypingStats;
+import java.util.Arrays;
 import io.github.dizi0.gliss.prefs.Language;
 import io.github.dizi0.gliss.prefs.UserDictionaryStore;
 
@@ -52,13 +59,18 @@ final class HomePage extends SettingsPage {
         refreshSetupCard();
         if (prefs.shouldOfferBilingual()) content.addView(bilingualOffer(SettingsActivity.Page.HOME), cardParams());
 
-        LinearLayout hero = card();
+        hero = card();
         hero.setPadding(dp(12), dp(12), dp(12), dp(12));
-        hero.addView(demo(swipeDemo()));
+        tourHead = new LinearLayout(activity);
+        tourHead.setOrientation(LinearLayout.VERTICAL);
+        hero.addView(tourHead);
+        demoHolder = new FrameLayout(activity);
+        hero.addView(demoHolder);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46));
         tlp.topMargin = dp(12);
         hero.addView(activity.newDockToggle(true), tlp);
         content.addView(hero, cardParams());
+        fillHero();
 
         StringBuilder langs = new StringBuilder();
         for (Language l : prefs.getEnabledLanguages()) {
@@ -82,12 +94,113 @@ final class HomePage extends SettingsPage {
         more.setPadding(dp(8), dp(6), dp(8), dp(6));
         more.addView(menuRow(R.drawable.ic_tips, getString(R.string.page_tips), getString(R.string.home_tips_sub),
                 SettingsActivity.Page.TIPS));
+        more.addView(menuRow(R.drawable.ic_stats, getString(R.string.page_stats), statsSummary(),
+                SettingsActivity.Page.STATS));
         more.addView(menuRow(R.drawable.ic_advanced, getString(R.string.page_advanced), getString(R.string.home_advanced_sub),
                 SettingsActivity.Page.ADVANCED));
         LinearLayout.LayoutParams mlp = cardParams();
         mlp.topMargin = dp(10);
         content.addView(more, mlp);
         content.addView(buildFooter());
+    }
+
+    // The tour: three gestures to try on the test keyboard, in any order. It only watches: nothing
+    // is locked or greyed out, and closing it (or never touching it) is fine.
+
+    private static final TypingController.Gesture[] TOUR = {TypingController.Gesture.WORD,
+            TypingController.Gesture.SIGN, TypingController.Gesture.ERASE};
+
+    private LinearLayout hero;
+    private LinearLayout tourHead;
+    private FrameLayout demoHolder;
+
+    private void fillHero() {
+        tourHead.removeAllViews();
+        boolean touring = !prefs.isTutorialDone();
+        TypingController.Gesture next = null;
+        if (touring) {
+            for (int i = TOUR.length - 1; i >= 0; i--) {
+                if (!activity.tour().contains(TOUR[i])) next = TOUR[i];
+            }
+            LinearLayout top = new LinearLayout(activity);
+            top.setGravity(Gravity.CENTER_VERTICAL);
+            top.setPaddingRelative(dp(6), 0, 0, 0);
+            top.addView(text(getString(next == null ? R.string.tour_done : R.string.tour_title), 17, colors.text, true),
+                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            top.addView(iconButton(R.drawable.ic_close, colors.text2, getString(R.string.tour_close), v -> {
+                prefs.setTutorialDone(true);
+                fillHero();
+            }), new LinearLayout.LayoutParams(dp(44), dp(44)));
+            tourHead.addView(top);
+            int[] titles = {R.string.tour_word, R.string.tour_sign, R.string.tour_erase};
+            int[] subs = {R.string.tour_word_sub, R.string.tour_sign_sub, R.string.tour_erase_sub};
+            for (int i = 0; i < TOUR.length; i++) {
+                tourHead.addView(tourStep(i + 1, getString(titles[i]), getString(subs[i]),
+                        activity.tour().contains(TOUR[i]), TOUR[i] == next));
+            }
+            tourHead.setPadding(0, 0, 0, dp(10));
+        } else {
+            tourHead.setPadding(0, 0, 0, 0);
+        }
+        demoHolder.removeAllViews();
+        boolean english = prefs.getActiveLanguage().dictionary == KeyboardPreferences.Dictionary.EN;
+        demoHolder.addView(demo(next == TypingController.Gesture.SIGN
+                ? GestureDemoView.Demo.slide('x', QwertyLayoutModel.KEYCODE_SPACE, english ? "Great" : "Super", "!")
+                : next == TypingController.Gesture.ERASE
+                ? GestureDemoView.Demo.erase(english ? "See you tomorrow then" : "On se voit demain", english ? "See " : "On ")
+                : swipeDemo()));
+        onDockToggled();
+    }
+
+    private View tourStep(int number, String title, String sub, boolean done, boolean next) {
+        LinearLayout row = new LinearLayout(activity);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPaddingRelative(dp(6), dp(6), dp(6), dp(6));
+        row.addView(stepBadge(number, done), new LinearLayout.LayoutParams(dp(30), dp(30)));
+        LinearLayout col = new LinearLayout(activity);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPaddingRelative(dp(12), 0, 0, 0);
+        col.addView(text(title, 15, colors.text, next));
+        if (next) col.addView(text(sub, 13, colors.text2, false));
+        row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        return row;
+    }
+
+    private View stepBadge(int number, boolean done) {
+        if (done) {
+            ImageView ok = icon(R.drawable.ic_check, colors.surface, 18);
+            ok.setBackground(rounded(colors.success, colors.success, dp(15)));
+            return ok;
+        }
+        TextView badge = text(String.valueOf(number), 14, colors.accent, true);
+        badge.setGravity(Gravity.CENTER);
+        badge.setBackground(rounded(colors.accentSoft, colors.accentSoft, dp(15)));
+        return badge;
+    }
+
+    @Override
+    void onGesture() {
+        if (prefs.isTutorialDone()) return;
+        fillHero();
+        // All three done: seen once, not again next time.
+        if (activity.tour().containsAll(Arrays.asList(TOUR))) prefs.setTutorialDone(true);
+    }
+
+    /** With the real keyboard on screen the animated one makes room, and the steps stay in sight. */
+    @Override
+    void onDockToggled() {
+        if (hero == null) return;
+        boolean trying = activity.isDockShown() && !prefs.isTutorialDone();
+        demoHolder.setVisibility(trying ? View.GONE : View.VISIBLE);
+        if (trying) {
+            hero.post(() -> hero.requestRectangleOnScreen(new Rect(0, 0, hero.getWidth(), hero.getHeight()), false));
+        }
+    }
+
+    private String statsSummary() {
+        TypingStats s = TypingStats.read(prefs);
+        return s.words == 0 ? getString(R.string.home_stats_sub)
+                : getString(R.string.home_stats_month, StatsPage.distance(this, s.monthMetres));
     }
 
     private void addTiles(LinearLayout content, View left, View right) {
@@ -177,16 +290,7 @@ final class HomePage extends SettingsPage {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(0, dp(10), 0, dp(10));
 
-        if (done) {
-            ImageView ok = icon(R.drawable.ic_check, colors.surface, 18);
-            ok.setBackground(rounded(colors.success, colors.success, dp(15)));
-            row.addView(ok, new LinearLayout.LayoutParams(dp(30), dp(30)));
-        } else {
-            TextView badge = text(String.valueOf(number), 14, colors.accent, true);
-            badge.setGravity(Gravity.CENTER);
-            badge.setBackground(rounded(colors.accentSoft, colors.accentSoft, dp(15)));
-            row.addView(badge, new LinearLayout.LayoutParams(dp(30), dp(30)));
-        }
+        row.addView(stepBadge(number, done), new LinearLayout.LayoutParams(dp(30), dp(30)));
 
         LinearLayout col = new LinearLayout(activity);
         col.setOrientation(LinearLayout.VERTICAL);

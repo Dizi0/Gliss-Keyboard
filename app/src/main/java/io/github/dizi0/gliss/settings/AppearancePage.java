@@ -42,6 +42,8 @@ final class AppearancePage extends SettingsPage {
         KeyboardTheme.CUSTOM.setCustomColors(custom[0], custom[1], custom[2], custom[3]);
 
         addTitle(content, getString(R.string.look_theme));
+        content.addView(dayAndNight(), cardParams());
+        content.addView(spacer(10));
         // Edge to edge: the themes slide in from the side of the screen.
         View themesRow = themeCarousel();
         content.setClipToPadding(false);
@@ -76,6 +78,10 @@ final class AppearancePage extends SettingsPage {
         LinearLayout.LayoutParams clp = cardParams();
         clp.topMargin = dp(10);
         content.addView(themes, clp);
+
+        LinearLayout shapes = card();
+        shapes.addView(keyShapeChooser());
+        addSection(content, getString(R.string.look_key_shape), shapes);
 
         LinearLayout trail = card();
         trail.addView(label(getString(R.string.look_colour)));
@@ -145,6 +151,58 @@ final class AppearancePage extends SettingsPage {
         addSection(content, getString(R.string.look_app), app);
     }
 
+    /** One theme all the time, or one for the day and one for the night: then which is being chosen. */
+    private View dayAndNight() {
+        LinearLayout card = card();
+        addSwitchRow(card, getString(R.string.look_day_night), getString(R.string.look_day_night_sub),
+                prefs.isAutoTheme(), checked -> {
+                    prefs.showThemeOf(null);
+                    prefs.setAutoTheme(checked);
+                    refreshLivePreviewAppearance();
+                    activity.reopenPage(SettingsActivity.Page.APPEARANCE);
+                });
+        if (!prefs.isAutoTheme()) return card;
+        LinearLayout row = new LinearLayout(activity);
+        row.setPadding(0, dp(4), 0, dp(6));
+        for (boolean night : new boolean[] {false, true}) {
+            TextView chip = choiceChip(getString(night ? R.string.look_night : R.string.look_day), 14);
+            paintChoice(chip, night == prefs.isNight());
+            chip.setOnClickListener(v -> {
+                if (night == prefs.isNight()) return;
+                prefs.showThemeOf(night);
+                refreshLivePreviewAppearance();
+                activity.reopenPage(SettingsActivity.Page.APPEARANCE);
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(42), 1f);
+            if (night) lp.setMarginStart(dp(6));
+            row.addView(chip, lp);
+        }
+        card.addView(row);
+        return card;
+    }
+
+    /** Square, rounded or round keys, for every theme. */
+    private View keyShapeChooser() {
+        LinearLayout row = new LinearLayout(activity);
+        int[] names = {R.string.look_shape_square, R.string.look_shape_rounded, R.string.look_shape_round};
+        KeyboardPreferences.KeyShape[] shapes = KeyboardPreferences.KeyShape.values();
+        for (int i = 0; i < shapes.length; i++) {
+            KeyboardPreferences.KeyShape shape = shapes[i];
+            TextView chip = choiceChip(getString(names[i]), 14);
+            Runnable refresh = () -> paintChoice(chip, shape == prefs.getKeyShape());
+            selectionRefreshers.add(refresh);
+            refresh.run();
+            chip.setOnClickListener(v -> {
+                prefs.setKeyShape(shape);
+                refreshLivePreviewAppearance();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(42), 1f);
+            if (i > 0) lp.setMarginStart(dp(6));
+            row.addView(chip, lp);
+        }
+        return row;
+    }
+
     /** Light or dark settings: the phone's choice, or the user's. */
     private View appLookChooser() {
         LinearLayout row = new LinearLayout(activity);
@@ -183,7 +241,7 @@ final class AppearancePage extends SettingsPage {
         carousel.setClipToPadding(false);
         LinearLayout row = new LinearLayout(activity);
         for (KeyboardTheme t : KeyboardTheme.values()) {
-            t.resolveSystemColors(activity);
+            t.resolveSystemColors(activity, prefs.isNight());
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(TILE_DP), ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.setMarginEnd(dp(10));
             row.addView(themeTile(t), lp);

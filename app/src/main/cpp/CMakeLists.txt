@@ -10,4 +10,7 @@ add_library(gliss_native SHARED
     gliss_native_jni.cpp
 )
 
+# Phones with 16 KB memory pages (Android 15 and later); NDK 27 still aligns on 4 KB by default.
+target_link_options(gliss_native PRIVATE -Wl,-z,max-page-size=16384)
+
 target_compile_options(gliss_native PRIVATE -O3 -fno-math-errno -Wall -Wextra)

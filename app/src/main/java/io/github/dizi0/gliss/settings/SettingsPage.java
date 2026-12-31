@@ -30,6 +30,12 @@ abstract class SettingsPage extends SettingsUi {
     /** Back on screen: what may have changed outside the app. */
     void refresh() {}
 
+    /** A gesture of the tour was made on the test keyboard for the first time. */
+    void onGesture() {}
+
+    /** The test keyboard was shown or hidden. */
+    void onDockToggled() {}
+
     final void refreshSelections() {
         for (Runnable r : selectionRefreshers) {
             r.run();

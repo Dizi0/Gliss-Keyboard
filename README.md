@@ -38,12 +38,21 @@ Gliss brings that experience back, written from scratch:
 - **Productivity & editing**:
   - **Clipboard history** with pinned clips and quick-paste chip when opening an empty field.
   - **Text snippets** supporting symbol triggers (e.g. `@@`) and dynamic variables (`{date}`, `{heure}`, `{time}`, `{clip}`).
+  - **Pull Backspace to the left** to select words one by one, and lift the finger to erase them; slide back to keep them.
   - **Cycling case** (`word` → `Word` → `WORD`) by tapping Shift on a selection, **double-tap Gliss** to select/re-suggest the last word, and a **Restore** chip after deleting a word or selection.
-  - **Gliss shortcuts** (select all, copy, cut, paste, undo) and cursor scrubbing on the space bar.
+  - **Gliss shortcuts** (select all, copy, cut, paste, undo) and cursor moves on the space bar (sideways by letter, up or down by line).
+  - **Format a selection** from the bar: quotes, brackets, and the bold, italic and struck marks of WhatsApp; tap again to take them off.
+  - **Units in passing**: write `5 miles` or `70 °F` and the bar offers the metric value (and the other way round in English).
+  - **The rest of an e-mail address**: after `jean@`, the bar offers `gmail.com` and the other common providers of the language. An address is never "corrected".
+  - **Logins in the bar** (Android 11+): what your password manager offers shows above the keys. Android draws it; the keyboard cannot read it. Can be turned off.
+  - **A word instead of a sign**: when a slide to the space bar types a key's small sign but may have been a word, the bar offers the word.
 - **Privacy & theming**:
   - **Automatic Incognito mode** (`IME_FLAG_NO_PERSONALIZED_LEARNING` and password fields) pauses learning, gesture logging, and clipboard capture.
-  - **Material You** (Android 12+) dynamic wallpaper theme, built-in presets, custom colors, and custom background image.
+  - **Material You** (Android 12+) dynamic wallpaper theme, built-in looks in dark and light (black and white, highlighter, old computer, bottle green), square, rounded or round keys, custom colors, and custom background image.
+  - **Day and night**: one theme for each, following the phone's dark mode (the default, in white and black). **Key sound**, off by default.
+  - **Your numbers**: words swiped, distance covered by the finger, longest word. Kept on the phone.
   - **Full ZIP profile backup & restore** (settings, personal & blocked words, snippets, learned history, and trace memory).
+- **A short tour** on the home page: three gestures to try on a real keyboard, in any order. It blocks nothing and closes at any time.
 - **App UI in English, French and Arabic** (right to left), following the phone's language or its own setting. The Arabic translation has not been proofread by a native speaker yet.
 
 ## Languages

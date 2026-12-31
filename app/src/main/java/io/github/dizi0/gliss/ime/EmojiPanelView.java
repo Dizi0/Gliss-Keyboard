@@ -22,6 +22,7 @@ import android.widget.FrameLayout;
 import android.widget.GridView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import io.github.dizi0.gliss.prefs.KeyboardPreferences;
 import io.github.dizi0.gliss.prefs.KeyboardTheme;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -77,8 +78,9 @@ public final class EmojiPanelView extends LinearLayout {
     private ClockIcon recentsTabIcon;
 
     private Listener listener;
-    private KeyboardTheme theme = KeyboardTheme.OBSIDIAN_BLUE;
-    private int accent = KeyboardTheme.OBSIDIAN_BLUE.defaultTrailColor;
+    private float keyRadiusPx;
+    private KeyboardTheme theme = KeyboardTheme.BLACK;
+    private int accent = KeyboardTheme.BLACK.defaultTrailColor;
     private int selected = 0;
 
     private final Runnable backspaceRepeat = new Runnable() {
@@ -203,21 +205,23 @@ public final class EmojiPanelView extends LinearLayout {
     public void applyTheme(KeyboardTheme t, int accentColor) {
         this.theme = t;
         this.accent = accentColor;
+        this.keyRadiusPx = new KeyboardPreferences(getContext()).getKeyShape().radiusDp
+                * getResources().getDisplayMetrics().density;
         setBackgroundColor(t.boardBgColor);
         tabs.setBackgroundColor(t.barBgColor);
-        categoryLabel.setTextColor(t.hintTextColor);
+        categoryLabel.setTextColor(t.boardHintColor);
         for (View b : new View[]{abcButton, searchButton, spaceButton, backspaceButton}) {
             if (b instanceof TextView) {
                 ((TextView) b).setTextColor(t.keyTextColor);
             }
             GradientDrawable bg = new GradientDrawable();
             bg.setColor(b == spaceButton ? t.keyBgColor : t.fnKeyBgColor);
-            bg.setCornerRadius(dp(8));
+            bg.setCornerRadius(keyRadiusPx);
             b.setBackground(bg);
         }
         searchButton.setColor(t.keyTextColor);
         if (recentsTabIcon != null) {
-            recentsTabIcon.setColor(t.keyTextColor);
+            recentsTabIcon.setColor(t.boardTextColor);
         }
         refreshTabs();
     }

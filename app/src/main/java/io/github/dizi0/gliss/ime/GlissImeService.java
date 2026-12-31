@@ -53,6 +53,7 @@ public final class GlissImeService extends InputMethodService
 
     private KeyboardPreferences prefs;
     private int appliedPrefsSeq = -1;
+    private boolean appliedNight;
     /** App language the current views were built with (see {@link AppLocale}). */
     private String viewsAppLanguage;
 
@@ -77,6 +78,7 @@ public final class GlissImeService extends InputMethodService
     private volatile NativeSwipeEngine nativeSwipeEngine;
     private volatile boolean destroyed;
     private AsyncCandidatesDispatcher candidatesDispatcher;
+    private final InlineAutofill autofill = android.os.Build.VERSION.SDK_INT >= 30 ? new InlineAutofill() : null;
 
     @Override
     public void onCreate() {
@@ -181,7 +183,44 @@ public final class GlissImeService extends InputMethodService
                 android.view.Gravity.BOTTOM));
 
         applyPrefsToViews();
+        keepClearOfNavigationBar();
         return imeWrapper;
+    }
+
+    /**
+     * Android 15 and later draw the keyboard's window under the navigation bar: the keys stay above
+     * it, on a strip of the keyboard's own colour. Before, the system does it and there is no inset left.
+     */
+    private void keepClearOfNavigationBar() {
+        if (android.os.Build.VERSION.SDK_INT < 35) return;
+        imeWrapper.setOnApplyWindowInsetsListener((v, insets) -> {
+            android.graphics.Insets bars = insets.getInsets(android.view.WindowInsets.Type.navigationBars()
+                    | android.view.WindowInsets.Type.captionBar()  // the "hide" and "globe" buttons
+                    | android.view.WindowInsets.Type.displayCutout());
+            if (v.getPaddingLeft() != bars.left || v.getPaddingRight() != bars.right
+                    || v.getPaddingBottom() != bars.bottom) {
+                v.setPadding(bars.left, 0, bars.right, bars.bottom);
+                // These arrive in the middle of the first layout, where a request for another is lost:
+                // the window would keep its height and cut the last row of keys.
+                v.post(v::requestLayout);
+            }
+            return insets;
+        });
+        imeWrapper.requestApplyInsets();
+    }
+
+    /** The strip behind the navigation bar, and that bar's icons, follow the theme. */
+    private void paintNavigationStrip(boolean floating) {
+        if (android.os.Build.VERSION.SDK_INT < 35 || imeWrapper == null) return;
+        int board = prefs.getTheme().boardBgColor;
+        imeWrapper.setBackgroundColor(floating ? android.graphics.Color.TRANSPARENT : board);
+        android.view.Window window = getWindow() != null ? getWindow().getWindow() : null;
+        android.view.WindowInsetsController bars = window != null ? window.getInsetsController() : null;
+        if (bars != null) {
+            int light = android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            boolean lightBoard = !floating && android.graphics.Color.luminance(board) > 0.5f;
+            bars.setSystemBarsAppearance(lightBoard ? light : 0, light);
+        }
     }
 
     private View buildFloatingDragBar(Context ui, float density) {
@@ -262,6 +301,7 @@ public final class GlissImeService extends InputMethodService
                 rootCard.setElevation(0f);
             }
         }
+        paintNavigationStrip(floating);
         if (dragHandlePill != null) {
             android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
             pill.setColor(prefs.getTheme().hintTextColor);
@@ -287,6 +327,7 @@ public final class GlissImeService extends InputMethodService
     private void applyPrefsToViews() {
         if (prefs == null) return;
         appliedPrefsSeq = prefs.getChangeSeq();
+        appliedNight = prefs.isNight();
         KeyboardTheme theme = prefs.getTheme();
         int trailColor = prefs.getEffectiveTrailColor();
 
@@ -387,11 +428,13 @@ public final class GlissImeService extends InputMethodService
         currentPasswordField = TypingController.isPasswordInput(info);
         currentIncognitoField = TypingController.isIncognitoInput(info);
         if (!restarting) {
+            if (autofill != null) autofill.clear(candidatesBar);
             showPanel(Panel.NONE);
         }
         if (viewsAppLanguage != null && !viewsAppLanguage.equals(AppLocale.get(this))) {
             setInputView(onCreateInputView());
-        } else if (prefs != null && prefs.getChangeSeq() != appliedPrefsSeq) {
+        } else if (prefs != null && (prefs.getChangeSeq() != appliedPrefsSeq
+                || prefs.isNight() != appliedNight)) {
             applyPrefsToViews();
         }
         if (swipeEngine != null) {
@@ -410,6 +453,22 @@ public final class GlissImeService extends InputMethodService
         }
     }
 
+    /** Android asks what the bar can show of the password manager's logins; null: nothing, thanks. */
+    @android.annotation.TargetApi(30)
+    @Override
+    public android.view.inputmethod.InlineSuggestionsRequest onCreateInlineSuggestionsRequest(android.os.Bundle uiExtras) {
+        if (prefs == null || !prefs.isAutofillInBar()) return null;
+        return InlineAutofill.request(this, prefs.getTheme());
+    }
+
+    @android.annotation.TargetApi(30)
+    @Override
+    public boolean onInlineSuggestionsResponse(android.view.inputmethod.InlineSuggestionsResponse response) {
+        if (autofill == null || candidatesBar == null) return false;
+        autofill.show(response, candidatesBar.getContext(), candidatesBar);
+        return true;
+    }
+
     @Override
     public void onUpdateSelection(int oldSelStart, int oldSelEnd, int newSelStart, int newSelEnd,
                                   int candidatesStart, int candidatesEnd) {
@@ -424,6 +483,7 @@ public final class GlissImeService extends InputMethodService
         super.onFinishInputView(finishingInput);
         if (keyboardView != null) keyboardView.dismissPopups();
         if (candidatesBar != null) candidatesBar.dismissPopups();
+        if (autofill != null) autofill.clear(candidatesBar);
         if (typing != null) {
             typing.stopDictation();
         }

@@ -1,5 +1,6 @@
 package io.github.dizi0.gliss.ime;
 
+import java.text.BreakIterator;
 import java.util.Locale;
 
 /**
@@ -66,6 +67,27 @@ public final class TextEditHelper {
         }
         if (start == end) return null;
         return before.subSequence(start, end).toString();
+    }
+
+    /**
+     * Where the last word of the first {@code end} characters starts, the spaces after it included.
+     * One punctuation mark or one emoji counts as a word; l'adresse and aujourd'hui are one word.
+     */
+    public static int lastWordStart(CharSequence t, int end) {
+        int i = end;
+        while (i > 0 && Character.isWhitespace(t.charAt(i - 1))) i--;
+        if (i == 0) return 0;
+        if (!isErasedWithWord(t.charAt(i - 1))) {
+            BreakIterator chars = BreakIterator.getCharacterInstance();  // an emoji is several chars
+            chars.setText(t.toString());
+            return Math.max(0, chars.preceding(i));
+        }
+        while (i > 0 && (isErasedWithWord(t.charAt(i - 1)) || WordText.isWordJoiner(t.charAt(i - 1)))) i--;
+        return i;
+    }
+
+    private static boolean isErasedWithWord(char c) {
+        return Character.isLetterOrDigit(c) || WordText.isWordChar(c);
     }
 
     public static boolean isHighFrenchPunct(char ch) {

@@ -42,8 +42,8 @@ public final class GamepadPanelView extends View {
     private final SparseIntArray activePointers = new SparseIntArray();
 
     private Listener listener;
-    private KeyboardTheme theme = KeyboardTheme.OBSIDIAN_BLUE;
-    private int accent = KeyboardTheme.OBSIDIAN_BLUE.defaultTrailColor;
+    private KeyboardTheme theme = KeyboardTheme.BLACK;
+    private int accent = KeyboardTheme.BLACK.defaultTrailColor;
 
     // Geometry updated in onSizeChanged
     private float dpadCx, dpadCy, dpadRadius, armHalfW;
@@ -186,7 +186,7 @@ public final class GamepadPanelView extends View {
         canvas.drawRoundRect(closeRect, closeRect.height() * 0.5f, closeRect.height() * 0.5f, padRimPaint);
         padFillPaint.setColor(theme.keyBgColor);
         textPaint.setTextSize(12.5f * d);
-        textPaint.setColor(closeHeld ? Color.parseColor("#0D1117") : theme.hintTextColor);
+        textPaint.setColor(closeHeld ? KeyboardTheme.onColor(accent) : theme.hintTextColor);
         Paint.FontMetrics cfm = textPaint.getFontMetrics();
         canvas.drawText("ABC", closeRect.centerX(), closeRect.centerY() - (cfm.descent + cfm.ascent) * 0.5f, textPaint);
 
@@ -204,7 +204,7 @@ public final class GamepadPanelView extends View {
     }
 
     private void drawChevron(Canvas canvas, float cx, float cy, float s, float deg, boolean held) {
-        arrowPaint.setColor(held ? Color.parseColor("#0D1117") : theme.keyTextColor);
+        arrowPaint.setColor(held ? KeyboardTheme.onColor(accent) : theme.keyTextColor);
         canvas.save();
         canvas.rotate(deg, cx, cy);
         arrowPath.rewind();
@@ -224,21 +224,22 @@ public final class GamepadPanelView extends View {
         if (held) {
             activeArmPaint.setColor(accent);
             canvas.drawCircle(cx, cy, rr, activeArmPaint);
-            textPaint.setColor(Color.parseColor("#0D1117"));
+            textPaint.setColor(KeyboardTheme.onColor(accent));
         } else if (primary) {
             padFillPaint.setColor(accent);
             canvas.drawCircle(cx, cy, rr, padFillPaint);
             padFillPaint.setColor(theme.keyBgColor);
-            textPaint.setColor(Color.parseColor("#0D1117"));
+            textPaint.setColor(KeyboardTheme.onColor(accent));
         } else {
             padFillPaint.setColor(theme.fnKeyBgColor);
             canvas.drawCircle(cx, cy, rr, padFillPaint);
             padFillPaint.setColor(theme.keyBgColor);
-            padRimPaint.setColor(accent);
+            int ring = KeyboardTheme.readable(accent, theme.fnKeyBgColor, theme.keyTextColor);
+            padRimPaint.setColor(ring);
             padRimPaint.setStrokeWidth(1.8f * d);
             canvas.drawCircle(cx, cy, rr - 1f * d, padRimPaint);
             padRimPaint.setColor(Color.argb(65, 255, 255, 255));
-            textPaint.setColor(accent);
+            textPaint.setColor(ring);
         }
         textPaint.setTextSize(rr * 0.72f);
         Paint.FontMetrics fm = textPaint.getFontMetrics();

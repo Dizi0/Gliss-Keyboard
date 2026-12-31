@@ -10,6 +10,7 @@ import android.view.KeyEvent;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import io.github.dizi0.gliss.R;
+import io.github.dizi0.gliss.prefs.KeyboardPreferences;
 import io.github.dizi0.gliss.prefs.KeyboardTheme;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,8 +35,9 @@ public final class EditPanelView extends LinearLayout {
 
     private Listener listener;
     private boolean selectHeld = false;
-    private KeyboardTheme theme = KeyboardTheme.OBSIDIAN_BLUE;
-    private int accent = KeyboardTheme.OBSIDIAN_BLUE.defaultTrailColor;
+    private float keyRadiusPx;
+    private KeyboardTheme theme = KeyboardTheme.BLACK;
+    private int accent = KeyboardTheme.BLACK.defaultTrailColor;
 
     public EditPanelView(Context context) {
         super(context);
@@ -102,15 +104,17 @@ public final class EditPanelView extends LinearLayout {
     public void applyTheme(KeyboardTheme t, int accentColor) {
         this.theme = t;
         this.accent = accentColor;
+        this.keyRadiusPx = new KeyboardPreferences(getContext()).getKeyShape().radiusDp
+                * getResources().getDisplayMetrics().density;
         setBackgroundColor(t.boardBgColor);
         for (TextView tv : normalKeys) {
             styleKey(tv, t.keyBgColor, t.keyTextColor, 0);
         }
         for (TextView tv : fnKeys) {
             if (tv == selectToggleBtn && selectHeld) {
-                styleKey(tv, accentColor, Color.parseColor("#0D1117"), 0);
+                styleKey(tv, accentColor, KeyboardTheme.onColor(accentColor), 0);
             } else if (tv == closeBtn) {
-                styleKey(tv, accentColor, Color.parseColor("#0D1117"), 0);
+                styleKey(tv, t.enterColor(accentColor), KeyboardTheme.onColor(t.enterColor(accentColor)), 0);
             } else {
                 styleKey(tv, t.fnKeyBgColor, t.keyTextColor, 0);
             }
@@ -120,7 +124,7 @@ public final class EditPanelView extends LinearLayout {
     private void styleKey(TextView tv, int bg, int fg, int stroke) {
         GradientDrawable gd = new GradientDrawable();
         gd.setColor(bg);
-        gd.setCornerRadius(dp(8));
+        gd.setCornerRadius(keyRadiusPx);
         if (stroke != 0) gd.setStroke(dp(1), stroke);
         tv.setBackground(gd);
         tv.setTextColor(fg);

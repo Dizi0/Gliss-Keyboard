@@ -13,6 +13,7 @@ import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.animation.AccelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
 import android.widget.FrameLayout;
@@ -104,6 +105,10 @@ public final class CandidatesBarView extends LinearLayout {
     private final TextView livePreviewLabel;
     private final HorizontalScrollView scrollView;
     private final LinearLayout container;
+    /** Logins drawn by Android ({@link InlineAutofill}): over the suggestions while there are some. */
+    private final HorizontalScrollView autofillScroll;
+    private final LinearLayout autofillRow;
+    private final FrameLayout autofillPinned;
     private final TextView shortcutsToggleBtn;
     private final TextView emojiBtn;
     private final MicIcon micBtn;
@@ -117,11 +122,17 @@ public final class CandidatesBarView extends LinearLayout {
     private OnShortcutActionListener shortcutListener;
     private Runnable onSettingsClick;
 
-    private int barBgColor = KeyboardTheme.OBSIDIAN_BLUE.barBgColor;
-    private int primaryColor = KeyboardTheme.OBSIDIAN_BLUE.defaultTrailColor;
-    private int pillBgColor = KeyboardTheme.OBSIDIAN_BLUE.fnKeyBgColor;
-    private int textColor = KeyboardTheme.OBSIDIAN_BLUE.keyTextColor;
-    private int hintColor = KeyboardTheme.OBSIDIAN_BLUE.hintTextColor;
+    private int barBgColor = KeyboardTheme.BLACK.barBgColor;
+    private int primaryColor = KeyboardTheme.BLACK.defaultTrailColor;
+    private int pillBgColor = KeyboardTheme.BLACK.fnKeyBgColor;
+    private int textColor = KeyboardTheme.BLACK.keyTextColor;
+    private int hintColor = KeyboardTheme.BLACK.hintTextColor;
+    /** On the bar itself; textColor and pillHintColor are for its pills, which look like keys. */
+    private int barTextColor = KeyboardTheme.BLACK.boardTextColor;
+    private int pillHintColor = KeyboardTheme.BLACK.hintTextColor;
+    /** The accent where it is written with, not filled with: some, like yellow, cannot be read. */
+    private int accentOnBar = primaryColor;
+    private int accentOnPill = primaryColor;
     private boolean showingShortcuts = false;
     private List<SwipeEngine.CandidateItem> shownItems;
 
@@ -225,6 +236,21 @@ public final class CandidatesBarView extends LinearLayout {
                 LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         centerSlot.addView(scrollView, new FrameLayout.LayoutParams(
                 LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+
+        autofillScroll = new HorizontalScrollView(context);
+        autofillScroll.setHorizontalScrollBarEnabled(false);
+        autofillScroll.setVisibility(GONE);
+        autofillRow = new LinearLayout(context);
+        autofillRow.setGravity(Gravity.CENTER_VERTICAL);
+        autofillRow.setPadding(dp(4), 0, dp(4), 0);
+        autofillScroll.addView(autofillRow, new HorizontalScrollView.LayoutParams(
+                LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT));
+        autofillScroll.getViewTreeObserver().addOnScrollChangedListener(this::clipAutofill);
+        autofillScroll.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> clipAutofill());
+        centerSlot.addView(autofillScroll, new FrameLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        autofillPinned = new FrameLayout(context);
+        mainRow.addView(autofillPinned, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT));
 
         emojiBtn = iconButton(context, "☺︎", 20);  // text-style smiley, tinted like the other icons
         emojiBtn.setContentDescription(getContext().getString(R.string.bar_emoji));
@@ -346,7 +372,7 @@ public final class CandidatesBarView extends LinearLayout {
     /** Microphone in the accent colour while dictation listens. */
     public void setMicActive(boolean active) {
         micActive = active;
-        micBtn.setColor(active ? primaryColor : hintColor);
+        micBtn.setColor(active ? accentOnBar : hintColor);
     }
 
     /** Microphone button: voice typing. */
@@ -363,16 +389,20 @@ public final class CandidatesBarView extends LinearLayout {
         this.primaryColor = accentColor;
         this.pillBgColor = theme.fnKeyBgColor;
         this.textColor = theme.keyTextColor;
-        this.hintColor = theme.hintTextColor;
+        this.hintColor = theme.boardHintColor;
+        this.pillHintColor = theme.hintTextColor;
+        this.barTextColor = theme.boardTextColor;
+        this.accentOnBar = KeyboardTheme.readable(accentColor, barBgColor, barTextColor);
+        this.accentOnPill = KeyboardTheme.readable(accentColor, pillBgColor, textColor);
         setBackgroundColor(barBgColor);
         settingsButton.setTextColor(hintColor);
         emojiBtn.setTextColor(hintColor);
-        micBtn.setColor(micActive ? primaryColor : hintColor);
-        shortcutsToggleBtn.setTextColor(showingShortcuts ? primaryColor : hintColor);
+        micBtn.setColor(micActive ? accentOnBar : hintColor);
+        shortcutsToggleBtn.setTextColor(showingShortcuts ? accentOnBar : hintColor);
         emojiSearchCloseBtn.setTextColor(hintColor);
-        ((SearchGlyph) emojiSearchMagIcon).setColor(hintColor);
+        ((SearchGlyph) emojiSearchMagIcon).setColor(pillHintColor);
         emojiSearchQueryLabel.setTextColor(textColor);
-        emojiSearchQueryLabel.setHintTextColor(hintColor);
+        emojiSearchQueryLabel.setHintTextColor(pillHintColor);
         if (emojiSearchQueryLabel.getParent() instanceof View) {
             GradientDrawable pillBg = new GradientDrawable();
             pillBg.setColor(pillBgColor);
@@ -422,9 +452,9 @@ public final class CandidatesBarView extends LinearLayout {
         GradientDrawable gd = new GradientDrawable();
         gd.setColor(pillBgColor);
         gd.setCornerRadius(dp(16));
-        gd.setStroke(dp(1), primaryColor);
+        gd.setStroke(dp(1), accentOnPill);
         livePreviewLabel.setBackground(gd);
-        livePreviewLabel.setTextColor(primaryColor);
+        livePreviewLabel.setTextColor(accentOnPill);
     }
 
     private void resetPillAndScrollAnim() {
@@ -436,8 +466,60 @@ public final class CandidatesBarView extends LinearLayout {
         scrollView.setAlpha(1f);
     }
 
+    /** The chips of the password manager, and its own button at the end of the bar (or null). */
+    void setAutofill(List<View> chips, View pinned) {
+        autofillRow.removeAllViews();
+        for (View chip : chips) {
+            LayoutParams lp = new LayoutParams(drawnWidth(chip), dp(InlineAutofill.CHIP_HEIGHT_DP));
+            lp.leftMargin = dp(3);
+            lp.rightMargin = dp(3);
+            autofillRow.addView(chip, lp);
+        }
+        autofillPinned.removeAllViews();
+        if (pinned != null) {
+            autofillPinned.addView(pinned, new FrameLayout.LayoutParams(
+                    drawnWidth(pinned), dp(InlineAutofill.CHIP_HEIGHT_DP), Gravity.CENTER));
+        }
+        autofillScroll.scrollTo(0, 0);
+        syncAutofill();
+    }
+
+    /** The width Android drew the chip at, which it left in its layout: its own "wrap" would fill the bar. */
+    private static int drawnWidth(View chip) {
+        ViewGroup.LayoutParams lp = chip.getLayoutParams();
+        return lp != null ? lp.width : LayoutParams.WRAP_CONTENT;
+    }
+
+    /**
+     * Android takes back the logins that no longer match what is typed: as long as there is one it
+     * is worth more than word suggestions. Only a gesture's preview and the quick edits go first.
+     */
+    private void syncAutofill() {
+        boolean preview = livePreviewLabel.getVisibility() == VISIBLE;
+        boolean show = autofillRow.getChildCount() > 0 && !preview && !showingShortcuts;
+        autofillScroll.setVisibility(show ? VISIBLE : GONE);
+        scrollView.setVisibility(show || preview ? INVISIBLE : VISIBLE);
+    }
+
+    /** The chips are surfaces above the window: nothing but their own bounds stops them at the edges. */
+    private void clipAutofill() {
+        int left = autofillScroll.getScrollX();
+        int right = left + autofillScroll.getWidth();
+        for (int i = 0; i < autofillRow.getChildCount(); i++) {
+            View chip = autofillRow.getChildAt(i);
+            int from = Math.max(0, left - chip.getLeft());
+            int to = Math.max(from, Math.min(chip.getWidth(), right - chip.getLeft()));
+            chip.setClipBounds(new android.graphics.Rect(from, 0, to, chip.getHeight()));
+        }
+    }
+
     /** Centered real-time word preview (or shortcut preview) while the finger is swiping. */
     public void setLivePreviewText(String text) {
+        previewText(text);
+        syncAutofill();
+    }
+
+    private void previewText(String text) {
         removeCallbacks(hideFlash);
         resetPillAndScrollAnim();
         if (text == null || text.isEmpty()) {
@@ -495,6 +577,7 @@ public final class CandidatesBarView extends LinearLayout {
                     if (container.getChildCount() == 0 && !showingShortcuts) {
                         showIdleToolbar();
                     }
+                    syncAutofill();
                     scrollView.setAlpha(0f);
                     scrollView.animate().alpha(1f).setDuration(120L).start();
                 })
@@ -506,6 +589,7 @@ public final class CandidatesBarView extends LinearLayout {
             showingShortcuts = false;
             shortcutsToggleBtn.setTextColor(hintColor);
             container.removeAllViews();
+            syncAutofill();
         } else {
             showShortcutsBar();
         }
@@ -518,7 +602,7 @@ public final class CandidatesBarView extends LinearLayout {
         shownItems = null;
         livePreviewLabel.setVisibility(View.GONE);
         scrollView.setVisibility(View.VISIBLE);
-        shortcutsToggleBtn.setTextColor(primaryColor);
+        shortcutsToggleBtn.setTextColor(accentOnBar);
         container.removeAllViews();
 
         addShortcutChip(getContext().getString(R.string.chip_clipboard), ShortcutAction.CLIPBOARD);
@@ -529,6 +613,7 @@ public final class CandidatesBarView extends LinearLayout {
         addShortcutChip(getContext().getString(R.string.chip_paste), ShortcutAction.PASTE);
         addShortcutChip(getContext().getString(R.string.chip_undo), ShortcutAction.UNDO);
         scrollView.scrollTo(0, 0);
+        syncAutofill();
     }
 
     private void addShortcutChip(String label, ShortcutAction action) {
@@ -560,20 +645,29 @@ public final class CandidatesBarView extends LinearLayout {
     }
 
     public void setCandidateItems(List<SwipeEngine.CandidateItem> list) {
+        showItems(list, MAX_VISIBLE);
+    }
+
+    /** Things to do with the selection: all of them, side by side, to scroll through. */
+    void setActionItems(List<SwipeEngine.CandidateItem> list) {
+        showItems(list, list.size());
+    }
+
+    private void showItems(List<SwipeEngine.CandidateItem> list, int max) {
         removeCallbacks(hideFlash);
         resetPillAndScrollAnim();
         showingShortcuts = false;
         shownItems = null;
         shortcutsToggleBtn.setTextColor(hintColor);
         livePreviewLabel.setVisibility(View.GONE);
-        scrollView.setVisibility(View.VISIBLE);
+        syncAutofill();
         container.removeAllViews();
         if (list == null || list.isEmpty()) {
             showIdleToolbar();
             return;
         }
         shownItems = list;
-        int count = Math.min(list.size(), MAX_VISIBLE);
+        int count = Math.min(list.size(), max);
         // Arabic suggestions are read from the right.
         boolean rtl = ArabicTashkeel.isArabic(list.get(0).word);
         container.setLayoutDirection(rtl ? LAYOUT_DIRECTION_RTL : LAYOUT_DIRECTION_LTR);
@@ -765,7 +859,7 @@ public final class CandidatesBarView extends LinearLayout {
             float rad = 12f * d;
             r.set(1f, 1f, getWidth() - 1f, getHeight() - 1f);
             c.drawRoundRect(r, rad, rad, bgPaint);
-            strokePaint.setColor(primaryColor);
+            strokePaint.setColor(accentOnPill);
             strokePaint.setAlpha(140);
             strokePaint.setStrokeWidth(1.2f * d);
             c.drawRoundRect(r, rad, rad, strokePaint);
@@ -790,7 +884,7 @@ public final class CandidatesBarView extends LinearLayout {
                 r.set(l, pad, l + cellW, pad + cellH);
                 c.drawRoundRect(r, 9f * d, 9f * d, sel ? selPaint : cardPaint);
 
-                int fg = sel ? Color.parseColor("#0D1117") : (i == activeIdx ? primaryColor : textColor);
+                int fg = sel ? KeyboardTheme.onColor(primaryColor) : (i == activeIdx ? accentOnPill : textColor);
                 float cx = l + cellW * 0.5f;
                 float cy = pad + cellH * 0.5f;
                 strokePaint.setColor(fg);
@@ -840,7 +934,7 @@ public final class CandidatesBarView extends LinearLayout {
                     }
                 }
                 if (i == activeIdx && !sel) {
-                    fillPaint.setColor(primaryColor);
+                    fillPaint.setColor(accentOnPill);
                     c.drawCircle(cx, pad + cellH - 4.5f * d, 2f * d, fillPaint);
                 }
             }
@@ -1006,7 +1100,7 @@ public final class CandidatesBarView extends LinearLayout {
         tv.setText(word);
         tv.setSingleLine(true);
         tv.setGravity(Gravity.CENTER);
-        tv.setTextColor(index == 0 ? primaryColor : textColor);
+        tv.setTextColor(index == 0 ? barTextColor : KeyboardTheme.blend(barTextColor, barBgColor, 0.28f));
         tv.setTypeface(Typeface.create("sans-serif-medium", index == 0 ? Typeface.BOLD : Typeface.NORMAL));
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         tv.setPadding(dp(14), dp(8), dp(14), dp(8));

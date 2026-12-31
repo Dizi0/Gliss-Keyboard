@@ -62,6 +62,7 @@ public class TypingControllerTest {
     private static final class Field extends BaseInputConnection {
         private final Editable text = Editable.Factory.getInstance().newEditable("");
         final List<Integer> actions = new ArrayList<>();
+        final List<Integer> keys = new ArrayList<>();
 
         Field(View v) {
             super(v, true);
@@ -78,6 +79,7 @@ public class TypingControllerTest {
         @Override public boolean sendKeyEvent(KeyEvent e) {
             if (e.getAction() != KeyEvent.ACTION_DOWN) return true;
             int cursor = Selection.getSelectionStart(text);
+            keys.add(e.getKeyCode());
             if (e.getKeyCode() == KeyEvent.KEYCODE_DPAD_RIGHT) Selection.setSelection(text, cursor + 1);
             return true;
         }
@@ -367,6 +369,108 @@ public class TypingControllerTest {
         assertEquals(new ArrayList<>(), bonuses);
     }
 
+    // A sign slid onto the space bar
+
+    private void slideSign(String sign, boolean maybeWord, String... candidates) {
+        engine.nextSwipe(candidates);
+        typing.onSignSlid(sign, maybeWord);
+        settle();
+    }
+
+    @Test
+    public void signThatMayHaveBeenAWordOffersTheWord() {
+        type("une ");
+        slideSign("3", true, "évolution", "évolutions");
+        assertEquals("une 3", text());
+        pick("évolution");
+        assertEquals("une évolution ", text());
+        assertTrue(bonuses.toString(), bonuses.contains("évolution+"));
+    }
+
+    @Test
+    public void wordInsteadOfTheSignAtTheStartIsCapitalized() {
+        slideSign("3", true, "évolution");
+        pick("Évolution");
+        assertEquals("Évolution ", text());
+    }
+
+    @Test
+    public void plainSignOffersNothing() {
+        type("super");
+        slideSign("!", false, "super");
+        assertEquals("super !", text().replace('\u00A0', ' ').replace('\u202F', ' '));
+        assertEquals(new ArrayList<>(), suggestions());
+        slideSign("!", true, "vite");
+        pick("Vite");
+        assertTrue(text(), text().endsWith("! Vite "));
+    }
+
+    @Test
+    public void typingOnForgetsTheWordInsteadOfTheSign() {
+        slideSign("3", true, "évolution");
+        type("4");
+        engine.nextWords("jours");
+        type(" ");
+        pick("jours");
+        assertEquals("34 jours ", text());
+    }
+
+    // The selection
+
+    @Test
+    public void selectionGetsMarksAndStaysSelected() {
+        type("un mot");
+        moveCursor(3, 6);
+        pick("*bold*");
+        assertEquals("un *mot*", text());
+        assertEquals(3, Selection.getSelectionStart(field.text));
+        assertEquals(8, Selection.getSelectionEnd(field.text));
+        pick("*bold*");
+        assertEquals("un mot", text());
+        moveCursor(6, 6);
+        assertFalse(suggestions().contains("*bold*"));
+    }
+
+    @Test
+    public void passwordSelectionOffersNothing() {
+        open(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD, 0);
+        type("abc");
+        moveCursor(0, 3);
+        assertEquals(new ArrayList<>(), suggestions());
+    }
+
+    // Units
+
+    @Test
+    public void quantityTypedOrSwipedOffersItsConversion() {
+        engine.completions("miles");
+        type("5 miles");
+        pick("→ 8,05 km");
+        assertEquals("8,05 km ", text());
+        type("et 6");
+        swipe("pieds", "pierre");
+        assertEquals("8,05 km et 6 pieds", text());
+        pick("→ 1,83 m");
+        assertEquals("8,05 km et 1,83 m ", text());
+    }
+
+    // Statistics
+
+    @Test
+    public void onlyKeptSwipesAreCounted() {
+        swipe("bonjour");
+        swipe("monde");
+        backspace();
+        swipe("lune", "dune");
+        pick("dune");
+        typing.flushLog();
+        assertEquals(2, io.github.dizi0.gliss.prefs.TypingStats.read(prefs).words);
+        open(InputType.TYPE_CLASS_TEXT, EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        swipe("anticonstitutionnellement");
+        typing.flushLog();
+        assertEquals("bonjour", io.github.dizi0.gliss.prefs.TypingStats.read(prefs).longest);
+    }
+
     // Typing key by key
 
     @Test
@@ -563,5 +667,207 @@ public class TypingControllerTest {
         key('؟');
         swipe("مرحبا");
         assertEquals("نعم، شكرا؟ مرحبا", text());
+    }
+
+    // Gestures on Backspace and Space
+
+    private void set(String text) {
+        field.text.replace(0, field.text.length(), text);
+        moveCursor(text.length(), text.length());
+    }
+
+    private String selected() {
+        return field.text.subSequence(cursor(), Selection.getSelectionEnd(field.text)).toString();
+    }
+
+    private void touch(int action, float x, float y, long ms) {
+        ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(ms));
+        long now = android.os.SystemClock.uptimeMillis();
+        android.view.MotionEvent e = android.view.MotionEvent.obtain(now, now, action, x, y, 0);
+        keyboard.onTouchEvent(e);
+        e.recycle();
+        settle();
+    }
+
+    private QwertyLayoutModel.KeySpec laidOut(int code) {
+        keyboard.setKeyActionListener(typing);
+        keyboard.layout(0, 0, 1080, 720);
+        for (QwertyLayoutModel.KeySpec k : keyboard.getLayoutModel().getKeys()) {
+            if (k.code == code) return k;
+        }
+        throw new AssertionError("no key " + code);
+    }
+
+    @Test
+    public void pullingBackspaceSelectsWordsThenErasesThem() {
+        set("je t'envoie l'adresse demain");
+        typing.onErasePull(1);
+        settle();
+        assertEquals("demain", selected());
+        typing.onErasePull(3);
+        settle();
+        assertEquals("t'envoie l'adresse demain", selected());
+        typing.onErasePull(2);
+        settle();
+        String gone = selected();
+        assertEquals("l'adresse demain", gone);
+        typing.onErasePullEnd(true);
+        settle();
+        assertEquals("je t'envoie l'adresse demain", field.text + gone);
+        assertTrue(suggestions().toString(), !suggestions().isEmpty());  // the Restore chip
+        typing.onCandidateSelected(0, suggestions().get(0));
+        settle();
+        assertEquals("je t'envoie l'adresse demain", field.text.toString());
+    }
+
+    @Test
+    public void pullingBackspaceBackOrCancellingErasesNothing() {
+        set("un deux trois");
+        typing.onErasePull(2);
+        typing.onErasePull(0);
+        typing.onErasePullEnd(true);
+        settle();
+        assertEquals("un deux trois", field.text.toString());
+        assertEquals(13, cursor());
+        typing.onErasePull(2);
+        typing.onErasePullEnd(false);
+        settle();
+        assertEquals("un deux trois", field.text.toString());
+        assertEquals(13, Selection.getSelectionEnd(field.text));
+    }
+
+    @Test
+    public void pullingBackspaceTakesTheSelectionTooAndStopsAtTheStart() {
+        set("un deux trois");
+        moveCursor(8, 13);
+        typing.onErasePull(1);
+        typing.onErasePullEnd(true);
+        settle();
+        assertEquals("un ", field.text.toString());
+        typing.onErasePull(9);
+        typing.onErasePullEnd(true);
+        settle();
+        assertEquals("", field.text.toString());
+    }
+
+    @Test
+    public void backspacePulledWithTheFinger() {
+        QwertyLayoutModel.KeySpec k = laidOut(QwertyLayoutModel.KEYCODE_BACKSPACE);
+        float d = context.getResources().getDisplayMetrics().density;
+        set("un deux trois");
+        touch(android.view.MotionEvent.ACTION_DOWN, k.centerX(), k.centerY(), 0);
+        touch(android.view.MotionEvent.ACTION_MOVE, k.centerX() - 20 * d, k.centerY(), 40);
+        assertEquals("trois", selected());
+        touch(android.view.MotionEvent.ACTION_MOVE, k.centerX() - 45 * d, k.centerY(), 40);
+        assertEquals("deux trois", selected());
+        touch(android.view.MotionEvent.ACTION_UP, k.centerX() - 45 * d, k.centerY(), 40);
+        assertEquals("un ", field.text.toString());
+        // A plain tap still erases one letter.
+        touch(android.view.MotionEvent.ACTION_DOWN, k.centerX(), k.centerY(), 2000);
+        touch(android.view.MotionEvent.ACTION_UP, k.centerX(), k.centerY(), 40);
+        assertEquals("un", field.text.toString());
+    }
+
+    @Test
+    public void spaceSlidUpOrDownChangesLine() {
+        open(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE, 0);
+        QwertyLayoutModel.KeySpec k = laidOut(QwertyLayoutModel.KEYCODE_SPACE);
+        float d = context.getResources().getDisplayMetrics().density;
+        set("un\ndeux\ntrois");
+        moveCursor(5, 5);
+        touch(android.view.MotionEvent.ACTION_DOWN, k.centerX(), k.centerY(), 0);
+        touch(android.view.MotionEvent.ACTION_MOVE, k.centerX(), k.centerY() - 60 * d, 60);
+        assertEquals(Arrays.asList(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_UP), field.keys);
+        touch(android.view.MotionEvent.ACTION_MOVE, k.centerX(), k.centerY() - 27 * d, 60);
+        assertEquals(KeyEvent.KEYCODE_DPAD_DOWN, (int) field.keys.get(2));
+        touch(android.view.MotionEvent.ACTION_UP, k.centerX(), k.centerY() - 27 * d, 60);
+        assertEquals("un\ndeux\ntrois", field.text.toString());  // no space typed
+        // A sideways slide along the thumb's arc stays on its line.
+        field.keys.clear();
+        touch(android.view.MotionEvent.ACTION_DOWN, k.centerX(), k.centerY(), 2000);
+        for (int i = 1; i <= 5; i++) {
+            touch(android.view.MotionEvent.ACTION_MOVE, k.centerX() - i * 14 * d, k.centerY() - i * 8 * d, 30);
+        }
+        touch(android.view.MotionEvent.ACTION_UP, k.centerX() - 70 * d, k.centerY() - 40 * d, 30);
+        assertTrue(field.keys.toString(), field.keys.isEmpty());
+        assertTrue(cursor() < 5);
+    }
+
+    @Test
+    public void lineMovesNeverLeaveTheField() {
+        set("une ligne");
+        typing.onCursorLine(-1);  // a single-line field
+        open(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE, 0);
+        moveCursor(9, 9);
+        typing.onCursorLine(1);   // already at the end
+        moveCursor(0, 0);
+        typing.onCursorLine(-1);  // already at the start
+        assertTrue(field.keys.toString(), field.keys.isEmpty());
+    }
+
+    // E-mail addresses
+
+    private static final int EMAIL = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS;
+
+    @Test
+    public void theBarOffersTheRestOfAnAddress() {
+        open(EMAIL, 0);
+        assertFalse(keyboard.isShifted());
+        type("jean@");
+        assertEquals("@gmail.com", suggestions().get(0));
+        type("o");
+        assertEquals("@outlook.fr", suggestions().get(1));  // the best of three is in the middle
+        pick("@orange.fr");
+        assertEquals("jean@orange.fr", text());
+        assertFalse(suggestions().toString(), suggestions().contains("@orange.fr"));
+        key(QwertyLayoutModel.KEYCODE_ENTER);
+        assertFalse(bonuses.toString(), bonuses.contains("fr+"));
+    }
+
+    @Test
+    public void erasingInAnAddressBringsTheOffersBack() {
+        open(EMAIL, 0);
+        type("jean@gx");
+        assertTrue(suggestions().toString(), suggestions().isEmpty());
+        backspace();
+        assertEquals("@gmail.com", suggestions().get(0));
+        backspace();
+        assertTrue(suggestions().contains("@icloud.com"));
+        backspace();
+        assertFalse(suggestions().contains("@gmail.com"));
+    }
+
+    @Test
+    public void anAddressInAMessageIsNotCorrected() {
+        engine.accents.put("andre", "André");
+        engine.unknown.add("gmial");
+        engine.corrections.put("gmial", "génial");
+        type("andre@gmial.com ");
+        assertEquals("andre@gmial.com ", text());
+        type("andre ");
+        assertTrue(text(), text().endsWith("André "));
+    }
+
+    @Test
+    public void aMentionIsNotAnAddress() {
+        type("@");
+        assertFalse(suggestions().contains("@gmail.com"));
+    }
+
+    @Test
+    public void loginsStayOverTheWordsUntilTheyAreTakenBack() {
+        engine.completions("jeune");
+        TextView login = new TextView(context);
+        bar.setAutofill(java.util.Collections.singletonList(login), null);
+        type("je");
+        View row = (View) login.getParent().getParent();
+        assertEquals(View.VISIBLE, row.getVisibility());
+        bar.setLivePreviewText("mot");
+        assertEquals(View.GONE, row.getVisibility());
+        bar.setLivePreviewText(null);
+        assertEquals(View.VISIBLE, row.getVisibility());
+        bar.setAutofill(new ArrayList<>(), null);
+        assertEquals(View.GONE, row.getVisibility());
+        assertTrue(suggestions().contains("jeune"));
     }
 }

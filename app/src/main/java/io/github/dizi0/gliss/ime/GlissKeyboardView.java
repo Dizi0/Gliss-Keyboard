@@ -11,6 +11,7 @@ import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Typeface;
+import android.media.AudioManager;
 import android.os.Build;
 import android.os.SystemClock;
 import android.os.VibrationEffect;
@@ -38,6 +39,27 @@ public final class GlissKeyboardView extends View {
         void onKeyTap(int keyCode);
         void onCommitText(CharSequence text);
         void onCursorMove(int delta);
+
+        /**
+         * A key slid onto the space bar: its small sign. {@code maybeWord}: the finger did not go
+         * straight, or the sign is a digit of the top row; a word ending on the bottom row looks alike.
+         */
+        default void onSignSlid(String sign, boolean maybeWord) {
+            onCommitText(sign);
+        }
+
+        /** Space slid up (negative) or down: the cursor changes line. */
+        default void onCursorLine(int delta) {
+        }
+
+        /** Backspace pulled left: this many words before the cursor are selected (0: none any more). */
+        default void onErasePull(int words) {
+        }
+
+        /** The pull is over: the selected words go, or everything is put back (touch cancelled). */
+        default void onErasePullEnd(boolean erase) {
+        }
+
         void onShortcutGesture(CandidatesBarView.ShortcutAction action);
         void onShortcutPreview(String previewLabel);
         void onGesturePreviewTick();
@@ -74,6 +96,9 @@ public final class GlissKeyboardView extends View {
 
     /** Largest distance from the touch-down point during this touch (a tired tap slides a little). */
     private float maxMoveFromDown;
+    private float tracePathPx;
+    private float pathX;
+    private float pathY;
 
     /**
      * A "trace" that started and ended on the same letter key without going far is a tap that
@@ -101,7 +126,23 @@ public final class GlissKeyboardView extends View {
         float dx = x - downX, dy = y - downY;
         float straight = (float) Math.sqrt(dx * dx + dy * dy);
         if (straight < maxMoveFromDown * 0.85f) return null;  // went further than where it ended
+        if (tracePathPx > straight * 1.6f) return null;       // wandered from letter to letter: a word
         return isUppercaseActive() ? downKey.hint.toUpperCase() : downKey.hint;
+    }
+
+    /** How far the finger went during the last slide, in millimetres on the glass. */
+    float lastTraceMm() {
+        float dpi = getResources().getDisplayMetrics().xdpi;
+        return dpi > 0 ? tracePathPx / dpi * 25.4f : 0f;
+    }
+
+    /** Tiny moves are the finger trembling, not travelling. */
+    private void measureTrace(float x, float y) {
+        double d = Math.hypot(x - pathX, y - pathY);
+        if (d < traceThresholdPx * 0.15f) return;
+        tracePathPx += d;
+        pathX = x;
+        pathY = y;
     }
 
     /** A haraka alone has nothing to sit on: drawn on a dotted circle (as on Gboard), typed alone. */
@@ -119,10 +160,9 @@ public final class GlissKeyboardView extends View {
 
     private final QwertyLayoutModel layoutModel = new QwertyLayoutModel();
     private final SwipeTrailRenderer trailRenderer;
-    private final Paint keyShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint keyBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint fnKeyBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint keyRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint enterBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint pressedKeyPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint keyTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint languageTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -137,15 +177,15 @@ public final class GlissKeyboardView extends View {
     private final Paint shortcutDotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path iconPath = new Path();
     private final RectF keyRect = new RectF();
-    private final RectF shadowRect = new RectF();
     private final Rect dirtyRect = new Rect();
     private final int[] windowLoc = new int[2];
     private final Vibrator vibrator;
 
-    private KeyboardTheme theme = KeyboardTheme.OBSIDIAN_BLUE;
-    private int accentColor = KeyboardTheme.OBSIDIAN_BLUE.defaultTrailColor;
+    private KeyboardTheme theme = KeyboardTheme.BLACK;
+    private int accentColor = KeyboardTheme.BLACK.defaultTrailColor;
     private boolean showTrail = true;
     private boolean showHints = true;
+    private float keyRadiusDp = KeyboardPreferences.KeyShape.ROUNDED.radiusDp;
     private boolean passwordMode = false;
     private int nextValidCharMask;
     private int activePointerId = MotionEvent.INVALID_POINTER_ID;
@@ -183,11 +223,17 @@ public final class GlissKeyboardView extends View {
     private boolean prefShowNumberRow = false;
     private boolean hapticEnabled = true;
     private int hapticDurationMs = 14;
+    private boolean soundEnabled;
+    private float soundVolume;
+    private final AudioManager audio = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
 
     private FastTouchDispatcher touchDispatcher;
     private KeyActionListener keyActionListener;
     private Bitmap keyCacheBitmap;
     private Canvas keyCacheCanvas;
+    /** Letters and icons, apart from the keys: the trail passes between the two. */
+    private Bitmap labelCacheBitmap;
+    private Canvas labelCacheCanvas;
     private boolean keyCacheDirty = true;
     /** Optional picture behind the keys (Appearance > background image), veiled by the board colour. */
     private Bitmap backgroundImage;
@@ -213,8 +259,11 @@ public final class GlissKeyboardView extends View {
     private QwertyLayoutModel.KeySpec shortcutTargetKey;
     private boolean repeatingBackspace;
     private int backspaceRepeats;
+    private boolean erasePull;             // Backspace pulled left: words get selected, then erased
+    private int erasePullWords;
     private boolean spaceScrubbing;
     private float lastScrubX;
+    private float lastScrubY;
     private long lastPreviewTickMs;
     private QwertyLayoutModel.KeySpec downKey;
     private QwertyLayoutModel.KeySpec pressedKey;
@@ -236,6 +285,8 @@ public final class GlissKeyboardView extends View {
 
     private final float traceThresholdPx;
     private final float spaceScrubStepPx;
+    private final float spaceLineStepPx;
+    private final float erasePullStepPx;
     private String spaceLabel = "";
     private boolean spaceLongPressFired;   // space held: the cursor follows the finger
     private boolean spaceCursorMoved;      // ...and it did move (else: language switch)
@@ -319,6 +370,7 @@ public final class GlissKeyboardView extends View {
             spaceLongPressFired = true;
             spaceCursorMoved = false;
             lastScrubX = downX;
+            lastScrubY = downY;
             pressedKey = null;
             if (languageLabels.length > 1) {
                 showLanguagePopup();
@@ -461,6 +513,8 @@ public final class GlissKeyboardView extends View {
         float density = context.getResources().getDisplayMetrics().density;
         this.traceThresholdPx = 18f * density;
         this.spaceScrubStepPx = 20f * density;  // one character per 20 dp, once space is held
+        this.spaceLineStepPx = 28f * density;   // one line: more, a sideways slide is never quite level
+        this.erasePullStepPx = 24f * density;   // one word
         this.vibrator = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
         this.trailRenderer = new SwipeTrailRenderer(accentColor, 6f * density);
 
@@ -480,9 +534,6 @@ public final class GlissKeyboardView extends View {
         hintTextPaint.setTypeface(mediumTf);
         hintTextPaint.setTextAlign(Paint.Align.RIGHT);
         hintTextPaint.setTextSize(10f * density);
-
-        keyRimPaint.setStyle(Paint.Style.STROKE);
-        keyRimPaint.setStrokeWidth(1f * density);
 
         iconStrokePaint.setStyle(Paint.Style.STROKE);
         iconStrokePaint.setStrokeWidth(1.8f * density);
@@ -508,8 +559,13 @@ public final class GlissKeyboardView extends View {
         int nextAccent = prefs.getEffectiveTrailColor();
         this.showTrail = prefs.isShowTrail();
         this.showHints = prefs.isShowKeyHints();
+        this.keyRadiusDp = prefs.getKeyShape().radiusDp;
         this.hapticEnabled = prefs.isHapticEnabled();
         this.hapticDurationMs = prefs.getHapticDurationMs();
+        boolean sound = prefs.isKeySound();
+        if (sound && !soundEnabled && audio != null) audio.loadSoundEffects();
+        this.soundEnabled = sound;
+        this.soundVolume = prefs.getKeySoundVolume() / 100f;
         layoutModel.setHandMode(prefs.getHandMode());
         setSpaceLabel(prefs.getSpaceLabel());
         java.util.List<KeyboardPreferences.LanguageChoice> langs = prefs.languageMenu();
@@ -525,7 +581,7 @@ public final class GlissKeyboardView extends View {
 
         loadBackgroundImage(prefs);
         applyThemeColors(nextTheme, nextAccent);
-        trailRenderer.setStyle(nextAccent, prefs.getTrailWidthDp() * density);
+        trailRenderer.setStyle(nextTheme.trailOnKeys(nextAccent), prefs.getTrailWidthDp() * density);
         shortcutLinePaint.setStrokeWidth(Math.max(3f, prefs.getTrailWidthDp()) * density);
 
         boolean hadNumRow = layoutModel.isShowNumberRow();
@@ -576,8 +632,6 @@ public final class GlissKeyboardView extends View {
     private void applyThemeColors(KeyboardTheme t, int accent) {
         this.theme = t;
         this.accentColor = accent;
-        boolean isLight = t.isLight();
-        keyShadowPaint.setColor(isLight ? Color.argb(45, 0, 0, 0) : Color.argb(110, 0, 0, 0));
         keyBgPaint.setColor(t.keyBgColor);
         fnKeyBgPaint.setColor(t.fnKeyBgColor);
         if (backgroundImage != null) {
@@ -585,7 +639,7 @@ public final class GlissKeyboardView extends View {
             keyBgPaint.setAlpha(200);
             fnKeyBgPaint.setAlpha(215);
         }
-        keyRimPaint.setColor(isLight ? Color.argb(90, 255, 255, 255) : Color.argb(26, 255, 255, 255));
+        enterBgPaint.setColor(t.enterColor(accent));
         pressedKeyPaint.setColor(accent);
         pressedKeyPaint.setAlpha(90);
         keyTextPaint.setColor(t.keyTextColor);
@@ -595,10 +649,10 @@ public final class GlissKeyboardView extends View {
         iconStrokePaint.setColor(t.keyTextColor);
         iconFillPaint.setColor(t.keyTextColor);
         popupBgPaint.setColor(t.fnKeyBgColor);
-        popupBorderPaint.setColor(accent);
+        popupBorderPaint.setColor(KeyboardTheme.readable(accent, t.fnKeyBgColor, t.keyTextColor));
         popupSelPaint.setColor(accent);
-        shortcutLinePaint.setColor(accent);
-        shortcutDotPaint.setColor(accent);
+        shortcutLinePaint.setColor(t.trailOnKeys(accent));
+        shortcutDotPaint.setColor(t.trailOnKeys(accent));
     }
 
     public void setTouchDispatcher(FastTouchDispatcher dispatcher) {
@@ -686,9 +740,12 @@ public final class GlissKeyboardView extends View {
             if (keyCacheBitmap == null || keyCacheBitmap.getWidth() != w || keyCacheBitmap.getHeight() != h) {
                 if (keyCacheBitmap != null) {
                     keyCacheBitmap.recycle();
+                    labelCacheBitmap.recycle();
                 }
                 keyCacheBitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
                 keyCacheCanvas = new Canvas(keyCacheBitmap);
+                labelCacheBitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                labelCacheCanvas = new Canvas(labelCacheBitmap);
             }
             keyCacheDirty = true;
             if (keyActionListener != null) {
@@ -722,27 +779,10 @@ public final class GlissKeyboardView extends View {
                 redrawKeyCache();
                 keyCacheDirty = false;
             }
-            if (splitAnimProgress < 1f) {
-                float w = keyCacheBitmap.getWidth();
-                float h = keyCacheBitmap.getHeight();
-                float mid = w * 0.5f;
-                float offset = (1f - splitAnimProgress) * (w * 0.08f) * (splitAnimOpening ? 1f : -1f);
-
-                canvas.save();
-                canvas.clipRect(0f, 0f, mid, h);
-                canvas.drawBitmap(keyCacheBitmap, offset, 0f, null);
-                canvas.restore();
-
-                canvas.save();
-                canvas.clipRect(mid, 0f, w, h);
-                canvas.drawBitmap(keyCacheBitmap, -offset, 0f, null);
-                canvas.restore();
-            } else {
-                canvas.drawBitmap(keyCacheBitmap, 0f, 0f, null);
-            }
+            drawLayer(canvas, keyCacheBitmap);
         }
         if (pressedKey != null && !movedAsTrace) {
-            float r = 7.5f * getResources().getDisplayMetrics().density;
+            float r = keyRadiusDp * getResources().getDisplayMetrics().density;
             keyRect.set(pressedKey.left, pressedKey.top, pressedKey.right, pressedKey.bottom);
             canvas.drawRoundRect(keyRect, r, r, pressedKeyPaint);
         }
@@ -751,12 +791,35 @@ public final class GlissKeyboardView extends View {
         } else if (showTrail) {
             trailRenderer.draw(canvas, 1f, 0f, 0f);
         }
+        if (labelCacheBitmap != null) drawLayer(canvas, labelCacheBitmap);
+    }
+
+    /** One of the two layers of the board, in halves while the keyboard splits or closes. */
+    private void drawLayer(Canvas canvas, Bitmap layer) {
+        if (splitAnimProgress >= 1f) {
+            canvas.drawBitmap(layer, 0f, 0f, null);
+            return;
+        }
+        float w = layer.getWidth();
+        float h = layer.getHeight();
+        float mid = w * 0.5f;
+        float offset = (1f - splitAnimProgress) * (w * 0.08f) * (splitAnimOpening ? 1f : -1f);
+
+        canvas.save();
+        canvas.clipRect(0f, 0f, mid, h);
+        canvas.drawBitmap(layer, offset, 0f, null);
+        canvas.restore();
+
+        canvas.save();
+        canvas.clipRect(mid, 0f, w, h);
+        canvas.drawBitmap(layer, -offset, 0f, null);
+        canvas.restore();
     }
 
     private void drawShortcutLine(Canvas canvas) {
         float density = getResources().getDisplayMetrics().density;
         if (shortcutTargetKey != null) {
-            float r = 7.5f * density;
+            float r = keyRadiusDp * density;
             keyRect.set(shortcutTargetKey.left, shortcutTargetKey.top, shortcutTargetKey.right, shortcutTargetKey.bottom);
             canvas.drawRoundRect(keyRect, r, r, pressedKeyPaint);
         }
@@ -772,9 +835,10 @@ public final class GlissKeyboardView extends View {
     private void redrawKeyCache() {
         keyCacheCanvas.drawColor(theme.boardBgColor);
         drawBackgroundImage(keyCacheCanvas);
+        labelCacheBitmap.eraseColor(Color.TRANSPARENT);
         float density = getResources().getDisplayMetrics().density;
-        float radius = 7.5f * density;
-        float shadowOffset = 1.8f * density;
+        float radius = keyRadiusDp * density;
+        float hintInset = Math.max(0f, keyRadiusDp - 7.5f) * 0.3f * density;  // clear of a round corner
         Paint.FontMetrics keyFm = keyTextPaint.getFontMetrics();
         float keyTextOffset = (keyFm.descent + keyFm.ascent) * 0.5f;
         Paint.FontMetrics fnFm = fnTextPaint.getFontMetrics();
@@ -790,53 +854,46 @@ public final class GlissKeyboardView extends View {
             boolean isShiftCaps = (k.code == QwertyLayoutModel.KEYCODE_SHIFT && capsLock);
             boolean isEnter = (k.code == QwertyLayoutModel.KEYCODE_ENTER);
 
-            // 1. Subtle 3D bottom shadow
-            float keyRadius = isEnter ? Math.min(k.right - k.left, k.bottom - k.top) * 0.5f : radius;
-            shadowRect.set(k.left, k.top + shadowOffset, k.right, k.bottom + shadowOffset);
-            keyCacheCanvas.drawRoundRect(shadowRect, keyRadius, keyRadius, keyShadowPaint);
-
-            // 2. Keycap body
+            // 1. Keycap
             keyRect.set(k.left, k.top, k.right, k.bottom);
-            if (isShiftCaps || isEnter) {
-                popupSelPaint.setAlpha(isEnter ? 225 : 255);
-                keyCacheCanvas.drawRoundRect(keyRect, keyRadius, keyRadius, popupSelPaint);
-                popupSelPaint.setAlpha(255);
-            } else {
-                keyCacheCanvas.drawRoundRect(keyRect, keyRadius, keyRadius, isFn ? fnKeyBgPaint : keyBgPaint);
-                keyCacheCanvas.drawRoundRect(keyRect, keyRadius, keyRadius, keyRimPaint);
-            }
+            keyCacheCanvas.drawRoundRect(keyRect, radius, radius,
+                    isEnter ? enterBgPaint : isShiftCaps ? popupSelPaint : isFn ? fnKeyBgPaint : keyBgPaint);
 
-            // 3. Vector icons for function keys vs crisp text labels
+            // 2. Vector icons for function keys vs crisp text labels
             float cx = k.centerX();
             float cy = k.centerY();
             float iconSize = Math.min(11f * density, (k.bottom - k.top) * 0.21f);
 
             switch (k.code) {
                 case QwertyLayoutModel.KEYCODE_SHIFT -> KeyboardIconPainter.drawShiftIcon(
-                        keyCacheCanvas, iconPath, iconStrokePaint, iconFillPaint,
-                        cx, cy, iconSize, upper, capsLock, theme.keyTextColor);
+                        labelCacheCanvas, iconPath, iconStrokePaint, iconFillPaint,
+                        cx, cy, iconSize, upper, capsLock, theme.keyTextColor,
+                        KeyboardTheme.onColor(accentColor));
                 case QwertyLayoutModel.KEYCODE_BACKSPACE -> KeyboardIconPainter.drawBackspaceIcon(
-                        keyCacheCanvas, iconPath, iconStrokePaint,
+                        labelCacheCanvas, iconPath, iconStrokePaint,
                         cx, cy, iconSize, theme.keyTextColor);
                 case QwertyLayoutModel.KEYCODE_ENTER -> KeyboardIconPainter.drawEnterIcon(
-                        keyCacheCanvas, iconPath, iconStrokePaint,
-                        cx, cy, iconSize, enterAction, theme.keyTextColor);
+                        labelCacheCanvas, iconPath, iconStrokePaint,
+                        cx, cy, iconSize, enterAction, theme.keyTextColor,
+                        KeyboardTheme.onColor(enterBgPaint.getColor()));
                 case QwertyLayoutModel.KEYCODE_GLISS -> KeyboardIconPainter.drawGlissIcon(
-                        keyCacheCanvas, iconPath, iconStrokePaint, iconFillPaint,
-                        cx, cy, iconSize, accentColor, theme.keyTextColor);
-                case QwertyLayoutModel.KEYCODE_SPACE -> drawSpaceGrip(keyCacheCanvas, cx, cy, (k.right - k.left) * 0.28f, density);
+                        labelCacheCanvas, iconPath, iconStrokePaint, iconFillPaint,
+                        cx, cy, iconSize,
+                        KeyboardTheme.readable(accentColor, theme.fnKeyBgColor, theme.keyTextColor), theme.keyTextColor);
+                case QwertyLayoutModel.KEYCODE_SPACE -> drawSpaceGrip(labelCacheCanvas, cx, cy, (k.right - k.left) * 0.28f, density);
                 default -> {
                     String label = k.label;
                     if (isFn || label.length() > 1) {
-                        keyCacheCanvas.drawText(label, cx, cy - fnTextOffset, fnTextPaint);
+                        labelCacheCanvas.drawText(label, cx, cy - fnTextOffset, fnTextPaint);
                     } else if (!label.isEmpty()) {
                         if (upper && Character.isLetter(label.charAt(0))) {
                             label = label.toUpperCase();
                         }
-                        keyCacheCanvas.drawText(label, cx, cy - keyTextOffset, keyTextPaint);
+                        labelCacheCanvas.drawText(label, cx, cy - keyTextOffset, keyTextPaint);
                     }
                     if (showHints && k.hint != null) {
-                        keyCacheCanvas.drawText(k.hint, k.right - 5.5f * density, k.top + 12f * density, hintTextPaint);
+                        labelCacheCanvas.drawText(k.hint, k.right - 5.5f * density - hintInset,
+                                k.top + 12f * density + hintInset * 0.4f, hintTextPaint);
                     }
                 }
             }
@@ -942,7 +999,7 @@ public final class GlissKeyboardView extends View {
                     r.set(pad, top, getWidth() - pad, top + popupCellH);
                     canvas.drawRoundRect(r, 9f * density, 9f * density, popupSelPaint);
                 }
-                languageTextPaint.setColor(sel ? Color.parseColor("#0D1117") : prev);
+                languageTextPaint.setColor(sel ? KeyboardTheme.onColor(accentColor) : prev);
                 float cy = top + popupCellH * 0.5f - textOffset;
                 canvas.drawText(activeVariants[i], 16f * density, cy, languageTextPaint);
                 if (i == currentLanguage) {
@@ -999,7 +1056,7 @@ public final class GlissKeyboardView extends View {
                 if (i == activeVariantIndex) {
                     canvas.drawRoundRect(r, 9f * density, 9f * density, popupSelPaint);
                     int prev = keyTextPaint.getColor();
-                    keyTextPaint.setColor(Color.parseColor("#0D1117"));
+                    keyTextPaint.setColor(KeyboardTheme.onColor(accentColor));
                     canvas.drawText(shown(activeVariants[i]), l + cellW * 0.5f, cy, keyTextPaint);
                     keyTextPaint.setColor(prev);
                 } else {
@@ -1043,8 +1100,8 @@ public final class GlissKeyboardView extends View {
                     keyBgPaint.setAlpha(255);
                 }
 
-                int fg = sel ? Color.parseColor("#0D1117")
-                        : (i == activeModeIdx ? accentColor : prevTextColor);
+                int fg = sel ? KeyboardTheme.onColor(accentColor)
+                        : (i == activeModeIdx ? popupBorderPaint.getColor() : prevTextColor);
                 String item = activeVariants[i];
                 float cx = l + cellW * 0.5f;
                 float cyCenter = t + cellH * 0.5f;
@@ -1061,7 +1118,7 @@ public final class GlissKeyboardView extends View {
                     canvas.drawText(item, cx, textY, keyTextPaint);
                     if (i == activeModeIdx && !sel) {
                         // Subtle dot under the currently active keyboard mode
-                        iconFillPaint.setColor(accentColor);
+                        iconFillPaint.setColor(popupBorderPaint.getColor());
                         canvas.drawCircle(cx, b - 5f * density, 2f * density, iconFillPaint);
                     }
                 }
@@ -1089,6 +1146,17 @@ public final class GlissKeyboardView extends View {
             canvas.drawLine(cx - lw, cy - 0.5f * density, cx + lw, cy - 0.5f * density, iconStrokePaint);
             canvas.drawLine(cx - lw, cy + 3.5f * density, cx + lw * 0.65f, cy + 3.5f * density, iconStrokePaint);
         }
+    }
+
+    /** The phone's own key sounds: silent with the ringer off. */
+    private void playKeySound(int code) {
+        if (!soundEnabled || audio == null) return;
+        audio.playSoundEffect(switch (code) {
+            case QwertyLayoutModel.KEYCODE_SPACE -> AudioManager.FX_KEYPRESS_SPACEBAR;
+            case QwertyLayoutModel.KEYCODE_BACKSPACE -> AudioManager.FX_KEYPRESS_DELETE;
+            case QwertyLayoutModel.KEYCODE_ENTER -> AudioManager.FX_KEYPRESS_RETURN;
+            default -> AudioManager.FX_KEYPRESS_STANDARD;
+        }, soundVolume);
     }
 
     private void triggerHaptic(boolean strong) {
@@ -1159,6 +1227,7 @@ public final class GlissKeyboardView extends View {
                         && !glissShortcutGesture
                         && !spaceScrubbing
                         && !spaceLongPressFired
+                        && !erasePull
                         && !hoverPopupFired
                         && !glissLongPressFired) {
                     stopPendingTimers();
@@ -1186,6 +1255,7 @@ public final class GlissKeyboardView extends View {
                         languagePopup = false;
                         dismissAccentPopup();
                         lastScrubX = downX;
+                        lastScrubY = y;
                         spaceCursorMoved = true;
                         // falls through to the space bar scrub below
                     } else {
@@ -1247,7 +1317,29 @@ public final class GlissKeyboardView extends View {
                     }
                     return true;
                 }
-                // Spacebar: slide sideways to scrub the cursor; hold still 320ms to open language menu.
+                // Backspace pulled left: one more word selected per step, one less on the way back.
+                if (downKey != null && downKey.code == QwertyLayoutModel.KEYCODE_BACKSPACE) {
+                    float left = downX - x;
+                    if (!erasePull) {
+                        // Already erasing (held down): only a clear move off the key counts.
+                        float start = backspaceRepeats > 0 ? downKey.right - downKey.left : traceThresholdPx;
+                        if (left <= start || left <= Math.abs(y - downY)) return true;
+                        stopPendingTimers();
+                        erasePull = true;
+                        pressedKey = null;
+                        invalidate();
+                    }
+                    int words = left <= traceThresholdPx ? 0
+                            : 1 + (int) ((left - traceThresholdPx) / erasePullStepPx);
+                    if (words != erasePullWords) {
+                        erasePullWords = words;
+                        triggerHaptic(false);
+                        if (keyActionListener != null) keyActionListener.onErasePull(words);
+                    }
+                    return true;
+                }
+                // Spacebar: slide sideways to scrub the cursor, up or down to change line; hold
+                // still 300ms to open the language menu.
                 if (downKey != null && downKey.code == QwertyLayoutModel.KEYCODE_SPACE) {
                     if (!spaceLongPressFired) {
                         float dx = x - downX;
@@ -1255,11 +1347,13 @@ public final class GlissKeyboardView extends View {
                         if (Math.abs(dx) <= traceThresholdPx * 0.65f && Math.abs(dy) <= traceThresholdPx) {
                             return true;
                         }
-                        if (Math.abs(dx) >= Math.abs(dy) * 0.75f) {
+                        boolean sideways = Math.abs(dx) >= Math.abs(dy) * 0.75f;
+                        if (sideways || Math.abs(dy) >= spaceLineStepPx) {
                             removeCallbacks(spaceLongPressRunnable);
                             spaceLongPressFired = true;
                             spaceCursorMoved = true;
-                            lastScrubX = downX;
+                            lastScrubX = sideways ? downX : x;
+                            lastScrubY = sideways ? y : downY;
                             pressedKey = null;
                             triggerHaptic(true);
                         } else {
@@ -1270,8 +1364,17 @@ public final class GlissKeyboardView extends View {
                     if (steps != 0 && keyActionListener != null) {
                         lastScrubX += steps * spaceScrubStepPx;
                         spaceCursorMoved = true;
+                        lastScrubY = y;  // a thumb slides along an arc: only a real climb changes line
                         triggerHaptic(false);
                         keyActionListener.onCursorMove(steps);
+                    }
+                    int lines = AccentMap.computeScrubSteps(y - lastScrubY, spaceLineStepPx);
+                    if (lines != 0 && keyActionListener != null) {
+                        lastScrubY += lines * spaceLineStepPx;
+                        lastScrubX = x;
+                        spaceCursorMoved = true;
+                        triggerHaptic(false);
+                        keyActionListener.onCursorLine(lines);
                     }
                     return true;
                 }
@@ -1303,6 +1406,7 @@ public final class GlissKeyboardView extends View {
                     invalidate();
                     return true;
                 }
+                measureTrace(x, y);
                 maxMoveFromDown = Math.max(maxMoveFromDown, (float) Math.hypot(x - downX, y - downY));
                 if (!movedAsTrace && Math.hypot(x - downX, y - downY) > traceThresholdPx) {
                     movedAsTrace = true;
@@ -1360,6 +1464,9 @@ public final class GlissKeyboardView extends View {
         movedAsTrace = false;
         shiftSwipeGesture = false;
         maxMoveFromDown = 0f;
+        tracePathPx = 0f;
+        pathX = downX;
+        pathY = downY;
         glissShortcutGesture = false;
         pendingShortcutAction = null;
         shortcutTargetKey = null;
@@ -1367,9 +1474,13 @@ public final class GlissKeyboardView extends View {
         spaceLongPressFired = false;
         spaceCursorMoved = false;
         spaceTapOnly = false;
+        erasePull = false;
+        erasePullWords = 0;
+        backspaceRepeats = 0;
         hoverPopupFired = false;
         glissLongPressFired = false;
         lastScrubX = downX;
+        lastScrubY = downY;
         lastPreviewTickMs = 0L;
         dismissAccentPopup();
         stopPendingTimers();
@@ -1380,6 +1491,7 @@ public final class GlissKeyboardView extends View {
 
         if (downKey != null) {
             triggerHaptic(false);
+            playKeySound(downKey.code);
             if (downKey.code == QwertyLayoutModel.KEYCODE_BACKSPACE) {
                 repeatingBackspace = true;
                 backspaceRepeats = 0;
@@ -1411,8 +1523,15 @@ public final class GlissKeyboardView extends View {
         activePointerId = MotionEvent.INVALID_POINTER_ID;
         stopPendingTimers();
         pressedKey = null;
+        if (erasePull) {
+            erasePull = false;
+            invalidate();
+            if (keyActionListener != null) keyActionListener.onErasePullEnd(action == MotionEvent.ACTION_UP);
+            return;
+        }
         float upX = event.getX(ptrIdx);
         float upY = event.getY(ptrIdx);
+        measureTrace(upX, upY);
         String selectedVariant = null;
         int modeChoice = modePopup && action == MotionEvent.ACTION_UP ? activeVariantIndex : -1;
         int languageChoice = languagePopup && action == MotionEvent.ACTION_UP ? activeVariantIndex : -1;
@@ -1478,7 +1597,9 @@ public final class GlissKeyboardView extends View {
                     keyActionListener.onShortcutGesture(finalShortcut);
                 }
             } else if (!wasScrubbing && movedAsTrace && secondaryToSpace(upX, upY) != null) {
-                keyActionListener.onCommitText(secondaryToSpace(upX, upY));
+                String sign = secondaryToSpace(upX, upY);
+                boolean bent = tracePathPx > Math.hypot(upX - downX, upY - downY) * 1.12;
+                keyActionListener.onSignSlid(sign, bent || Character.isDigit(sign.charAt(0)));
             } else if (!wasScrubbing && (!movedAsTrace || slidTap(upX, upY))) {
                 QwertyLayoutModel.KeySpec key = movedAsTrace
                         ? downKey : layoutModel.findKeyAt(upX, upY, nextValidCharMask);

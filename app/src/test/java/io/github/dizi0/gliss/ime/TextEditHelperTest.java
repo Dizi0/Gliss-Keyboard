@@ -65,4 +65,14 @@ public class TextEditHelperTest {
         assertNull(TextEditHelper.trailingTokenBeforeCursor("hello "));
         assertNull(TextEditHelper.trailingTokenBeforeCursor(""));
     }
+
+    @Test
+    public void lastWordStartTakesWordsPunctuationAndWholeEmoji() {
+        org.junit.Assert.assertEquals(3, TextEditHelper.lastWordStart("un deux ", 8));
+        org.junit.Assert.assertEquals(7, TextEditHelper.lastWordStart("un deux!", 8));
+        org.junit.Assert.assertEquals(3, TextEditHelper.lastWordStart("ok \uD83D\uDE00", 5));
+        org.junit.Assert.assertEquals(0, TextEditHelper.lastWordStart("peut-être", 9));
+        org.junit.Assert.assertEquals(0, TextEditHelper.lastWordStart("  ", 2));
+        org.junit.Assert.assertEquals(2, TextEditHelper.lastWordStart("a l'eau", 7));
+    }
 }

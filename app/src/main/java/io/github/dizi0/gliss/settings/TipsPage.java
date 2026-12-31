@@ -1,6 +1,7 @@
 package io.github.dizi0.gliss.settings;
 
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import io.github.dizi0.gliss.R;
 import io.github.dizi0.gliss.ime.QwertyLayoutModel;
 import io.github.dizi0.gliss.prefs.KeyboardPreferences;
@@ -16,6 +17,16 @@ final class TipsPage extends SettingsPage {
     @Override
     void build(LinearLayout content) {
         boolean english = prefs.getActiveLanguage().dictionary == KeyboardPreferences.Dictionary.EN;
+        LinearLayout replay = new LinearLayout(activity);
+        TextView again = pill(getString(R.string.tour_replay), colors.surface2, colors.text);
+        again.setOnClickListener(v -> {
+            activity.tour().clear();
+            prefs.setTutorialDone(false);
+            activity.showPage(SettingsActivity.Page.HOME);
+        });
+        replay.addView(again);
+        content.addView(replay);
+        content.addView(spacer(10));
         addTip(content, getString(R.string.tip_swipe),
                 getString(R.string.tip_swipe_text),
                 swipeDemo());
@@ -47,6 +58,8 @@ final class TipsPage extends SettingsPage {
             {getString(R.string.tip_unknown), getString(R.string.tip_unknown_text)},
             {getString(R.string.tip_cursor), getString(R.string.tip_cursor_text)},
             {getString(R.string.tip_delete), getString(R.string.tip_delete_text)},
+            {getString(R.string.tip_format), getString(R.string.tip_format_text)},
+            {getString(R.string.tip_units), getString(R.string.tip_units_text)},
             {getString(R.string.tip_emoji), getString(R.string.tip_emoji_text)},
             {getString(R.string.tip_dictate), getString(R.string.tip_dictate_text)},
         };

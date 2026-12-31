@@ -13,15 +13,15 @@ val keystoreProps = Properties().apply {
 
 android {
     namespace = "io.github.dizi0.gliss"
-    compileSdk = 35
+    compileSdk = 36
     ndkVersion = "27.1.12297006"
 
     defaultConfig {
         applicationId = "io.github.dizi0.gliss"
         minSdk = 21
-        targetSdk = 34
-        versionCode = 4130200
-        versionName = "4.13.2"
+        targetSdk = 36
+        versionCode = 4140000
+        versionName = "4.14.0"
         ndk {
             abiFilters += listOf("arm64-v8a", "x86_64")
         }
@@ -58,7 +58,7 @@ android {
     }
 
     androidResources {
-        noCompress += listOf("mp3", "so", "dat")
+        noCompress += listOf("mp3", "dat")
     }
 
     testOptions {

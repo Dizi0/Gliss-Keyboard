@@ -45,6 +45,8 @@ final class Palette {
         success = Color.parseColor(dark ? "#3DD68C" : "#187A4B");
         // Any colour can be picked for the trail: kept readable as text on both backgrounds.
         int a = keyboardAccent | 0xFF000000;
+        // Yellow or white on a light page would only turn khaki or grey: plain black (white at night) instead.
+        if (contrast(a, surface) < 1.8) a = text;
         for (int i = 0; i < 20 && Math.min(contrast(a, surface), contrast(a, bg)) < 4.5; i++) {
             a = KeyboardTheme.blend(a, dark ? Color.WHITE : Color.BLACK, 0.1f);
         }
@@ -59,16 +61,6 @@ final class Palette {
 
     /** WCAG contrast ratio, 1 to 21. */
     static double contrast(int a, int b) {
-        double la = luminance(a), lb = luminance(b);
-        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
-    }
-
-    private static double luminance(int c) {
-        return 0.2126 * linear(Color.red(c)) + 0.7152 * linear(Color.green(c)) + 0.0722 * linear(Color.blue(c));
-    }
-
-    private static double linear(int channel) {
-        double v = channel / 255.0;
-        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+        return KeyboardTheme.contrast(a, b);
     }
 }

@@ -6,10 +6,15 @@ import android.view.inputmethod.InputConnection;
 import io.github.dizi0.gliss.R;
 import io.github.dizi0.gliss.engine.SwipeEngine;
 import io.github.dizi0.gliss.prefs.ClipboardStore;
+import io.github.dizi0.gliss.prefs.KeyboardPreferences;
 import io.github.dizi0.gliss.prefs.TextShortcutsStore;
 import io.github.dizi0.gliss.prefs.UserDictionaryStore;
 import io.github.dizi0.gliss.prefs.UserHistory;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * The bar's chips that do something other than write a suggestion: paste the clipboard, add or
@@ -34,6 +39,9 @@ final class BarOffers {
     private String restoreLabel;
     private String snippetTrigger;
     private String snippetExpansion;
+    private String conversionLabel;
+    private List<SwipeEngine.CandidateItem> emailItems = Collections.emptyList();
+    private final Map<String, TextWrap> wraps = new LinkedHashMap<>();
 
     BarOffers(TypingController typing, TypingController.Host host, GlissKeyboardView keyboard,
               CandidatesBarView bar, UserHistory history) {
@@ -98,7 +106,7 @@ final class BarOffers {
 
     /** Long press on a suggestion: offers to delete that word (not one of our own chips). */
     void offerDelete(String word) {
-        if (word.equals(addLabel) || word.equals(restoreLabel) || word.equals(clipLabel) || word.equals(deleteLabel)) {
+        if (isEmail(word) || wraps.containsKey(word) || word.equals(conversionLabel) || word.equals(addLabel) || word.equals(restoreLabel) || word.equals(clipLabel) || word.equals(deleteLabel)) {
             return;
         }
         Context ctx = keyboard.getContext();
@@ -117,6 +125,63 @@ final class BarOffers {
         snippetExpansion = exp;
         if (bar != null) show(exp, 2f);
         return true;
+    }
+
+    /** Text is selected: what can be put around it. */
+    void offerWraps(KeyboardPreferences.Dictionary language) {
+        if (bar == null || keyboard.getContext() == null) return;
+        if (!wraps.isEmpty()) return;  // the selection grows under the finger: already shown
+        Context ctx = keyboard.getContext();
+        List<SwipeEngine.CandidateItem> items = new ArrayList<>();
+        for (TextWrap w : TextWrap.values()) {
+            String word = switch (w) {
+                case QUOTES, BRACKETS -> "…";
+                case BOLD -> ctx.getString(R.string.wrap_bold);
+                case ITALIC -> ctx.getString(R.string.wrap_italic);
+                case STRIKE -> ctx.getString(R.string.wrap_strike);
+            };
+            String label = w.label(language, word);
+            wraps.put(label, w);
+            items.add(new SwipeEngine.CandidateItem(label, 1f));
+        }
+        bar.setActionItems(items);
+    }
+
+    /** Nothing selected any more; true if the chips were there. */
+    boolean clearWraps() {
+        boolean shown = !wraps.isEmpty();
+        wraps.clear();
+        return shown;
+    }
+
+    /** "5 miles" just written: its conversion among the suggestions. */
+    List<SwipeEngine.CandidateItem> withConversion(List<SwipeEngine.CandidateItem> items, CharSequence text, boolean english) {
+        conversionLabel = null;
+        UnitConverter.Conversion c = UnitConverter.before(text, english);
+        if (c == null) return items;
+        conversionLabel = "→ " + c.result;
+        List<SwipeEngine.CandidateItem> out = items != null ? new ArrayList<>(items) : new ArrayList<>();
+        out.add(Math.min(1, out.size()), new SwipeEngine.CandidateItem(conversionLabel, 1f));
+        return out;
+    }
+
+    /** "jean@g": the addresses it may be; {@code typed} is what follows the "@". */
+    void offerEmail(String typed, KeyboardPreferences.Dictionary language) {
+        List<SwipeEngine.CandidateItem> items = new ArrayList<>();
+        for (String domain : EmailDomains.complete(typed, language)) {
+            items.add(new SwipeEngine.CandidateItem("@" + domain, 1f));
+        }
+        emailItems = items;
+        if (bar == null) return;
+        if (items.isEmpty()) bar.setCandidateItems(null);
+        else bar.setActionItems(items);
+    }
+
+    private boolean isEmail(String label) {
+        for (SwipeEngine.CandidateItem it : emailItems) {
+            if (it.word.equals(label)) return true;
+        }
+        return false;
     }
 
     private void show(String label, float score) {
@@ -157,6 +222,21 @@ final class BarOffers {
 
     /** Performs the chip {@code label} stands for; false when it is an ordinary suggestion. */
     boolean pick(InputConnection ic, String label) {
+        TextWrap wrap = wraps.get(label);
+        if (wrap != null) {
+            typing.wrapSelection(ic, wrap);
+            return true;
+        }
+        if (isEmail(label)) {
+            emailItems = Collections.emptyList();
+            typing.completeAddress(ic, label.substring(1));
+            return true;
+        }
+        if (label.equals(conversionLabel)) {
+            conversionLabel = null;
+            typing.replaceQuantity(ic, label.substring(2));
+            return true;
+        }
         if (label.equals(addLabel)) {
             addToDictionary();
             return true;

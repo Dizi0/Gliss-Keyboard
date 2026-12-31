@@ -11,6 +11,7 @@ import android.text.InputType;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
+import android.text.Selection;
 import android.view.animation.DecelerateInterpolator;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
@@ -197,6 +198,7 @@ final class PreviewDock extends SettingsUi {
         previewTyping = new TypingController(new PreviewHost(), previewKeyboard, previewBar, previewDispatcher,
                 prefs, UserHistory.get(activity), GestureLog.get(activity));
         previewTyping.setLogSource("preview");
+        previewTyping.setGestureListener(activity::onGesture);
         previewKeyboard.setKeyActionListener(previewTyping);
         previewBar.setOnCandidateSelectedListener(previewTyping);
         previewBar.setOnShortcutActionListener(previewTyping);
@@ -294,6 +296,15 @@ final class PreviewDock extends SettingsUi {
         }
 
         @Override
+        public boolean moveCursorLine(boolean down) {
+            if (testInput != null && testInput.getLayout() != null) {
+                if (down) Selection.moveDown(testInput.getText(), testInput.getLayout());
+                else Selection.moveUp(testInput.getText(), testInput.getLayout());
+            }
+            return true;  // the field has no focus: an arrow key would move around the settings
+        }
+
+        @Override
         public SwipeEngine engine() {
             return previewEngine;
         }
@@ -364,7 +375,7 @@ final class PreviewDock extends SettingsUi {
     private void paintTestArea() {
         KeyboardTheme t = prefs.getTheme();
         int accent = prefs.getEffectiveTrailColor();
-        int onAccent = KeyboardTheme.isLightColor(accent) ? Color.BLACK : Color.WHITE;
+        int onAccent = KeyboardTheme.onColor(accent);
         for (int i = 0; i < fieldChips.size(); i++) {
             boolean on = i == fieldChosen;
             int fill = on ? accent : t.keyBgColor;

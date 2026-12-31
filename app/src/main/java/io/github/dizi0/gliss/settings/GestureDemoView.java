@@ -42,6 +42,7 @@ final class GestureDemoView extends View {
         // Language demos: the keyboard before and after the switch (null: the page's keyboard).
         QwertyLayoutModel.Mode fromMode, toMode;
         String fromLabel, toLabel;
+        private boolean erases;  // the result replaces the text
 
         private Demo(Kind kind, int[] keys, String[] menu, boolean vertical, int pick, int preselected,
                      String before, String result) {
@@ -86,6 +87,13 @@ final class GestureDemoView extends View {
             return new Demo(Kind.SWIPE, new int[] {fromCode, toCode}, null, false, -1, -1, before, result);
         }
 
+        /** Backspace pulled left: the text goes. */
+        static Demo erase(String before, String left) {
+            Demo d = slide(QwertyLayoutModel.KEYCODE_BACKSPACE, 'c', before, left);
+            d.erases = true;
+            return d;
+        }
+
         static Demo holdMenu(int code, String[] menu, boolean vertical, int preselected, int pick,
                              String before, String result) {
             return new Demo(Kind.HOLD_MENU, new int[] {code}, menu, vertical, pick, preselected, before, result);
@@ -115,6 +123,8 @@ final class GestureDemoView extends View {
     private final QwertyLayoutModel model = new QwertyLayoutModel();
     private final QwertyLayoutModel afterModel;  // language demos: the keyboard switched to
     private KeyboardTheme theme;
+    private int accent;
+    private float keyRadiusDp;
     private final Demo demo;
     private final String spaceLabel;
     private final float density;
@@ -186,10 +196,12 @@ final class GestureDemoView extends View {
         this.theme = theme;
         labelPaint.setColor(theme.keyTextColor);
         hintPaint.setColor(theme.hintTextColor);
-        trailPaint.setColor(accent);
+        trailPaint.setColor(theme.trailOnKeys(accent));
+        this.accent = accent;
+        this.keyRadiusDp = new KeyboardPreferences(getContext()).getKeyShape().radiusDp;
         touchPaint.setColor(accent);
         fingerRingPaint.setColor(accent);
-        fieldPaint.setColor(theme.barBgColor);
+        fieldPaint.setColor(theme.keyBgColor);
         fieldTextPaint.setColor(theme.keyTextColor);
         menuPaint.setColor(theme.fnKeyBgColor);
         menuSelPaint.setColor(accent);
@@ -262,26 +274,34 @@ final class GestureDemoView extends View {
 
         c.drawColor(theme.boardBgColor);
         drawField(c, done, t);
+        boolean after = done && afterModel != null;
+        QwertyLayoutModel shown = after ? afterModel : model;
         c.save();
         c.translate(0, stripH);
-        if (done && afterModel != null) {
-            drawKeys(c, afterModel, demo.toLabel);
-        } else {
-            drawKeys(c, model, spaceLabel);
-        }
+        drawKeys(c, shown);
         c.restore();
 
-        if (still) {
-            if (demo.kind == Demo.Kind.SWIPE) drawTrail(c, 1f);
-            return;
+        // As on the keyboard, the trail passes behind the letters.
+        float[] at = null;
+        if (demo.kind == Demo.Kind.SWIPE) {
+            if (still) {
+                drawTrail(c, 1f);
+            } else if (t >= 0 && !done) {
+                trailPaint.setAlpha(255);
+                at = drawTrail(c, (float) t / g);
+            } else if (done && t < g + 250) {
+                trailPaint.setAlpha(Math.round(255 * (1f - (t - g) / 250f)));
+                drawTrail(c, 1f);
+            }
         }
+        c.save();
+        c.translate(0, stripH);
+        drawLabels(c, shown, after ? demo.toLabel : spaceLabel);
+        c.restore();
+        if (still) return;
         if (t >= 0 && !done) {
             switch (demo.kind) {
-                case SWIPE -> {
-                    trailPaint.setAlpha(220);
-                    float[] at = drawTrail(c, (float) t / g);
-                    drawFinger(c, at[0], at[1], true, 1f);
-                }
+                case SWIPE -> drawFinger(c, at[0], at[1], true, 1f);
                 case HOLD_MENU -> drawHold(c, t);
                 case DOUBLE_TAP -> drawTaps(c, t);
             }
@@ -289,10 +309,6 @@ final class GestureDemoView extends View {
             // The finger lifts off where it ended.
             float[] end = endPoint();
             float left = 1f - (t - g) / 250f;
-            if (demo.kind == Demo.Kind.SWIPE) {
-                trailPaint.setAlpha(Math.round(220 * left));
-                drawTrail(c, 1f);
-            }
             drawFinger(c, end[0], end[1], false, left);
         }
         if (running) scheduleNextFrame(t, g);
@@ -320,7 +336,7 @@ final class GestureDemoView extends View {
         float pad = 6f * density * scale;
         r.set(pad, pad * 0.8f, getWidth() - pad, stripH - pad * 0.6f);
         c.drawRoundRect(r, 8f * density * scale, 8f * density * scale, fieldPaint);
-        String text = demo.before + (done ? demo.result : "");
+        String text = done && demo.erases ? demo.result : demo.before + (done ? demo.result : "");
         float baseline = r.centerY() - (fieldTextPaint.descent() + fieldTextPaint.ascent()) / 2f;
         float x = r.left + 10f * density * scale;
         // Keep the end of long text visible.
@@ -341,16 +357,23 @@ final class GestureDemoView extends View {
         c.restore();
     }
 
-    private void drawKeys(Canvas c, QwertyLayoutModel model, String spaceLabel) {
-        float rad = 5f * density * Math.max(0.7f, scale);
+    private void drawKeys(Canvas c, QwertyLayoutModel model) {
+        float rad = keyRadiusDp * 0.67f * density * Math.max(0.7f, scale);
         for (QwertyLayoutModel.KeySpec k : model.getKeys()) {
             boolean fn = k.code < 0 || k.code == QwertyLayoutModel.KEYCODE_ENTER;
-            keyPaint.setColor(fn ? theme.fnKeyBgColor : theme.keyBgColor);
+            keyPaint.setColor(k.code == QwertyLayoutModel.KEYCODE_ENTER ? theme.enterColor(accent)
+                    : fn ? theme.fnKeyBgColor : theme.keyBgColor);
             r.set(k.left, k.top, k.right, k.bottom);
             c.drawRoundRect(r, rad, rad, keyPaint);
+        }
+    }
+
+    private void drawLabels(Canvas c, QwertyLayoutModel model, String spaceLabel) {
+        for (QwertyLayoutModel.KeySpec k : model.getKeys()) {
+            r.set(k.left, k.top, k.right, k.bottom);
             if (k.code == QwertyLayoutModel.KEYCODE_GLISS) {
                 KeyboardIconPainter.drawGlissIcon(c, logoPath, logoStrokePaint, logoFillPaint, r.centerX(), r.centerY(),
-                        Math.min(r.width(), r.height()) * 0.25f, trailPaint.getColor() | 0xFF000000, theme.keyTextColor);
+                        Math.min(r.width(), r.height()) * 0.25f, KeyboardTheme.readable(accent, theme.fnKeyBgColor, theme.keyTextColor), theme.keyTextColor);
                 continue;
             }
             String label = label(k, spaceLabel);
@@ -359,6 +382,8 @@ final class GestureDemoView extends View {
             if (k.code == QwertyLayoutModel.KEYCODE_SPACE || label.length() > 1) {
                 labelPaint.setTextSize(size * 0.62f);
                 labelPaint.setColor(theme.hintTextColor);
+            } else if (k.code == QwertyLayoutModel.KEYCODE_ENTER) {
+                labelPaint.setColor(KeyboardTheme.onColor(theme.enterColor(accent)));
             }
             Paint.FontMetrics m = labelPaint.getFontMetrics();
             c.drawText(label, r.centerX(), r.centerY() - (m.descent + m.ascent) / 2f, labelPaint);
@@ -481,7 +506,7 @@ final class GestureDemoView extends View {
                 }
                 c.drawRoundRect(r, 6f * density, 6f * density, menuSelPaint);
             }
-            menuTextPaint.setColor(i == sel ? Color.parseColor("#0D1117") : theme.keyTextColor);
+            menuTextPaint.setColor(i == sel ? KeyboardTheme.onColor(accent) : theme.keyTextColor);
             float tx = demo.vertical ? m.left + 10f * density : ctr[0];
             c.drawText(demo.menu[i], tx, ctr[1] - off, menuTextPaint);
         }

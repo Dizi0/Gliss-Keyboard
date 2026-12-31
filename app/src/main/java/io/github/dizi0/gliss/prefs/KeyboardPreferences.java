@@ -2,6 +2,9 @@ package io.github.dizi0.gliss.prefs;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import io.github.dizi0.gliss.ime.QwertyLayoutModel;
 import java.util.Locale;
 
@@ -33,6 +36,7 @@ public final class KeyboardPreferences {
     private static final String KEY_RIGHT_OF_SPACE = "key_right_of_space";
     private static final String KEY_DOUBLE_SPACE = "double_space_period";
     private static final String KEY_AUTO_CORRECT = "auto_correct";
+    private static final String KEY_AUTOFILL = "autofill_in_bar";
     private static final String KEY_ACTIVE = "active_language";
     private static final String KEY_VERSION = "prefs_change_seq";
     private static final String KEY_CUSTOM_COLORS = "custom_colors";
@@ -40,6 +44,15 @@ public final class KeyboardPreferences {
     private static final String KEY_BG_DIM = "background_dim";
     private static final String KEY_HAND_MODE = "hand_mode";
     private static final String KEY_APP_LOOK = "app_look";
+    private static final String KEY_KEY_SHAPE = "key_shape";
+    private static final String KEY_AUTO_THEME = "auto_theme";
+    private static final String KEY_THEME_DAY = "keyboard_theme_day";
+    private static final String KEY_THEME_NIGHT = "keyboard_theme_night";
+    private static final String KEY_TRAIL_DAY = "trail_color_day";
+    private static final String KEY_TRAIL_NIGHT = "trail_color_night";
+    private static final String KEY_SOUND = "key_sound";
+    private static final String KEY_SOUND_VOLUME = "key_sound_volume";
+    private static final String KEY_TUTORIAL_DONE = "tutorial_done";
     /** File (in the app's files dir) holding the keyboard background image. */
     public static final String BACKGROUND_FILE = "keyboard_background.jpg";
 
@@ -158,13 +171,136 @@ public final class KeyboardPreferences {
         prefs.edit().putString(KEY_APP_LOOK, look.name()).apply();  // the keyboard does not care
     }
 
+    /** How round the corners of the keys are, whatever the theme. */
+    public enum KeyShape {
+        SQUARE(2f), ROUNDED(7.5f), ROUND(16f);
+
+        public final float radiusDp;
+
+        KeyShape(float radiusDp) {
+            this.radiusDp = radiusDp;
+        }
+    }
+
+    public KeyShape getKeyShape() {
+        try {
+            return KeyShape.valueOf(prefs.getString(KEY_KEY_SHAPE, KeyShape.ROUNDED.name()));
+        } catch (IllegalArgumentException e) {
+            return KeyShape.ROUNDED;
+        }
+    }
+
+    public void setKeyShape(KeyShape shape) {
+        SharedPreferences.Editor ed = prefs.edit().putString(KEY_KEY_SHAPE, shape.name());
+        bumpSeq(ed);
+        ed.apply();
+    }
+
+    // One theme for the day and one for the night, or the same all the time.
+
+    /** The half being chosen in the settings (true: night), null outside: the phone's own. */
+    private Boolean shownNight;
+
+    public void showThemeOf(Boolean night) {
+        shownNight = night;
+    }
+
+    public boolean isNight() {
+        if (shownNight != null) return shownNight;
+        return (appContext.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    /** Until a theme is chosen, the keyboard follows the phone: white by day, black at night. */
+    public boolean isAutoTheme() {
+        return prefs.getBoolean(KEY_AUTO_THEME, !prefs.contains(KEY_THEME) && !prefs.contains(KEY_TRAIL_COLOR));
+    }
+
+    private KeyboardTheme storedTheme() {
+        KeyboardTheme untouched = isAutoTheme() && !isNight() ? KeyboardTheme.WHITE : KeyboardTheme.BLACK;
+        return KeyboardTheme.fromName(prefs.getString(themeKey(), untouched.name()));
+    }
+
+    /** The theme in use keeps its half of the day; the other one gets a theme that suits it. */
+    public void setAutoTheme(boolean auto) {
+        if (auto == isAutoTheme()) return;
+        KeyboardTheme now = getTheme();
+        SharedPreferences.Editor ed = prefs.edit().putBoolean(KEY_AUTO_THEME, auto);
+        if (!auto) {
+            ed.putString(KEY_THEME, now.name());
+            copyTrail(ed, trailKey(), KEY_TRAIL_COLOR);
+        } else if (!prefs.contains(KEY_THEME_DAY)) {
+            boolean both = now == KeyboardTheme.MATERIAL_YOU;  // follows the phone by itself
+            boolean light = now.isLight();
+            KeyboardTheme other = now.otherHalf();
+            if (other == null) other = light ? KeyboardTheme.BLACK : KeyboardTheme.WHITE;
+            ed.putString(KEY_THEME_DAY, (light || both ? now : other).name());
+            ed.putString(KEY_THEME_NIGHT, (!light || both ? now : other).name());
+            copyTrail(ed, KEY_TRAIL_COLOR, light ? KEY_TRAIL_DAY : KEY_TRAIL_NIGHT);
+        }
+        bumpSeq(ed);
+        ed.apply();
+    }
+
+    private void copyTrail(SharedPreferences.Editor ed, String from, String to) {
+        if (prefs.contains(from)) ed.putInt(to, prefs.getInt(from, 0));
+        else ed.remove(to);
+    }
+
+    private String themeKey() {
+        return !isAutoTheme() ? KEY_THEME : isNight() ? KEY_THEME_NIGHT : KEY_THEME_DAY;
+    }
+
+    private String trailKey() {
+        return !isAutoTheme() ? KEY_TRAIL_COLOR : isNight() ? KEY_TRAIL_NIGHT : KEY_TRAIL_DAY;
+    }
+
+    public boolean isKeySound() {
+        return prefs.getBoolean(KEY_SOUND, false);
+    }
+
+    public void setKeySound(boolean enabled) {
+        SharedPreferences.Editor ed = prefs.edit().putBoolean(KEY_SOUND, enabled);
+        bumpSeq(ed);
+        ed.apply();
+    }
+
+    /** In percent. */
+    public int getKeySoundVolume() {
+        return Math.max(5, Math.min(100, prefs.getInt(KEY_SOUND_VOLUME, 30)));
+    }
+
+    public void setKeySoundVolume(int percent) {
+        SharedPreferences.Editor ed = prefs.edit().putInt(KEY_SOUND_VOLUME, percent);
+        bumpSeq(ed);
+        ed.apply();
+    }
+
+    /** Someone who had Gliss before the tour existed knows it already. */
+    private boolean isUpdated() {
+        try {
+            PackageInfo p = appContext.getPackageManager().getPackageInfo(appContext.getPackageName(), 0);
+            return p.lastUpdateTime != p.firstInstallTime;
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
+
+    public boolean isTutorialDone() {
+        return prefs.getBoolean(KEY_TUTORIAL_DONE, isUpdated());
+    }
+
+    public void setTutorialDone(boolean done) {
+        prefs.edit().putBoolean(KEY_TUTORIAL_DONE, done).apply();
+    }
+
     public KeyboardTheme getTheme() {
-        KeyboardTheme t = KeyboardTheme.fromName(prefs.getString(KEY_THEME, KeyboardTheme.OBSIDIAN_BLUE.name()));
+        KeyboardTheme t = storedTheme();
         if (t == KeyboardTheme.CUSTOM) {
             int[] c = getCustomColors();
             t.setCustomColors(c[0], c[1], c[2], c[3]);
         } else if (t == KeyboardTheme.MATERIAL_YOU) {
-            t.resolveSystemColors(appContext);
+            t.resolveSystemColors(appContext, isNight());
         }
         return t;
     }
@@ -187,10 +323,10 @@ public final class KeyboardPreferences {
                 }
             }
         }
-        KeyboardTheme base = KeyboardTheme.fromName(prefs.getString(KEY_THEME, KeyboardTheme.OBSIDIAN_BLUE.name()));
-        if (base == KeyboardTheme.CUSTOM) base = KeyboardTheme.OBSIDIAN_BLUE;
+        KeyboardTheme base = storedTheme();
+        if (base == KeyboardTheme.CUSTOM) base = KeyboardTheme.BLACK;
         return new int[] {base.boardBgColor, base.keyBgColor, base.keyTextColor,
-                prefs.getInt(KEY_TRAIL_COLOR, base.defaultTrailColor)};
+                prefs.getInt(trailKey(), base.defaultTrailColor)};
     }
 
     public void setCustomColors(int[] c) {
@@ -198,8 +334,8 @@ public final class KeyboardPreferences {
                 + Integer.toHexString(c[2]) + "," + Integer.toHexString(c[3]);
         SharedPreferences.Editor ed = prefs.edit()
                 .putString(KEY_CUSTOM_COLORS, s)
-                .putString(KEY_THEME, KeyboardTheme.CUSTOM.name())
-                .remove(KEY_TRAIL_COLOR);
+                .putString(themeKey(), KeyboardTheme.CUSTOM.name())
+                .remove(trailKey());
         bumpSeq(ed);
         ed.apply();
     }
@@ -228,19 +364,24 @@ public final class KeyboardPreferences {
 
     public void setTheme(KeyboardTheme theme) {
         SharedPreferences.Editor ed = prefs.edit()
-                .putString(KEY_THEME, theme.name())
-                .remove(KEY_TRAIL_COLOR);
+                .putString(themeKey(), theme.name())
+                .remove(trailKey());
+        // First choice while following the phone: the other half of the day gets the same look.
+        String otherKey = isNight() ? KEY_THEME_DAY : KEY_THEME_NIGHT;
+        if (isAutoTheme() && !prefs.contains(otherKey) && theme.otherHalf() != null && theme.isLight() != isNight()) {
+            ed.putString(otherKey, theme.otherHalf().name());
+        }
         bumpSeq(ed);
         ed.apply();
     }
 
     public int getEffectiveTrailColor() {
         KeyboardTheme theme = getTheme();
-        return prefs.getInt(KEY_TRAIL_COLOR, theme.defaultTrailColor);
+        return prefs.getInt(trailKey(), theme.defaultTrailColor);
     }
 
     public void setTrailColorOverride(int color) {
-        SharedPreferences.Editor ed = prefs.edit().putInt(KEY_TRAIL_COLOR, color);
+        SharedPreferences.Editor ed = prefs.edit().putInt(trailKey(), color);
         bumpSeq(ed);
         ed.apply();
     }
@@ -351,6 +492,17 @@ public final class KeyboardPreferences {
 
     /** Two quick spaces after a word type ". " (as on Swype). */
     /** Space after an unknown typed word replaces it by the clear correction ("znsemble" -> ensemble). */
+    /** The password manager's logins in the bar (Android 11 and later). */
+    public boolean isAutofillInBar() {
+        return prefs.getBoolean(KEY_AUTOFILL, true);
+    }
+
+    public void setAutofillInBar(boolean enabled) {
+        SharedPreferences.Editor ed = prefs.edit().putBoolean(KEY_AUTOFILL, enabled);
+        bumpSeq(ed);
+        ed.apply();
+    }
+
     public boolean isAutoCorrect() {
         return prefs.getBoolean(KEY_AUTO_CORRECT, true);
     }

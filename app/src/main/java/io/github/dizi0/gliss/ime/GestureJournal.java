@@ -3,6 +3,7 @@ package io.github.dizi0.gliss.ime;
 import io.github.dizi0.gliss.engine.SwipeEngine;
 import io.github.dizi0.gliss.prefs.GestureLog;
 import io.github.dizi0.gliss.prefs.KeyboardPreferences;
+import io.github.dizi0.gliss.prefs.TypingStats;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -49,7 +50,8 @@ final class GestureJournal {
         flushErased();
     }
 
-    void start(SwipeEngine engine, List<SwipeEngine.CandidateItem> items, String context) {
+    /** {@code mm}: how far the finger went. */
+    void start(SwipeEngine engine, List<SwipeEngine.CandidateItem> items, String context, float mm) {
         finishPending();
         // Captured even with the journal off: the memory of traces learns from it (emit).
         float[][] g = engine.lastGesture();
@@ -60,6 +62,7 @@ final class GestureJournal {
         r.lang = engine.languageTag();
         r.source = source;
         r.context = context;
+        r.millimetres = mm;
         r.autoWord = items.get(0).word;
         r.finalWord = r.autoWord;
         r.candidates = new String[items.size()];
@@ -120,6 +123,10 @@ final class GestureJournal {
         SwipeEngine engine = host.engine();
         if (known && engine != null && r.finalWord != null && !r.finalWord.isEmpty()) {
             engine.learnTrace(r.layout, r.xs, r.ys, r.finalWord, !r.finalWord.equalsIgnoreCase(r.autoWord));
+        }
+        // Trying the keyboard in the app is not writing; an erased swipe is counted when redone.
+        if (("kept".equals(r.outcome) || "picked".equals(r.outcome)) && "ime".equals(r.source)) {
+            TypingStats.add(prefs, r.finalWord, r.millimetres);
         }
         if (prefs.isGestureLog()) log.append(r);
     }

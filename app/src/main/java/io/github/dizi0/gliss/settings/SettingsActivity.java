@@ -4,13 +4,17 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Insets;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
+import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -18,8 +22,11 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import io.github.dizi0.gliss.R;
+import io.github.dizi0.gliss.ime.TypingController;
 import io.github.dizi0.gliss.prefs.AppLocale;
 import io.github.dizi0.gliss.prefs.KeyboardPreferences;
+import java.util.EnumSet;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -36,7 +43,7 @@ public final class SettingsActivity extends Activity {
     private static final String STATE_PAGE = "page";
 
     /** The pages of the app: a home menu, then one page per topic. */
-    enum Page { HOME, LANGUAGES, KEYS, APPEARANCE, DICTIONARY, TIPS, ADVANCED }
+    enum Page { HOME, LANGUAGES, KEYS, APPEARANCE, DICTIONARY, TIPS, ADVANCED, STATS }
 
     private final ExecutorService background = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "GlissPreviewInit");
@@ -78,7 +85,7 @@ public final class SettingsActivity extends Activity {
         screen = new LinearLayout(this);
         screen.setOrientation(LinearLayout.VERTICAL);
         screen.setBackgroundColor(palette.bg);
-        screen.setFitsSystemWindows(true);
+        keepClearOfSystemBars(screen);
         pageHost = new FrameLayout(this);
         colorPicker = newColorPicker();
         dock = new PreviewDock(this);
@@ -97,6 +104,9 @@ public final class SettingsActivity extends Activity {
         openPage(start);
         dock.initEngineAsync();
     }
+
+    /** An OnBackInvokedCallback (Android 13), null when Back is left to the system. */
+    private Object backCallback;
 
     @Override
     protected void onSaveInstanceState(Bundle outState) {
@@ -206,16 +216,53 @@ public final class SettingsActivity extends Activity {
             ScrollView s = scroll;
             SettingsPage p = page;
             // Before the first frame, so nothing jumps.
-            s.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            pageHost.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
                 @Override
                 public boolean onPreDraw() {
-                    s.getViewTreeObserver().removeOnPreDrawListener(this);
+                    // Not through s: once replaced by yet another page it no longer knows this
+                    // listener, which would then hold back every frame.
+                    pageHost.getViewTreeObserver().removeOnPreDrawListener(this);
+                    if (s != scroll) return true;
                     s.scrollTo(0, y);
                     p.restoreSideScroll(x);
                     return false;
                 }
             });
         });
+    }
+
+    /** Android 15 draws every app under the system bars; from Android 11 on, so do we. */
+    private void keepClearOfSystemBars(View screen) {
+        if (Build.VERSION.SDK_INT < 30) {
+            screen.setFitsSystemWindows(true);
+            return;
+        }
+        getWindow().setDecorFitsSystemWindows(false);
+        screen.setOnApplyWindowInsetsListener((v, insets) -> {
+            Insets i = insets.getInsets(WindowInsets.Type.systemBars()
+                    | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+            v.setPadding(i.left, i.top, i.right, i.bottom);
+            return WindowInsets.CONSUMED;
+        });
+    }
+
+    /**
+     * Android 13 and later: Back is ours only where it leads home; on the home page the system
+     * keeps it, with its own animation. Older versions call {@link #onBackPressed()}.
+     */
+    private void followBack() {
+        if (Build.VERSION.SDK_INT < 33) return;
+        boolean ours = currentPage != Page.HOME;
+        if (ours == (backCallback != null)) return;
+        if (ours) {
+            OnBackInvokedCallback callback = this::onBackPressed;
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback);
+            backCallback = callback;
+        } else {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback((OnBackInvokedCallback) backCallback);
+            backCallback = null;
+        }
     }
 
     @SuppressWarnings("deprecation")
@@ -249,11 +296,16 @@ public final class SettingsActivity extends Activity {
 
     private void openPage(Page target) {
         currentPage = target;
+        followBack();
         colorPicker.forget();
         dockToggle = null;
         pageHost.removeAllViews();
         // The test keyboard shows where it matters (appearance, keys); elsewhere on demand.
         dock.closeEmoji();
+        if (target != Page.APPEARANCE && prefs.isAutoTheme()) {
+            prefs.showThemeOf(null);  // the theme being chosen may not be the one in use now
+            dock.refreshAppearance();
+        }
         dock.setWanted(target == Page.APPEARANCE || target == Page.KEYS);
 
         page = switch (target) {
@@ -264,6 +316,7 @@ public final class SettingsActivity extends Activity {
             case DICTIONARY -> new DictionaryPage(this);
             case TIPS -> new TipsPage(this);
             case ADVANCED -> new AdvancedPage(this);
+            case STATS -> new StatsPage(this);
         };
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
@@ -301,6 +354,7 @@ public final class SettingsActivity extends Activity {
             case DICTIONARY -> getString(R.string.page_words);
             case TIPS -> getString(R.string.page_tips);
             case ADVANCED -> getString(R.string.page_advanced);
+            case STATS -> getString(R.string.page_stats);
             default -> "Gliss";
         };
     }
@@ -330,7 +384,23 @@ public final class SettingsActivity extends Activity {
         return dockToggle;
     }
 
+    /** What the tour of the home page is about, done on the test keyboard. */
+    private final Set<TypingController.Gesture> tour = EnumSet.noneOf(TypingController.Gesture.class);
+
+    Set<TypingController.Gesture> tour() {
+        return tour;
+    }
+
+    void onGesture(TypingController.Gesture gesture) {
+        if (tour.add(gesture)) page.onGesture();
+    }
+
+    boolean isDockShown() {
+        return dock.isWanted();
+    }
+
     private void refreshDockToggle() {
+        page.onDockToggled();
         if (dockToggle != null) {
             dockToggle.setText(dock.isWanted() ? getString(R.string.dock_hide) : getString(R.string.dock_try));
         }

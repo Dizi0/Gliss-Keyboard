@@ -36,8 +36,8 @@ public final class ClipboardPanelView extends LinearLayout {
     private final ScrollView scroll;
 
     private Listener listener;
-    private KeyboardTheme theme = KeyboardTheme.OBSIDIAN_BLUE;
-    private int accent = KeyboardTheme.OBSIDIAN_BLUE.defaultTrailColor;
+    private KeyboardTheme theme = KeyboardTheme.BLACK;
+    private int accent = KeyboardTheme.BLACK.defaultTrailColor;
 
     public ClipboardPanelView(Context context) {
         super(context);
@@ -97,8 +97,8 @@ public final class ClipboardPanelView extends LinearLayout {
         this.accent = accentColor;
         setBackgroundColor(t.boardBgColor);
         header.setBackgroundColor(t.barBgColor);
-        titleLabel.setTextColor(t.keyTextColor);
-        stylePill(closeBtn, accentColor, Color.parseColor("#0D1117"));
+        titleLabel.setTextColor(t.boardTextColor);
+        stylePill(closeBtn, t.enterColor(accentColor), KeyboardTheme.onColor(t.enterColor(accentColor)));
         stylePill(clearBtn, t.fnKeyBgColor, t.keyTextColor);
         refresh();
     }
@@ -109,7 +109,7 @@ public final class ClipboardPanelView extends LinearLayout {
         if (items.isEmpty()) {
             TextView empty = new TextView(getContext());
             empty.setText(R.string.clip_empty);
-            empty.setTextColor(theme.hintTextColor);
+            empty.setTextColor(theme.boardHintColor);
             empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
             empty.setGravity(Gravity.CENTER);
             empty.setPadding(dp(16), dp(32), dp(16), dp(16));
@@ -140,7 +140,7 @@ public final class ClipboardPanelView extends LinearLayout {
             });
             card.addView(tv, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
 
-            TextView pin = iconAction(e.pinned ? "📌" : "📍", e.pinned ? accent : theme.hintTextColor);
+            TextView pin = iconAction(e.pinned ? "📌" : "📍", e.pinned ? KeyboardTheme.readable(accent, theme.keyBgColor, theme.keyTextColor) : theme.hintTextColor);
             pin.setOnClickListener(v -> {
                 store.togglePin(e.id);
                 refresh();

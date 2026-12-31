@@ -55,6 +55,11 @@ final class KeysPage extends SettingsPage {
         writing.addView(divider());
         addSwitchRow(writing, getString(R.string.keys_swipe_undo), getString(R.string.keys_swipe_undo_sub),
                 prefs.isSwipeUndoBackspace(), prefs::setSwipeUndoBackspace);
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            writing.addView(divider());
+            addSwitchRow(writing, getString(R.string.keys_autofill), getString(R.string.keys_autofill_sub),
+                    prefs.isAutofillInBar(), prefs::setAutofillInBar);
+        }
         addSection(content, getString(R.string.keys_writing), writing);
 
         LinearLayout haptic = card();
@@ -68,6 +73,22 @@ final class KeysPage extends SettingsPage {
             refreshLivePreviewAppearance();
         });
         addSection(content, getString(R.string.keys_vibration), haptic);
+
+        LinearLayout sound = card();
+        LinearLayout volume = new LinearLayout(activity);
+        volume.setOrientation(LinearLayout.VERTICAL);
+        addSwitchRow(sound, getString(R.string.keys_sound), getString(R.string.keys_sound_sub), prefs.isKeySound(), checked -> {
+            prefs.setKeySound(checked);
+            volume.setVisibility(checked ? View.VISIBLE : View.GONE);
+            refreshLivePreviewAppearance();
+        });
+        addSlider(volume, getString(R.string.keys_volume), " %", 5, 100, prefs.getKeySoundVolume(), val -> {
+            prefs.setKeySoundVolume(val);
+            refreshLivePreviewAppearance();
+        });
+        volume.setVisibility(prefs.isKeySound() ? View.VISIBLE : View.GONE);
+        sound.addView(volume);
+        addSection(content, getString(R.string.keys_sound_title), sound);
     }
 
     /** A row of the characters a key beside the space bar can type; the current one highlighted. */

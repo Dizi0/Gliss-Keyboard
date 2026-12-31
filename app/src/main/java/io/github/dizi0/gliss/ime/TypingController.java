@@ -60,6 +60,11 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
 
         default void onLanguageSwitchRequested() {}
 
+        /** Moves the cursor one line itself, where arrow keys do not reach the field. */
+        default boolean moveCursorLine(boolean down) {
+            return false;
+        }
+
         default void onLanguageChosen(String modeName) {}
 
         default void onKeyboardLayoutChanged(QwertyLayoutModel layoutModel) {}
@@ -99,11 +104,39 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
     /** We put a space after a picked word: punctuation typed next replaces it ("mot ." -> "mot."). */
     private boolean autoSpace;
     private int selEnd = -1;
+    // Backspace pulled left: the text before the cursor and the selection when the pull started.
+    private static final int ERASE_PULL_MAX = 1000;
+    private boolean erasePulling;
+    private String erasePullText = "";
+    private int erasePullStart = -1;
+    private int erasePullEnd = -1;
+    private int erasePullChars;
     private int editing;          // > 0 while we edit: selection callbacks are ours, not the user's
 
     // Enter: the field's action (send, go, search...), 0 for a new line.
     private int enterAction;
     private int rawImeAction;
+    /** A sign slid onto the space bar that may have been a word: replaced if one is picked. */
+    private String slidSign;
+
+    /** The keyboard's own gestures, told to whoever teaches them. */
+    public enum Gesture { WORD, SIGN, ERASE, CURSOR }
+
+    public interface GestureListener {
+        void onGesture(Gesture gesture);
+    }
+
+    private GestureListener gestureListener;
+
+    public void setGestureListener(GestureListener listener) {
+        gestureListener = listener;
+    }
+
+    private void tellGesture(Gesture g) {
+        if (gestureListener != null) gestureListener.onGesture(g);
+    }
+
+    private boolean singleLine;
     private boolean passwordMode;
     private boolean incognitoMode;
     private boolean numpadMode;
@@ -118,6 +151,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                     return size() > RECENT_SWIPES;
                 }
             };
+    private boolean emailField;
     private String cursorWord = "";  // word the cursor was put on (before + after), "" if none
 
     public TypingController(Host host, GlissKeyboardView keyboard, CandidatesBarView bar,
@@ -156,6 +190,9 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         }
         rawImeAction = raw;
         enterAction = action;
+        singleLine = info != null && (info.inputType & EditorInfo.TYPE_MASK_CLASS) != EditorInfo.TYPE_NULL
+                && (info.inputType & (EditorInfo.TYPE_TEXT_FLAG_MULTI_LINE
+                        | EditorInfo.TYPE_TEXT_FLAG_IME_MULTI_LINE)) == 0;
         keyboard.setEnterAction(action);
 
         QwertyLayoutModel.FieldKind kind = QwertyLayoutModel.FieldKind.TEXT;
@@ -169,6 +206,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
             }
         }
         keyboard.setFieldKind(kind);
+        emailField = kind == QwertyLayoutModel.FieldKind.EMAIL;
 
         passwordMode = isPasswordInput(info);
         incognitoMode = isIncognitoInput(info);
@@ -222,6 +260,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
 
     public void onStartInput(int initialSelStart, int initialSelEnd) {
         journal.flushErased();
+        erasePulling = false;
         selStart = initialSelStart;
         selEnd = initialSelEnd;
         reset();
@@ -249,16 +288,20 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
 
     /** The editor's selection changed (typing, tap elsewhere, "Select all"...). */
     public void onSelectionChanged(int newSelStart, int newSelEnd) {
+        boolean moved = newSelStart != selStart || newSelEnd != selEnd;
         selStart = newSelStart;
         selEnd = newSelEnd;
-        if (editing > 0 || dictation.isActive()) {
+        if (editing > 0 || erasePulling || dictation.isActive()) {
             return;
         }
         if (newSelStart != newSelEnd) {
             forgetSwipe();
             tapPrefix.setLength(0);
+            // Selected by the user, not by us (a word picked with the Gliss key has its suggestions).
+            if (moved && !passwordMode && cursorWord.isEmpty()) offers.offerWraps(prefs.getActiveLanguage().dictionary);
             return;
         }
+        if (offers.clearWraps() && bar != null) bar.setCandidateItems(null);
         if (swipeText != null && swipeEnd >= 0 && newSelStart == swipeEnd) {
             return;  // still right after the swiped word
         }
@@ -298,6 +341,10 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         autoSpace = false;
         tapPrefix.setLength(0);
         tapPrefix.append(before);
+        if (after.isEmpty() && offerAddress(ic)) {
+            cursorWord = "";
+            return;
+        }
         cursorWord = word;
         if (word.isEmpty()) {
             SwipeEngine engine = host.engine();
@@ -342,6 +389,8 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
     public void reset() {
         stopDictation();
         emojiSearch.reset();
+        slidSign = null;
+        offers.clearWraps();
         autoSpace = false;
         tapPrefix.setLength(0);
         cursorWord = "";
@@ -385,6 +434,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         if (emojiSearch.isActive() && emojiSearch.onKey(keyCode)) {
             return;
         }
+        slidSign = null;
         switch (keyCode) {
             case QwertyLayoutModel.KEYCODE_SHIFT -> handleShiftTap(ic);
             case QwertyLayoutModel.KEYCODE_SYMBOLS -> {
@@ -469,7 +519,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
                 dropAutoSpace(ic, ch);
                 spaceAfterSwipe(ic, ch);
                 forgetSwipe();
-                if (!WordText.isWordChar(ch) && ch != '\'' && ch != '’') {
+                if (!WordText.isWordChar(ch) && ch != '\'' && ch != '’' && ch != '@') {  // "andre@" stays so
                     finishTypedWord(ic);
                 }
                 editing++;
@@ -570,17 +620,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         }
         CharSequence before = ic.getTextBeforeCursor(64, 0);
         if (before == null || before.length() == 0) return;
-        int i = before.length();
-        while (i > 0 && Character.isWhitespace(before.charAt(i - 1))) i--;
-        if (i > 0 && !Character.isLetterOrDigit(before.charAt(i - 1))) {
-            i--;  // one punctuation mark at a time
-        } else {
-            while (i > 0 && (Character.isLetterOrDigit(before.charAt(i - 1)) || WordText.isWordChar(before.charAt(i - 1))
-                    || before.charAt(i - 1) == '-')) i--;
-            if (i > 0 && (before.charAt(i - 1) == '\'' ||before.charAt(i - 1) == '’')) i--;  // l', j'...
-        }
-        int n = before.length() - i;
-        if (n <= 0) n = 1;
+        int n = before.length() - TextEditHelper.lastWordStart(before, before.length());
         String deleted = before.subSequence(before.length() - n, before.length()).toString();
         reset();
         editing++;
@@ -591,6 +631,70 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         }
         updateAutoShift();
         offers.offerRestore(deleted, passwordMode);
+    }
+
+    /**
+     * Backspace pulled left: the words about to go are selected in the text itself, as with a mouse.
+     * The text before the cursor is read once, when the pull starts.
+     */
+    @Override
+    public void onErasePull(int words) {
+        InputConnection ic = host.inputConnection();
+        if (ic == null) return;
+        if (!erasePulling) {
+            if (words == 0) return;
+            reset();
+            CharSequence before = ic.getTextBeforeCursor(ERASE_PULL_MAX, 0);
+            erasePullText = before != null ? before.toString() : "";
+            erasePullStart = selStart;
+            erasePullEnd = selEnd;
+            erasePulling = true;
+        }
+        int i = erasePullText.length();
+        for (int w = 0; w < words && i > 0; w++) {
+            // The dots of a password are not words: one character per step.
+            i = passwordMode ? i - 1 : TextEditHelper.lastWordStart(erasePullText, i);
+        }
+        erasePullChars = erasePullText.length() - i;
+        if (erasePullStart >= 0) ic.setSelection(Math.max(0, erasePullStart - erasePullChars), erasePullEnd);
+        if (bar != null) {
+            bar.setLivePreviewText(keyboard.getContext().getString(
+                    erasePullChars > 0 ? R.string.erase_pull_release : R.string.erase_pull_none));
+        }
+    }
+
+    @Override
+    public void onErasePullEnd(boolean erase) {
+        if (!erasePulling) return;
+        erasePulling = false;
+        String before = erasePullText;
+        erasePullText = "";
+        if (bar != null) bar.setLivePreviewText(null);
+        InputConnection ic = host.inputConnection();
+        if (ic == null) return;
+        if (!erase || erasePullChars == 0) {
+            if (erasePullStart >= 0) ic.setSelection(erasePullStart, erasePullEnd);
+            return;
+        }
+        String gone = before.substring(before.length() - erasePullChars);
+        CharSequence selected = ic.getSelectedText(0);
+        editing++;
+        try {
+            if (selected != null && selected.toString().startsWith(gone)) {
+                gone = selected.toString();  // with what was selected before the pull
+                ic.commitText("", 1);
+            } else {
+                // The app did not follow our selection: erase from the cursor instead.
+                if (erasePullEnd >= 0) ic.setSelection(erasePullEnd, erasePullEnd);
+                ic.deleteSurroundingText(erasePullChars, 0);
+            }
+        } finally {
+            editing--;
+        }
+        reset();
+        updateAutoShift();
+        offers.offerRestore(gone, passwordMode);
+        tellGesture(Gesture.ERASE);
     }
 
     private void backspace(InputConnection ic) {
@@ -862,7 +966,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
      * accents ("deja", "ca", "tres", "prefere"), write the dictionary's accented form; then learn it.
      */
     private boolean finishTypedWord(InputConnection ic) {
-        if (passwordMode) {
+        if (passwordMode || emailField || EmailDomains.typedDomain(ic.getTextBeforeCursor(64, 0)) != null) {
             return false;
         }
         boolean autoCorrected = false;
@@ -997,14 +1101,150 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
             refreshTapPredictions();
         } else {
             reset();
+            offerAddress(ic);
         }
         if (keyboard.isShifted() && !keyboard.isCapsLock()) {
             keyboard.setShifted(false);
         }
     }
 
+    /** The cursor follows "jean@…": the bar offers the rest of the address. False anywhere else. */
+    private boolean offerAddress(InputConnection ic) {
+        if (passwordMode || emojiSearch.isActive() || ic == null) return false;
+        String typed = EmailDomains.typedDomain(ic.getTextBeforeCursor(64, 0));
+        if (typed == null) return false;
+        dispatcher.removePendingBuild();  // words that would take its place
+        keyboard.setNextValidCharMask(0);
+        offers.offerEmail(typed, prefs.getActiveLanguage().dictionary);
+        return true;
+    }
+
+    /** Writes the rest of the address. No space after it: a login field would refuse it. */
+    void completeAddress(InputConnection ic, String domain) {
+        String typed = EmailDomains.typedDomain(ic.getTextBeforeCursor(64, 0));
+        if (typed == null) return;
+        editing++;
+        ic.beginBatchEdit();
+        try {
+            ic.deleteSurroundingText(typed.length(), 0);
+            ic.commitText(domain, 1);
+        } finally {
+            ic.endBatchEdit();
+            editing--;
+        }
+        reset();
+        updateAutoShift();
+    }
+
+    /**
+     * A key's small sign, slid onto the space bar. When the same gesture may have been a word that
+     * ended too low ("évolution" gives 3), the word is offered: picked, it takes the sign's place.
+     */
+    @Override
+    public void onSignSlid(String sign, boolean maybeWord) {
+        InputConnection typed = host.inputConnection();
+        CharSequence head = typed != null ? typed.getTextBeforeCursor(1, 0) : null;
+        onCommitText(sign);
+        tellGesture(Gesture.SIGN);
+        SwipeEngine engine = host.engine();
+        if (!maybeWord || engine == null || passwordMode || emailField || emojiSearch.isActive()
+                || WordText.isWordChar(sign.charAt(0))) {
+            return;
+        }
+        // French puts a space before "!" by itself: it goes with the sign.
+        CharSequence tail = typed != null ? typed.getTextBeforeCursor(sign.length() + 1, 0) : null;
+        boolean spaced = tail != null && tail.length() > sign.length() && isSpace(tail.charAt(0))
+                && head != null && head.length() > 0 && !isSpace(head.charAt(0));
+        final String written = spaced ? tail.toString() : sign;
+        slidSign = written;
+        dispatcher.buildItems(engine, true, (items, p) -> {
+            InputConnection ic = host.inputConnection();
+            if (!written.equals(slidSign) || items == null || items.isEmpty() || ic == null || bar == null) return;
+            CharSequence before = ic.getTextBeforeCursor(48, 0);
+            if (before == null || !before.toString().endsWith(written)) return;
+            bar.setCandidateItems(cased(items, SwipeCommitHelper.casingAt(false, keyboard.isCapsLock(),
+                    prefs.isAutoCap(), before.subSequence(0, before.length() - written.length()))));
+        });
+    }
+
+    private static boolean isSpace(char c) {
+        return Character.isWhitespace(c) || Character.isSpaceChar(c);
+    }
+
+    /** The word meant instead of the sign just typed. */
+    private boolean pickInsteadOfSign(InputConnection ic, String word) {
+        String sign = slidSign;
+        slidSign = null;
+        if (sign == null) return false;
+        CharSequence before = ic.getTextBeforeCursor(48, 0);
+        if (before == null || !before.toString().endsWith(sign)) return false;
+        CharSequence kept = before.subSequence(0, before.length() - sign.length());
+        String prev = SwipeCommitHelper.contextWord(kept);
+        String learned = spellingOf(word);
+        boolean lead = SwipeCommitHelper.needsLeadingSpace(kept, true);
+        editing++;
+        ic.beginBatchEdit();
+        try {
+            ic.deleteSurroundingText(sign.length(), 0);
+            ic.commitText((lead ? " " : "") + word + (prefs.isAutoSpace() ? " " : ""), 1);
+        } finally {
+            ic.endBatchEdit();
+            editing--;
+        }
+        if (!isPrivateSession()) history.accept(prev, learned, UserHistory.PICKED);
+        reset();
+        autoSpace = prefs.isAutoSpace();
+        updateAutoShift();
+        showNextWords();
+        return true;
+    }
+
+    /** Puts marks around the selection (or takes them off) and keeps it selected. */
+    void wrapSelection(InputConnection ic, TextWrap wrap) {
+        CharSequence sel = ic.getSelectedText(0);
+        if (sel == null || sel.length() == 0) return;
+        String next = wrap.apply(sel.toString(), prefs.getActiveLanguage().dictionary);
+        int start = selStart >= 0 && selEnd > selStart ? selStart : -1;
+        editing++;
+        ic.beginBatchEdit();
+        try {
+            ic.commitText(next, 1);
+            if (start >= 0) {
+                ic.setSelection(start, start + next.length());
+                selStart = start;
+                selEnd = start + next.length();
+            }
+        } finally {
+            ic.endBatchEdit();
+            editing--;
+        }
+    }
+
+    /** The quantity before the cursor gives way to its conversion. */
+    void replaceQuantity(InputConnection ic, String result) {
+        UnitConverter.Conversion c = UnitConverter.before(ic.getTextBeforeCursor(48, 0), writesEnglish());
+        if (c == null || !c.result.equals(result)) return;
+        editing++;
+        ic.beginBatchEdit();
+        try {
+            ic.deleteSurroundingText(c.source.length(), 0);
+            ic.commitText(result + (prefs.isAutoSpace() ? " " : ""), 1);
+        } finally {
+            ic.endBatchEdit();
+            editing--;
+        }
+        reset();
+        autoSpace = prefs.isAutoSpace();
+        if (bar != null) bar.setCandidateItems(null);
+    }
+
+    private boolean writesEnglish() {
+        return prefs.getActiveLanguage().dictionary == KeyboardPreferences.Dictionary.EN;
+    }
+
     @Override
     public void onCursorMove(int delta) {
+        tellGesture(Gesture.CURSOR);
         InputConnection ic = host.inputConnection();
         if (ic == null || delta == 0) {
             return;
@@ -1029,6 +1269,26 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
         }
         int keyCode = delta > 0 ? KeyEvent.KEYCODE_DPAD_RIGHT : KeyEvent.KEYCODE_DPAD_LEFT;
         for (int i = 0; i < steps; i++) {
+            ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, keyCode));
+            ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, keyCode));
+        }
+    }
+
+    /**
+     * Space slid up or down. Only the app knows where its lines wrap, so it gets arrow keys, but
+     * never past the first or last character: there an arrow would leave for another field.
+     */
+    @Override
+    public void onCursorLine(int delta) {
+        InputConnection ic = host.inputConnection();
+        tellGesture(Gesture.CURSOR);
+        if (ic == null || delta == 0 || singleLine) return;
+        reset();
+        int keyCode = delta > 0 ? KeyEvent.KEYCODE_DPAD_DOWN : KeyEvent.KEYCODE_DPAD_UP;
+        for (int i = Math.min(10, Math.abs(delta)); i > 0; i--) {
+            CharSequence beyond = delta > 0 ? ic.getTextAfterCursor(1, 0) : ic.getTextBeforeCursor(1, 0);
+            if (beyond == null || beyond.length() == 0) return;
+            if (host.moveCursorLine(delta > 0)) continue;
             ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, keyCode));
             ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, keyCode));
         }
@@ -1136,6 +1396,8 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
             refreshContext();
         }
         contextFreshForGesture = false;
+        slidSign = null;
+        final float mm = keyboard.lastTraceMm();
         dispatcher.buildItems(engine, true, (items, p) -> {
             if (emojiSearch.isActive()) {
                 if (items != null && !items.isEmpty()) emojiSearch.setQuery(items.get(0).word);
@@ -1152,6 +1414,11 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
             }
             if (items == null || items.isEmpty()) {
                 return;
+            }
+            if (bar != null && field != null) {
+                CharSequence said = field.getTextBeforeCursor(24, 0);
+                bar.setCandidateItems(offers.withConversion(displayItems,
+                        (said != null ? said.toString().trim() : "") + " " + items.get(0).word, writesEnglish()));
             }
             InputConnection ic = host.inputConnection();
             if (ic == null) {
@@ -1183,11 +1450,12 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
             recentSwipes.put(formatted.toLowerCase(Locale.ROOT), new ArrayList<>(items));
             String[] swipePair = SwipeCommitHelper.contextPair(before);
             swipePrev = swipePair[1];
-            journal.start(engine, items, swipePrev);
+            journal.start(engine, items, swipePrev, mm);
             swipeEnd = cursorBefore >= 0 ? cursorBefore + toCommit.length() : -1;
             if (!isPrivateSession()) {
                 history.accept(swipePair[0], swipePrev, swipeWord, UserHistory.KEPT_SWIPE);
             }
+            tellGesture(Gesture.WORD);
 
             if (wasShifted && !wasCaps) {
                 keyboard.setShifted(false);
@@ -1225,7 +1493,7 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
             autoSpace = true;
             return;
         }
-        if (offers.pick(ic, word)) {
+        if (offers.pick(ic, word) || pickInsteadOfSign(ic, word)) {
             return;
         }
         offers.clear();
@@ -1445,9 +1713,11 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
             if (token != null && !token.isEmpty() && offers.offerSnippet(token)) {
                 return;
             }
+            if (offerAddress(ic)) return;
             if (bar != null) bar.setCandidateItems(null);
             return;
         }
+        if (offerAddress(ic)) return;
         keyboard.setNextValidCharMask(prefix.length() >= 2 && !emojiSearch.isActive() ? engine.nextCharMask(prefix) : 0);
         dispatcher.buildItems(engine, false, (items, p) -> {
             if (bar == null) return;
@@ -1482,7 +1752,8 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
 
     private List<SwipeEngine.CandidateItem> decorateWithShortcutsAndEmoji(
             List<SwipeEngine.CandidateItem> items, String triggerWord, CharSequence beforeCtx) {
-        return passwordMode ? items : decorator.decorate(items, triggerWord, beforeCtx);
+        return passwordMode ? items : offers.withConversion(
+                decorator.decorate(items, triggerWord, beforeCtx), beforeCtx, writesEnglish());
     }
 
     /**
@@ -1558,6 +1829,10 @@ public final class TypingController implements GlissKeyboardView.KeyActionListen
             return;
         }
         if (keyboard.isCapsLock() || !prefs.isAutoCap()) {
+            return;
+        }
+        if (emailField) {
+            keyboard.setShifted(false);
             return;
         }
         InputConnection ic = host.inputConnection();

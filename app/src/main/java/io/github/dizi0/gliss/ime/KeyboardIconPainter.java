@@ -1,7 +1,6 @@
 package io.github.dizi0.gliss.ime;
 
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.view.inputmethod.EditorInfo;
@@ -15,7 +14,7 @@ public final class KeyboardIconPainter {
 
     static void drawShiftIcon(
             Canvas c, Path path, Paint strokePaint, Paint fillPaint,
-            float cx, float cy, float r, boolean active, boolean caps, int textColor) {
+            float cx, float cy, float r, boolean active, boolean caps, int textColor, int onAccent) {
         float topY = cy - r * 0.95f;
         float wingY = cy + r * 0.05f;
         float stemBottomY = caps ? (cy + r * 0.52f) : (cy + r * 0.82f);
@@ -33,7 +32,6 @@ public final class KeyboardIconPainter {
         path.close();
 
         if (caps) {
-            int onAccent = Color.parseColor("#0D1117");
             fillPaint.setColor(onAccent);
             c.drawPath(path, fillPaint);
             float barY = cy + r * 0.88f;
@@ -79,8 +77,8 @@ public final class KeyboardIconPainter {
 
     static void drawEnterIcon(
             Canvas c, Path path, Paint strokePaint,
-            float cx, float cy, float r, int enterAction, int textColor) {
-        strokePaint.setColor(Color.parseColor("#0D1117"));
+            float cx, float cy, float r, int enterAction, int textColor, int iconColor) {
+        strokePaint.setColor(iconColor);
         switch (enterAction) {
             case EditorInfo.IME_ACTION_SEND -> {
                 path.rewind();

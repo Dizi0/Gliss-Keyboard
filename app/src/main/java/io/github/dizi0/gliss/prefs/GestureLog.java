@@ -66,6 +66,7 @@ public final class GestureLog {
         public float[] xs;
         public float[] ys;
         public String source = "ime";
+        public float millimetres;  // for the statistics only, not written
 
         String toLine() {
             StringBuilder sb = new StringBuilder(64 + xs.length * 14);
